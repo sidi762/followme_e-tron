@@ -81,6 +81,30 @@
     </mass_balance>
 
     <ground_reactions>
+        <!-- Per-wheel strut tuning, in lbf/ft and lbf/(ft/s). -->
+        <property value="5400">suspension/fl/spring-lbf-per-ft</property>
+        <property value="1600">suspension/fl/damping-lbf-per-fps</property>
+        <property value="5400">suspension/fr/spring-lbf-per-ft</property>
+        <property value="1600">suspension/fr/damping-lbf-per-fps</property>
+        <property value="5400">suspension/bl/spring-lbf-per-ft</property>
+        <property value="1600">suspension/bl/damping-lbf-per-fps</property>
+        <property value="5400">suspension/br/spring-lbf-per-ft</property>
+        <property value="1600">suspension/br/damping-lbf-per-fps</property>
+
+        <function type="pre" name="suspension/strut-support-factor">
+            <table>
+                <independentVar lookup="row">attitude/phi-deg</independentVar>
+                <independentVar lookup="column">attitude/theta-deg</independentVar>
+                <tableData>
+                        -75  -60   60   75
+                   -75    0    0    0    0
+                   -60    0    1    1    0
+                    60    0    1    1    0
+                    75    0    0    0    0
+                </tableData>
+            </table>
+        </function>
+
         <contact type="BOGEY" name="FL">
             <location unit="M">
                 <x> 0.68</x>
@@ -90,8 +114,6 @@
             <static_friction> 0.0 </static_friction>
             <dynamic_friction> 0.0 </dynamic_friction>
             <rolling_friction> 0.0 </rolling_friction>
-            <spring_coeff unit="LBS/FT"> 5400 </spring_coeff>
-            <damping_coeff unit="LBS/FT/SEC"> 1600 </damping_coeff>
             <max_steer unit="DEG"> 45 </max_steer>
             <brake_group> NONE </brake_group>
             <retractable>0</retractable>
@@ -99,28 +121,18 @@
                 <function name="gear/unit[0]/strut-force-lbs">
                     <product>
                         <value> -1.0 </value>
-                        <table>
-                            <independentVar lookup="row">attitude/phi-deg</independentVar>
-                            <independentVar lookup="column">attitude/theta-deg</independentVar>
-                            <tableData>
-                                    -75  -60   60   75
-                               -75    0    0    0    0
-                               -60    0    1    1    0
-                                60    0    1    1    0
-                                75    0    0    0    0
-                            </tableData>
-                        </table>
+                        <property>suspension/strut-support-factor</property>
                         <min>
                             <value> 8000.0 </value>
                             <max>
                                 <value> 0.0 </value>
                                 <sum>
                                     <product>
-                                        <value> 5400.0 </value>
+                                        <property>suspension/fl/spring-lbf-per-ft</property>
                                         <property>gear/unit[0]/compression-ft</property>
                                     </product>
                                     <product>
-                                        <value> 1600.0 </value>
+                                        <property>suspension/fl/damping-lbf-per-fps</property>
                                         <property>gear/unit[0]/compression-velocity-fps</property>
                                     </product>
                                 </sum>
@@ -139,8 +151,6 @@
             <static_friction> 0.0 </static_friction>
             <dynamic_friction> 0.0 </dynamic_friction>
             <rolling_friction> 0.0 </rolling_friction>
-            <spring_coeff unit="LBS/FT"> 5400 </spring_coeff>
-            <damping_coeff unit="LBS/FT/SEC"> 1600 </damping_coeff>
             <max_steer unit="DEG"> 45 </max_steer>
             <brake_group> NONE </brake_group>
             <retractable>0</retractable>
@@ -148,28 +158,18 @@
                 <function name="gear/unit[1]/strut-force-lbs">
                     <product>
                         <value> -1.0 </value>
-                        <table>
-                            <independentVar lookup="row">attitude/phi-deg</independentVar>
-                            <independentVar lookup="column">attitude/theta-deg</independentVar>
-                            <tableData>
-                                    -75  -60   60   75
-                               -75    0    0    0    0
-                               -60    0    1    1    0
-                                60    0    1    1    0
-                                75    0    0    0    0
-                            </tableData>
-                        </table>
+                        <property>suspension/strut-support-factor</property>
                         <min>
                             <value> 8000.0 </value>
                             <max>
                                 <value> 0.0 </value>
                                 <sum>
                                     <product>
-                                        <value> 5400.0 </value>
+                                        <property>suspension/fr/spring-lbf-per-ft</property>
                                         <property>gear/unit[1]/compression-ft</property>
                                     </product>
                                     <product>
-                                        <value> 1600.0 </value>
+                                        <property>suspension/fr/damping-lbf-per-fps</property>
                                         <property>gear/unit[1]/compression-velocity-fps</property>
                                     </product>
                                 </sum>
@@ -188,8 +188,6 @@
             <static_friction> 0.0 </static_friction>
             <dynamic_friction> 0.0 </dynamic_friction>
             <rolling_friction> 0.0 </rolling_friction>
-            <spring_coeff unit="LBS/FT"> 5400 </spring_coeff>
-            <damping_coeff unit="LBS/FT/SEC"> 1600 </damping_coeff>
             <max_steer unit="DEG"> 0 </max_steer>
             <brake_group> NONE </brake_group>
             <retractable>0</retractable>
@@ -197,28 +195,18 @@
                 <function name="gear/unit[2]/strut-force-lbs">
                     <product>
                         <value> -1.0 </value>
-                        <table>
-                            <independentVar lookup="row">attitude/phi-deg</independentVar>
-                            <independentVar lookup="column">attitude/theta-deg</independentVar>
-                            <tableData>
-                                    -75  -60   60   75
-                               -75    0    0    0    0
-                               -60    0    1    1    0
-                                60    0    1    1    0
-                                75    0    0    0    0
-                            </tableData>
-                        </table>
+                        <property>suspension/strut-support-factor</property>
                         <min>
                             <value> 8000.0 </value>
                             <max>
                                 <value> 0.0 </value>
                                 <sum>
                                     <product>
-                                        <value> 5400.0 </value>
+                                        <property>suspension/bl/spring-lbf-per-ft</property>
                                         <property>gear/unit[2]/compression-ft</property>
                                     </product>
                                     <product>
-                                        <value> 1600.0 </value>
+                                        <property>suspension/bl/damping-lbf-per-fps</property>
                                         <property>gear/unit[2]/compression-velocity-fps</property>
                                     </product>
                                 </sum>
@@ -237,8 +225,6 @@
             <static_friction> 0.0 </static_friction>
             <dynamic_friction> 0.0 </dynamic_friction>
             <rolling_friction> 0.0 </rolling_friction>
-            <spring_coeff unit="LBS/FT"> 5400 </spring_coeff>
-            <damping_coeff unit="LBS/FT/SEC"> 1600 </damping_coeff>
             <max_steer unit="DEG"> 0 </max_steer>
             <brake_group> NONE </brake_group>
             <retractable>0</retractable>
@@ -246,28 +232,18 @@
                 <function name="gear/unit[3]/strut-force-lbs">
                     <product>
                         <value> -1.0 </value>
-                        <table>
-                            <independentVar lookup="row">attitude/phi-deg</independentVar>
-                            <independentVar lookup="column">attitude/theta-deg</independentVar>
-                            <tableData>
-                                    -75  -60   60   75
-                               -75    0    0    0    0
-                               -60    0    1    1    0
-                                60    0    1    1    0
-                                75    0    0    0    0
-                            </tableData>
-                        </table>
+                        <property>suspension/strut-support-factor</property>
                         <min>
                             <value> 8000.0 </value>
                             <max>
                                 <value> 0.0 </value>
                                 <sum>
                                     <product>
-                                        <value> 5400.0 </value>
+                                        <property>suspension/br/spring-lbf-per-ft</property>
                                         <property>gear/unit[3]/compression-ft</property>
                                     </product>
                                     <product>
-                                        <value> 1600.0 </value>
+                                        <property>suspension/br/damping-lbf-per-fps</property>
                                         <property>gear/unit[3]/compression-velocity-fps</property>
                                     </product>
                                 </sum>
@@ -1033,6 +1009,33 @@
             <brake_group> NONE </brake_group>
             <retractable> 0 </retractable>
         </contact>
+
+        <!-- Update the structural Z (inches) for the next contact pass. Limit
+             travel to the 2 ft used by the wheel animation. As the strut
+             unloads during rollover the sidewall supports the car at its
+             unloaded height; projected BOGEY compression can diverge here. -->
+        <function type="template" name="suspension/sidewall-z-in">
+            <sum>
+                <quotient><v>0.14</v><v>0.0254</v></quotient>
+                <product>
+                    <v>12</v>
+                    <p>suspension/strut-support-factor</p>
+                    <min><p>#</p><v>2</v></min>
+                </product>
+            </sum>
+        </function>
+        <function type="post" copyto="contact/unit[54]/z-position">
+            <p apply="suspension/sidewall-z-in">gear/unit[0]/compression-ft</p>
+        </function>
+        <function type="post" copyto="contact/unit[55]/z-position">
+            <p apply="suspension/sidewall-z-in">gear/unit[1]/compression-ft</p>
+        </function>
+        <function type="post" copyto="contact/unit[56]/z-position">
+            <p apply="suspension/sidewall-z-in">gear/unit[2]/compression-ft</p>
+        </function>
+        <function type="post" copyto="contact/unit[57]/z-position">
+            <p apply="suspension/sidewall-z-in">gear/unit[3]/compression-ft</p>
+        </function>
     </ground_reactions>
 
     <propulsion>

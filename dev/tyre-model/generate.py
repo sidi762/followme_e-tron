@@ -564,10 +564,8 @@ DRIVELINE_EQS = [
 # {..} fields are filled in per wheel from the standard FDM.
 # Each entry: (name, expression) or (name, expression, [extra output properties]).
 WHEEL_EQS = [
-    # Load on the wheel, matching the BOGEY <strut_force> rollover guard and cap.
-    ("load_n", "max(0.0, min(1.0, (75.0 - abs(phi_deg)) / 15.0))"
-               " * max(0.0, min(1.0, (75.0 - abs(theta_deg)) / 15.0))"
-               " * min(8000.0, max(0.0, {spring} * comp_ft + {damping} * comp_vel_fps)) * 4.4482216"),
+    # JSBSim's BOGEY strut function returns a negative force in compression.
+    ("load_n", "-4.4482216 * strut_force_lbs"),
     # Contact point relative to the CG: forward, right and below it.
     ("x_body_m", "cg_x_in * 0.0254 - {x_struct}"),
     ("y_body_m", "{y_struct} - cg_y_in * 0.0254"),
@@ -682,12 +680,11 @@ WHEEL_EQS = [
 
 
 class Wheel:
-    def __init__(self, name, unit, x, y, z, spring, damping, steered, front):
+    def __init__(self, name, unit, x, y, z, spring, steered, front):
         self.name = name          # fl, fr, bl, br
         self.unit = unit          # JSBSim gear/unit[] index
         self.x, self.y, self.z = x, y, z   # structural frame, metres, unloaded contact point
         self.spring = spring      # lbs/ft
-        self.damping = damping    # lbs/ft/sec
         self.steered = steered
         self.front = front
 
@@ -718,15 +715,16 @@ def read_vehicle(stock_text):
     """
     root = ET.fromstring(stock_text)
     mass_kg, cg, _ = mass.with_occupants()
+    defaults = {p.text: p.get("value") for p in root.findall("ground_reactions/property")}
     wheels = []
     for unit, contact in enumerate(root.find("ground_reactions").findall("contact")):
         if contact.get("type") != "BOGEY":
             continue
         x, y, z = _location(contact)
+        name = contact.get("name").lower()
         wheels.append(Wheel(
-            name=contact.get("name").lower(), unit=unit, x=x, y=y, z=z,
-            spring=_number(contact, "spring_coeff", "LBS/FT"),
-            damping=_number(contact, "damping_coeff", "LBS/FT/SEC"),
+            name=name, unit=unit, x=x, y=y, z=z,
+            spring=float(defaults[f"suspension/{name}/spring-lbf-per-ft"]),
             steered=_number(contact, "max_steer", "DEG") != 0.0,
             front=x < cg[0]))          # structural x points aft
     if len(wheels) != 4 or sum(w.front for w in wheels) != 2:
@@ -887,9 +885,7 @@ def build_system(stock_text):
     def wheel_resolver(w):
         local = {
             "comp_ft": "gear/unit[%d]/compression-ft" % w.unit,
-            "comp_vel_fps": "gear/unit[%d]/compression-velocity-fps" % w.unit,
-            "phi_deg": "attitude/phi-deg",
-            "theta_deg": "attitude/theta-deg",
+            "strut_force_lbs": "gear/unit[%d]/strut-force-lbs" % w.unit,
             "steer_deg": "fcs/steer-pos-deg[%d]" % w.unit,
             "surface": "gear/unit[%d]/static-friction-factor" % w.unit,
             "roll_factor": "gear/unit[%d]/rolling_friction-factor" % w.unit,
@@ -913,8 +909,6 @@ def build_system(stock_text):
         return {
             "wheel": w.name,
             "unit": w.unit,
-            "spring": repr(w.spring),
-            "damping": repr(w.damping),
             # structural frame: x aft, y right, z up
             "x_struct": repr(w.x),
             "y_struct": repr(w.y),
@@ -1114,7 +1108,7 @@ def build_fdm(stock_text, test_forces=False):
 
 def check_equations():
     """Catch a typo in an equation before JSBSim does, with a clearer message."""
-    known = set(EXTERNAL) | set(LOAD_CURVES) | set(PEDAL_MAPS) | {"comp_ft", "comp_vel_fps", "phi_deg", "theta_deg", "steer_deg", "surface", "roll_factor"}
+    known = set(EXTERNAL) | set(LOAD_CURVES) | set(PEDAL_MAPS) | {"comp_ft", "strut_force_lbs", "steer_deg", "surface", "roll_factor"}
     known |= {n for n, _, _ in TYRE_PARAMS + DRIVELINE_PARAMS + DRIVELINE_INPUTS} | {"load_nominal_n"}
     known |= {"omega_fl", "omega_fr", "omega_bl", "omega_br"} | set(OCCUPANT_INPUTS) | set(BRAKE_INPUTS)
     known |= {n for n, _ in DRIVELINE_EQS + BRAKE_EQS + ABS_WHEEL_EQS + ABS_VALVE_EQS} | {eq[0] for eq in WHEEL_EQS}

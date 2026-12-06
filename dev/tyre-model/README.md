@@ -297,7 +297,10 @@ JSBSim keeps doing the suspension: the four `BOGEY` contacts still carry the car
 coefficients are zero and they are in no brake group, so JSBSim adds no force in the road plane.
 `Systems/tyre-model.xml` supplies those forces instead, every FDM frame, per wheel:
 
-1. **Load** from JSBSim's strut compression and compression speed.
+1. **Load** comes from the corresponding BOGEY's `strut-force-lbs`, converted to newtons.
+   Tune each corner's `suspension/<wheel>/spring-lbf-per-ft` and `damping-lbf-per-fps`
+   in the standard FDM and regenerate. The stock suspension and tyre variant use those same values.
+   Each tyre sidewall follows its wheel's compression for the next ground-contact pass.
 2. **Contact patch velocity** from the body velocity and rotation rates about the current CG,
    turned into the wheel's own axes by the steering angle.
 3. **Slip**: slip ratio from wheel speed against road speed, slip angle from the sideways speed.

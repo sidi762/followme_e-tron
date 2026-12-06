@@ -9,13 +9,14 @@ that retuning a tyre parameter should not break them, and tight enough that a
 broken equation will.
 """
 import math
+import xml.etree.ElementTree as ET
 
 import pytest
 
 import generate
 import mass
-from sim import (KMH, SPLIT_ICE, WHEELS, Car, characteristic_speed, corner, full_throttle, late_slip, launch, mean,
-                 moved, sine_with_dwell, sine_with_dwell_series, slowly_increasing_steer, stop)
+from sim import (FT, KMH, LBF, SPLIT_ICE, WHEELS, Car, characteristic_speed, corner, full_throttle, late_slip,
+                 launch, load, mean, moved, sine_with_dwell, sine_with_dwell_series, slowly_increasing_steer, stop)
 
 REAR_DRIVE = {"driveline/par/front_torque_share": 0.0}
 FRONT_DRIVE = {"driveline/par/front_torque_share": 1.0}
@@ -112,6 +113,65 @@ def test_parked_car_sits_still_with_the_right_wheel_loads():
     expected = (rear_x - cg[0]) / (rear_x - front_x)
     assert 0.45 < expected < 0.55
     assert (loads[0] + loads[1]) / sum(loads) == pytest.approx(expected, abs=0.02)
+
+
+def test_retuning_springs_changes_actual_support_and_tyre_load_together():
+    car = Car("tyre", settle=4.0)
+    fdm = car.fdm
+    old_travel = fdm["gear/unit[0]/compression-ft"]
+    old_loads = [fdm[f"tyre/{w}/load_n"] for w in WHEELS]
+    for w in WHEELS:
+        fdm[f"suspension/{w}/spring-lbf-per-ft"] *= 1.1
+    fdm.run()
+    for i, w in enumerate(WHEELS):
+        tyre_load = fdm[f"tyre/{w}/load_n"]
+        gear = fdm.get_ground_reactions().get_gear_unit(i)
+        assert tyre_load == pytest.approx(old_loads[i] * 1.1, rel=0.001)
+        assert tyre_load == pytest.approx(-gear.get_body_z_force() * LBF, rel=0.001)
+    car.run(4.0)
+    assert fdm["gear/unit[0]/compression-ft"] == pytest.approx(old_travel / 1.1, rel=0.002)
+
+
+@pytest.mark.parametrize("model", ["followme_e-tron", "followme_e-tron-tyre"])
+def test_sidewalls_follow_each_wheel_without_dragging_on_upright_landing(model):
+    contacts = ET.parse(generate.REPO / (model + ".xml")).findall("ground_reactions/contact")
+    by_name = {c.get("name"): i for i, c in enumerate(contacts)}
+    corners = []
+    for w in WHEELS:
+        wheel = by_name[w.upper()]
+        side = by_name["TyreSide_" + w.upper()]
+        unloaded_z_in = float(contacts[side].findtext("location/z")) / 0.0254
+        corners.append((f"gear/unit[{wheel}]", f"contact/unit[{side}]", unloaded_z_in))
+
+    fdm = load(generate.REPO, model)
+    fdm["ic/h-agl-ft"] = 0.55 / FT
+    fdm["ic/vn-fps"] = 15.0 / FT
+    fdm["ic/vd-fps"] = 5.0 / FT
+    assert fdm.run_ic()
+    if model == "followme_e-tron-tyre":
+        for w in WHEELS:
+            fdm[f"tyre/{w}/omega_rad_sec"] = 15.0 / fdm["tyre/par/radius_m"]
+
+    peak_travel = 0.0
+    for _ in range(120):
+        fdm.run()
+        for gear, side, unloaded_z_in in corners:
+            travel = fdm[gear + "/compression-ft"]
+            peak_travel = max(peak_travel, travel)
+            assert fdm[side + "/z-position"] == pytest.approx(unloaded_z_in + 12.0 * travel)
+            assert fdm[side + "/WOW"] == 0
+    assert peak_travel * FT > 0.17  # the former fixed sidewalls would penetrate the road
+
+
+@pytest.mark.parametrize("roll", [-90.0, 90.0])
+def test_sidewall_still_supports_tyre_variant_on_its_side(roll):
+    fdm = load(generate.REPO, "followme_e-tron-tyre")
+    fdm["ic/phi-deg"] = roll
+    fdm["ic/h-agl-ft"] = 0.94 / FT
+    assert fdm.run_ic()
+    for _ in range(1200):
+        fdm.run()
+    assert fdm["attitude/phi-deg"] == pytest.approx(roll, abs=5.0)
 
 
 def test_occupants_add_their_weight_where_they_sit():

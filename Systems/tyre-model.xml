@@ -4125,57 +4125,12 @@
 	</channel>
 
 	<channel name="Tyre fl">
-		<!-- load_n = max(0.0, min(1.0, (75.0 - abs(phi_deg)) / 15.0)) * max(0.0, min(1.0, (75.0 - abs(theta_deg)) / 15.0)) * min(8000.0, max(0.0, 5400.0 * comp_ft + 1600.0 * comp_vel_fps)) * 4.4482216 -->
+		<!-- load_n = -4.4482216 * strut_force_lbs -->
 		<fcs_function name="tyre/fl/load_n">
 			<function>
 				<product>
-					<max>
-						<v>0.0</v>
-						<min>
-							<v>1.0</v>
-							<quotient>
-								<difference>
-									<v>75.0</v>
-									<abs>
-										<p>attitude/phi-deg</p>
-									</abs>
-								</difference>
-								<v>15.0</v>
-							</quotient>
-						</min>
-					</max>
-					<max>
-						<v>0.0</v>
-						<min>
-							<v>1.0</v>
-							<quotient>
-								<difference>
-									<v>75.0</v>
-									<abs>
-										<p>attitude/theta-deg</p>
-									</abs>
-								</difference>
-								<v>15.0</v>
-							</quotient>
-						</min>
-					</max>
-					<min>
-						<v>8000.0</v>
-						<max>
-							<v>0.0</v>
-							<sum>
-								<product>
-									<v>5400.0</v>
-									<p>gear/unit[0]/compression-ft</p>
-								</product>
-								<product>
-									<v>1600.0</v>
-									<p>gear/unit[0]/compression-velocity-fps</p>
-								</product>
-							</sum>
-						</max>
-					</min>
-					<v>4.4482216</v>
+					<v>-4.4482216</v>
+					<p>gear/unit[0]/strut-force-lbs</p>
 				</product>
 			</function>
 		</fcs_function>
@@ -5278,57 +5233,12 @@
 	</channel>
 
 	<channel name="Tyre fr">
-		<!-- load_n = max(0.0, min(1.0, (75.0 - abs(phi_deg)) / 15.0)) * max(0.0, min(1.0, (75.0 - abs(theta_deg)) / 15.0)) * min(8000.0, max(0.0, 5400.0 * comp_ft + 1600.0 * comp_vel_fps)) * 4.4482216 -->
+		<!-- load_n = -4.4482216 * strut_force_lbs -->
 		<fcs_function name="tyre/fr/load_n">
 			<function>
 				<product>
-					<max>
-						<v>0.0</v>
-						<min>
-							<v>1.0</v>
-							<quotient>
-								<difference>
-									<v>75.0</v>
-									<abs>
-										<p>attitude/phi-deg</p>
-									</abs>
-								</difference>
-								<v>15.0</v>
-							</quotient>
-						</min>
-					</max>
-					<max>
-						<v>0.0</v>
-						<min>
-							<v>1.0</v>
-							<quotient>
-								<difference>
-									<v>75.0</v>
-									<abs>
-										<p>attitude/theta-deg</p>
-									</abs>
-								</difference>
-								<v>15.0</v>
-							</quotient>
-						</min>
-					</max>
-					<min>
-						<v>8000.0</v>
-						<max>
-							<v>0.0</v>
-							<sum>
-								<product>
-									<v>5400.0</v>
-									<p>gear/unit[1]/compression-ft</p>
-								</product>
-								<product>
-									<v>1600.0</v>
-									<p>gear/unit[1]/compression-velocity-fps</p>
-								</product>
-							</sum>
-						</max>
-					</min>
-					<v>4.4482216</v>
+					<v>-4.4482216</v>
+					<p>gear/unit[1]/strut-force-lbs</p>
 				</product>
 			</function>
 		</fcs_function>
@@ -6431,57 +6341,12 @@
 	</channel>
 
 	<channel name="Tyre bl">
-		<!-- load_n = max(0.0, min(1.0, (75.0 - abs(phi_deg)) / 15.0)) * max(0.0, min(1.0, (75.0 - abs(theta_deg)) / 15.0)) * min(8000.0, max(0.0, 5400.0 * comp_ft + 1600.0 * comp_vel_fps)) * 4.4482216 -->
+		<!-- load_n = -4.4482216 * strut_force_lbs -->
 		<fcs_function name="tyre/bl/load_n">
 			<function>
 				<product>
-					<max>
-						<v>0.0</v>
-						<min>
-							<v>1.0</v>
-							<quotient>
-								<difference>
-									<v>75.0</v>
-									<abs>
-										<p>attitude/phi-deg</p>
-									</abs>
-								</difference>
-								<v>15.0</v>
-							</quotient>
-						</min>
-					</max>
-					<max>
-						<v>0.0</v>
-						<min>
-							<v>1.0</v>
-							<quotient>
-								<difference>
-									<v>75.0</v>
-									<abs>
-										<p>attitude/theta-deg</p>
-									</abs>
-								</difference>
-								<v>15.0</v>
-							</quotient>
-						</min>
-					</max>
-					<min>
-						<v>8000.0</v>
-						<max>
-							<v>0.0</v>
-							<sum>
-								<product>
-									<v>5400.0</v>
-									<p>gear/unit[2]/compression-ft</p>
-								</product>
-								<product>
-									<v>1600.0</v>
-									<p>gear/unit[2]/compression-velocity-fps</p>
-								</product>
-							</sum>
-						</max>
-					</min>
-					<v>4.4482216</v>
+					<v>-4.4482216</v>
+					<p>gear/unit[2]/strut-force-lbs</p>
 				</product>
 			</function>
 		</fcs_function>
@@ -7581,57 +7446,12 @@
 	</channel>
 
 	<channel name="Tyre br">
-		<!-- load_n = max(0.0, min(1.0, (75.0 - abs(phi_deg)) / 15.0)) * max(0.0, min(1.0, (75.0 - abs(theta_deg)) / 15.0)) * min(8000.0, max(0.0, 5400.0 * comp_ft + 1600.0 * comp_vel_fps)) * 4.4482216 -->
+		<!-- load_n = -4.4482216 * strut_force_lbs -->
 		<fcs_function name="tyre/br/load_n">
 			<function>
 				<product>
-					<max>
-						<v>0.0</v>
-						<min>
-							<v>1.0</v>
-							<quotient>
-								<difference>
-									<v>75.0</v>
-									<abs>
-										<p>attitude/phi-deg</p>
-									</abs>
-								</difference>
-								<v>15.0</v>
-							</quotient>
-						</min>
-					</max>
-					<max>
-						<v>0.0</v>
-						<min>
-							<v>1.0</v>
-							<quotient>
-								<difference>
-									<v>75.0</v>
-									<abs>
-										<p>attitude/theta-deg</p>
-									</abs>
-								</difference>
-								<v>15.0</v>
-							</quotient>
-						</min>
-					</max>
-					<min>
-						<v>8000.0</v>
-						<max>
-							<v>0.0</v>
-							<sum>
-								<product>
-									<v>5400.0</v>
-									<p>gear/unit[3]/compression-ft</p>
-								</product>
-								<product>
-									<v>1600.0</v>
-									<p>gear/unit[3]/compression-velocity-fps</p>
-								</product>
-							</sum>
-						</max>
-					</min>
-					<v>4.4482216</v>
+					<v>-4.4482216</v>
+					<p>gear/unit[3]/strut-force-lbs</p>
 				</product>
 			</function>
 		</fcs_function>
