@@ -214,7 +214,15 @@
      	    <tutorial include="Tutorials/followme-cockpit-overview-center-console.xml"/>
      	    <tutorial include="Tutorials/followme-keyboard.xml"/>
         </tutorials>
-		<!--<flight-recorder include="Systems/flight-recorder.xml"/>-->
+		<flight-recorder>
+			<config>
+				<name>Follow Me e-tron</name>
+				<signals include="/Aircraft/Generic/flightrecorder/generic-piston-propeller-4.xml">
+					<!-- The generic recorder covers the first three wheels. -->
+					<signal><property>/gear/gear[3]/rollspeed-ms</property></signal>
+				</signals>
+			</config>
+		</flight-recorder>
 	</sim>
 	<controls>
 		<interior>
