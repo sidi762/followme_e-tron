@@ -756,6 +756,8 @@
     <animation>
         <type>pick</type>
         <object-name>ldoor</object-name>
+        <object-name>glass_fl_out</object-name>
+        <object-name>glass_fl_in</object-name>
         <object-name>lmirror</object-name>
         <object-name>indicater_ldoor</object-name>
         <object-name>ldoor_inside</object-name>
@@ -771,6 +773,8 @@
     <animation>
         <type>rotate</type>
         <object-name>ldoor</object-name>
+        <object-name>glass_fl_out</object-name>
+        <object-name>glass_fl_in</object-name>
         <object-name>lmirror</object-name>
         <object-name>indicater_ldoor</object-name>
         <object-name>lbose</object-name>
@@ -792,6 +796,8 @@
     <animation>
         <type>pick</type>
         <object-name>rdoor</object-name>
+        <object-name>glass_fr_out</object-name>
+        <object-name>glass_fr_in</object-name>
         <object-name>rmirror</object-name>
         <object-name>indicater_rdoor</object-name>
         <object-name>rdoor_inside</object-name>
@@ -807,6 +813,8 @@
     <animation>
         <type>rotate</type>
         <object-name>rdoor</object-name>
+        <object-name>glass_fr_out</object-name>
+        <object-name>glass_fr_in</object-name>
         <object-name>rmirror</object-name>
         <object-name>indicater_rdoor</object-name>
         <object-name>rbose</object-name>
@@ -828,6 +836,8 @@
     <animation>
         <type>pick</type>
         <object-name>door.rl</object-name>
+        <object-name>glass_rl_out</object-name>
+        <object-name>glass_rl_in</object-name>
         <action>
             <button>0</button>
             <repeatable>false</repeatable>
@@ -851,6 +861,8 @@
 <animation>
         <type>rotate</type>
         <object-name>door.rl</object-name>
+        <object-name>glass_rl_out</object-name>
+        <object-name>glass_rl_in</object-name>
         <object-name>rear-wiper-sweep</object-name>
 		<object-name>rear-washer-nozzle</object-name>
         <object-name>back_plate</object-name>
@@ -873,6 +885,8 @@
     <animation>
         <type>pick</type>
         <object-name>door.rr</object-name>
+        <object-name>glass_rr_out</object-name>
+        <object-name>glass_rr_in</object-name>
         <action>
             <button>0</button>
             <repeatable>false</repeatable>
@@ -885,6 +899,8 @@
     <animation>
         <type>rotate</type>
         <object-name>door.rr</object-name>
+        <object-name>glass_rr_out</object-name>
+        <object-name>glass_rr_in</object-name>
         <property>sim/multiplay/generic/float[0]</property>
         <factor>90</factor>
         <center>
@@ -898,6 +914,78 @@
             <z>1.0</z>
         </axis>
     </animation>
+    <!-- RAIN & WIPER GLASS EFFECTS -->
+    <animation>
+        <type>noshadow</type>
+        <object-name>glass_windshield_in</object-name>
+        <object-name>glass_windshield_out</object-name>
+        <object-name>glass_fl_in</object-name>
+        <object-name>glass_fl_out</object-name>
+        <object-name>glass_fr_in</object-name>
+        <object-name>glass_fr_out</object-name>
+        <object-name>glass_side_l_in</object-name>
+        <object-name>glass_side_l_out</object-name>
+        <object-name>glass_side_r_in</object-name>
+        <object-name>glass_side_r_out</object-name>
+        <object-name>glass_rl_in</object-name>
+        <object-name>glass_rl_out</object-name>
+        <object-name>glass_rr_in</object-name>
+        <object-name>glass_rr_out</object-name>
+        <object-name>glass_sunroof_in</object-name>
+        <object-name>glass_sunroof_out</object-name>
+    </animation>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/windshield-in</inherits-from>
+        <object-name>glass_windshield_in</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/windshield-out</inherits-from>
+        <object-name>glass_windshield_out</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/side-left-in</inherits-from>
+        <object-name>glass_fl_in</object-name>
+        <object-name>glass_side_l_in</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/side-left-out</inherits-from>
+        <object-name>glass_fl_out</object-name>
+        <object-name>glass_side_l_out</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/side-right-in</inherits-from>
+        <object-name>glass_fr_in</object-name>
+        <object-name>glass_side_r_in</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/side-right-out</inherits-from>
+        <object-name>glass_fr_out</object-name>
+        <object-name>glass_side_r_out</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/rear-left-in</inherits-from>
+        <object-name>glass_rl_in</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/rear-left-out</inherits-from>
+        <object-name>glass_rl_out</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/rear-right-in</inherits-from>
+        <object-name>glass_rr_in</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/rear-right-out</inherits-from>
+        <object-name>glass_rr_out</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/sunroof-in</inherits-from>
+        <object-name>glass_sunroof_in</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/sunroof-out</inherits-from>
+        <object-name>glass_sunroof_out</object-name>
+    </effect>
     <!-- COMPOSITOR LIGHTS -->
 	<light include="fog-light.xml">
 		<name>left-front-fog</name>

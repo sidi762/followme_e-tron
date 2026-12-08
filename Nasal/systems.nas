@@ -78,6 +78,7 @@ var poweredAuxSwitch = func(path) {
 io.include("systems/wiper.nas");
 var frontWiper = wiper.new("/controls/wiper/frontwiper");
 var rearWiper = wiper.new("/controls/wiper/rearwiper", 1);
+io.include("systems/rain-glass.nas");
 
 # Lights
 io.include("systems/lights.nas");

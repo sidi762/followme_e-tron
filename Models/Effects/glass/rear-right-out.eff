@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PropertyList>
+    <name>Aircraft/followme_e-tron/Models/Effects/glass/rear-right-out</name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/rain-glass</inherits-from>
+    <parameters>
+        <pane-type type="int">4</pane-type>
+        <is-exterior type="int">1</is-exterior>
+        <tint-alpha type="float">0.17</tint-alpha>
+        <rear-pivot-x type="float">3.774257</rear-pivot-x>
+    </parameters>
+</PropertyList>

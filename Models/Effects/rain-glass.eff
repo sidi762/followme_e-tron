@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PropertyList>
+    <name>Aircraft/followme_e-tron/Models/Effects/rain-glass</name>
+
+    <parameters>
+        <rendering-hint>transparent</rendering-hint>
+        <transparent>true</transparent>
+        <render-bin>
+            <!-- Bin 111 (same as fgdata Effects/glass) renders AFTER outside 3D
+                 precipitation (bin 10) with depth-write off so falling rain outside
+                 is never occluded by the glass panes. -->
+            <bin-number>111</bin-number>
+            <bin-name>DepthSortedBin</bin-name>
+        </render-bin>
+
+        <pane-type type="int">0</pane-type>
+        <is-exterior type="int">0</is-exterior>
+        <tint-alpha type="float">0.07</tint-alpha>
+        <rear-pivot-x type="float">3.774257</rear-pivot-x>
+
+        <rain-rate><use>/environment/followme-glass/rain-rate</use></rain-rate>
+        <wetness><use>/environment/followme-glass/wetness</use></wetness>
+        <rear-spray><use>/environment/followme-glass/rear-spray</use></rear-spray>
+        <sim-time><use>/environment/followme-glass/sim-time</use></sim-time>
+
+        <air-fwd-mps><use>/environment/followme-glass/air-fwd-mps</use></air-fwd-mps>
+        <air-lat-mps><use>/environment/followme-glass/air-lat-mps</use></air-lat-mps>
+        <catch-side-l><use>/environment/followme-glass/catch-side-l</use></catch-side-l>
+        <catch-side-r><use>/environment/followme-glass/catch-side-r</use></catch-side-r>
+
+        <ws-vel-u><use>/environment/followme-glass/ws-vel-u</use></ws-vel-u>
+        <ws-vel-v><use>/environment/followme-glass/ws-vel-v</use></ws-vel-v>
+        <ws-flow-u><use>/environment/followme-glass/ws-flow-u</use></ws-flow-u>
+        <ws-flow-v><use>/environment/followme-glass/ws-flow-v</use></ws-flow-v>
+
+        <side-vel-u><use>/environment/followme-glass/side-vel-u</use></side-vel-u>
+        <side-vel-v><use>/environment/followme-glass/side-vel-v</use></side-vel-v>
+        <side-flow-u><use>/environment/followme-glass/side-flow-u</use></side-flow-u>
+        <side-flow-v><use>/environment/followme-glass/side-flow-v</use></side-flow-v>
+
+        <rear-vel-u><use>/environment/followme-glass/rear-vel-u</use></rear-vel-u>
+        <rear-vel-v><use>/environment/followme-glass/rear-vel-v</use></rear-vel-v>
+        <rear-flow-u><use>/environment/followme-glass/rear-flow-u</use></rear-flow-u>
+        <rear-flow-v><use>/environment/followme-glass/rear-flow-v</use></rear-flow-v>
+
+        <roof-vel-u><use>/environment/followme-glass/roof-vel-u</use></roof-vel-u>
+        <roof-vel-v><use>/environment/followme-glass/roof-vel-v</use></roof-vel-v>
+        <roof-flow-u><use>/environment/followme-glass/roof-flow-u</use></roof-flow-u>
+        <roof-flow-v><use>/environment/followme-glass/roof-flow-v</use></roof-flow-v>
+
+        <front-wiper-phase><use>/environment/followme-glass/front-wiper-phase</use></front-wiper-phase>
+        <front-wiper-rate><use>/environment/followme-glass/front-wiper-rate</use></front-wiper-rate>
+        <front-wiper-gap><use>/environment/followme-glass/front-wiper-gap</use></front-wiper-gap>
+        <front-wiper-pos><use>/environment/followme-glass/front-wiper-pos</use></front-wiper-pos>
+
+        <rear-wiper-phase><use>/environment/followme-glass/rear-wiper-phase</use></rear-wiper-phase>
+        <rear-wiper-rate><use>/environment/followme-glass/rear-wiper-rate</use></rear-wiper-rate>
+        <rear-wiper-gap><use>/environment/followme-glass/rear-wiper-gap</use></rear-wiper-gap>
+        <rear-wiper-pos><use>/environment/followme-glass/rear-wiper-pos</use></rear-wiper-pos>
+
+        <daylight><use>/environment/followme-glass/daylight</use></daylight>
+        <sun-dir-x><use>/environment/followme-glass/sun-dir-x</use></sun-dir-x>
+        <sun-dir-y><use>/environment/followme-glass/sun-dir-y</use></sun-dir-y>
+        <sun-dir-z><use>/environment/followme-glass/sun-dir-z</use></sun-dir-z>
+    </parameters>
+
+    <!-- Technique 4: Compatibility / ALS / Compositor (FG 2020.3 & 2024.1, GLSL 120) -->
+    <technique n="4">
+        <predicate>
+            <and>
+                <less-equal>
+                    <value type="float">2.0</value>
+                    <glversion/>
+                </less-equal>
+                <or>
+                    <less>
+                        <glversion/>
+                        <value type="float">3.2</value>
+                    </less>
+                    <extension-supported>GL_ARB_compatibility</extension-supported>
+                </or>
+            </and>
+        </predicate>
+        <pass>
+            <lighting>true</lighting>
+            <shade-model>smooth</shade-model>
+            <blend>
+                <active>true</active>
+                <source>src-alpha</source>
+                <destination>one-minus-src-alpha</destination>
+            </blend>
+            <depth>
+                <write-mask>false</write-mask>
+            </depth>
+            <cull-face>back</cull-face>
+            <render-bin>
+                <bin-number>111</bin-number>
+                <bin-name>DepthSortedBin</bin-name>
+            </render-bin>
+            <program>
+                <vertex-shader>Aircraft/followme_e-tron/Models/Effects/Shaders/rain-glass-als.vert</vertex-shader>
+                <fragment-shader>Aircraft/followme_e-tron/Models/Effects/Shaders/rain-glass-als.frag</fragment-shader>
+            </program>
+            <uniform><name>pane_type</name><type>int</type><value><use>pane-type</use></value></uniform>
+            <uniform><name>is_exterior</name><type>int</type><value><use>is-exterior</use></value></uniform>
+            <uniform><name>tint_alpha</name><type>float</type><value><use>tint-alpha</use></value></uniform>
+            <uniform><name>rear_pivot_x</name><type>float</type><value><use>rear-pivot-x</use></value></uniform>
+            <uniform><name>rain_rate</name><type>float</type><value><use>rain-rate</use></value></uniform>
+            <uniform><name>wetness</name><type>float</type><value><use>wetness</use></value></uniform>
+            <uniform><name>rear_spray</name><type>float</type><value><use>rear-spray</use></value></uniform>
+            <uniform><name>sim_time</name><type>float</type><value><use>sim-time</use></value></uniform>
+            <uniform><name>air_fwd_mps</name><type>float</type><value><use>air-fwd-mps</use></value></uniform>
+            <uniform><name>air_lat_mps</name><type>float</type><value><use>air-lat-mps</use></value></uniform>
+            <uniform><name>catch_side_l</name><type>float</type><value><use>catch-side-l</use></value></uniform>
+            <uniform><name>catch_side_r</name><type>float</type><value><use>catch-side-r</use></value></uniform>
+            <uniform><name>ws_vel_u</name><type>float</type><value><use>ws-vel-u</use></value></uniform>
+            <uniform><name>ws_vel_v</name><type>float</type><value><use>ws-vel-v</use></value></uniform>
+            <uniform><name>ws_flow_u</name><type>float</type><value><use>ws-flow-u</use></value></uniform>
+            <uniform><name>ws_flow_v</name><type>float</type><value><use>ws-flow-v</use></value></uniform>
+            <uniform><name>side_vel_u</name><type>float</type><value><use>side-vel-u</use></value></uniform>
+            <uniform><name>side_vel_v</name><type>float</type><value><use>side-vel-v</use></value></uniform>
+            <uniform><name>side_flow_u</name><type>float</type><value><use>side-flow-u</use></value></uniform>
+            <uniform><name>side_flow_v</name><type>float</type><value><use>side-flow-v</use></value></uniform>
+            <uniform><name>rear_vel_u</name><type>float</type><value><use>rear-vel-u</use></value></uniform>
+            <uniform><name>rear_vel_v</name><type>float</type><value><use>rear-vel-v</use></value></uniform>
+            <uniform><name>rear_flow_u</name><type>float</type><value><use>rear-flow-u</use></value></uniform>
+            <uniform><name>rear_flow_v</name><type>float</type><value><use>rear-flow-v</use></value></uniform>
+            <uniform><name>roof_vel_u</name><type>float</type><value><use>roof-vel-u</use></value></uniform>
+            <uniform><name>roof_vel_v</name><type>float</type><value><use>roof-vel-v</use></value></uniform>
+            <uniform><name>roof_flow_u</name><type>float</type><value><use>roof-flow-u</use></value></uniform>
+            <uniform><name>roof_flow_v</name><type>float</type><value><use>roof-flow-v</use></value></uniform>
+            <uniform><name>front_wiper_phase</name><type>float</type><value><use>front-wiper-phase</use></value></uniform>
+            <uniform><name>front_wiper_rate</name><type>float</type><value><use>front-wiper-rate</use></value></uniform>
+            <uniform><name>front_wiper_gap</name><type>float</type><value><use>front-wiper-gap</use></value></uniform>
+            <uniform><name>front_wiper_pos</name><type>float</type><value><use>front-wiper-pos</use></value></uniform>
+            <uniform><name>rear_wiper_phase</name><type>float</type><value><use>rear-wiper-phase</use></value></uniform>
+            <uniform><name>rear_wiper_rate</name><type>float</type><value><use>rear-wiper-rate</use></value></uniform>
+            <uniform><name>rear_wiper_gap</name><type>float</type><value><use>rear-wiper-gap</use></value></uniform>
+            <uniform><name>rear_wiper_pos</name><type>float</type><value><use>rear-wiper-pos</use></value></uniform>
+            <uniform><name>daylight</name><type>float</type><value><use>daylight</use></value></uniform>
+            <uniform><name>sun_dir_x</name><type>float</type><value><use>sun-dir-x</use></value></uniform>
+            <uniform><name>sun_dir_y</name><type>float</type><value><use>sun-dir-y</use></value></uniform>
+            <uniform><name>sun_dir_z</name><type>float</type><value><use>sun-dir-z</use></value></uniform>
+        </pass>
+    </technique>
+
+    <!-- Technique 13: Always-valid fixed-function transparent fallback -->
+    <technique n="13">
+        <pass>
+            <lighting>true</lighting>
+            <shade-model>smooth</shade-model>
+            <cull-face>back</cull-face>
+            <blend>
+                <active>true</active>
+                <source>src-alpha</source>
+                <destination>one-minus-src-alpha</destination>
+            </blend>
+            <depth>
+                <write-mask>false</write-mask>
+            </depth>
+            <render-bin>
+                <bin-number>111</bin-number>
+                <bin-name>DepthSortedBin</bin-name>
+            </render-bin>
+        </pass>
+    </technique>
+</PropertyList>
