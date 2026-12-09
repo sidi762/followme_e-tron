@@ -31,8 +31,8 @@
     				<item>
     					<label>Show Options</label>
     					<binding>
-    						<command>dialog-show</command>
-    						<dialog-name>vehicle-dialog</dialog-name>
+                            <command>nasal</command>
+                            <script>dialogs.vehicleDialog.open()</script>
     					</binding>
     				</item>
     				<item>
@@ -46,7 +46,7 @@
     					<label>Configuration</label>
     					<binding>
     						<command>nasal</command>
-    						<script>followme.configDialog.open();</script>
+    						<script>dialogs.configDialog.open();</script>
     					</binding>
     				</item>
                     <item>
@@ -209,14 +209,37 @@
         </systems>
 
         <tutorials>
-             <tutorial include="Tutorials/followme-cockpit-overview-dashboard.xml"/>
+            <tutorial include="Tutorials/followme-cockpit-overview-dashboard.xml"/>
      	    <tutorial include="Tutorials/followme-cockpit-overview-dashboard-zh.xml"/>
      	    <tutorial include="Tutorials/followme-cockpit-overview-center-console.xml"/>
      	    <tutorial include="Tutorials/followme-keyboard.xml"/>
         </tutorials>
-		<!--<flight-recorder include="Systems/flight-recorder.xml"/>-->
+		<flight-recorder>
+			<config>
+				<name>Follow Me e-tron</name>
+				<signals include="/Aircraft/Generic/flightrecorder/generic-piston-propeller-4.xml">
+					<!-- The generic recorder covers the first three wheels. -->
+					<signal><property>/gear/gear[3]/rollspeed-ms</property></signal>
+					<signal><property>/sim/multiplay/generic/int[18]</property></signal>
+					<signal><property>/sim/multiplay/generic/int[19]</property></signal>
+				</signals>
+			</config>
+		</flight-recorder>
 	</sim>
 	<controls>
+		<!-- JSBSim reads these inputs before the stalk controller's first update. -->
+		<wiper>
+			<frontwiper>
+				<switch type="bool">false</switch>
+				<sweeps-per-sec type="double">0.7142857143</sweeps-per-sec>
+				<pause-sec type="double">0</pause-sec>
+			</frontwiper>
+			<rearwiper>
+				<switch type="bool">false</switch>
+				<sweeps-per-sec type="double">0.625</sweeps-per-sec>
+				<pause-sec type="double">0</pause-sec>
+			</rearwiper>
+		</wiper>
 		<interior>
 			<luxury2>
 				<armrest-open alias="/controls/interior/armrest_cover_pos"/>
@@ -227,6 +250,46 @@
 			</leftlower_box>
 		</interior>
 	</controls>
+	<environment>
+		<followme-glass>
+			<rain-rate type="double">0.0</rain-rate>
+			<wetness type="double">0.0</wetness>
+			<rear-spray type="double">0.0</rear-spray>
+			<sim-time type="double">0.0</sim-time>
+			<air-fwd-mps type="double">0.0</air-fwd-mps>
+			<air-lat-mps type="double">0.0</air-lat-mps>
+			<catch-side-l type="double">1.0</catch-side-l>
+			<catch-side-r type="double">1.0</catch-side-r>
+			<ws-vel-u type="double">0.0</ws-vel-u>
+			<ws-vel-v type="double">-0.18</ws-vel-v>
+			<ws-flow-u type="double">0.0</ws-flow-u>
+			<ws-flow-v type="double">0.0</ws-flow-v>
+			<side-vel-u type="double">0.0</side-vel-u>
+			<side-vel-v type="double">-0.24</side-vel-v>
+			<side-flow-u type="double">0.0</side-flow-u>
+			<side-flow-v type="double">0.0</side-flow-v>
+			<rear-vel-u type="double">0.0</rear-vel-u>
+			<rear-vel-v type="double">-0.24</rear-vel-v>
+			<rear-flow-u type="double">0.0</rear-flow-u>
+			<rear-flow-v type="double">0.0</rear-flow-v>
+			<roof-vel-u type="double">0.0</roof-vel-u>
+			<roof-vel-v type="double">0.04</roof-vel-v>
+			<roof-flow-u type="double">0.0</roof-flow-u>
+			<roof-flow-v type="double">0.0</roof-flow-v>
+			<front-wiper-phase type="double">-1.0</front-wiper-phase>
+			<front-wiper-rate type="double">0.714286</front-wiper-rate>
+			<front-wiper-gap type="double">999.0</front-wiper-gap>
+			<front-wiper-pos type="double">0.0</front-wiper-pos>
+			<rear-wiper-phase type="double">-1.0</rear-wiper-phase>
+			<rear-wiper-rate type="double">0.625</rear-wiper-rate>
+			<rear-wiper-gap type="double">999.0</rear-wiper-gap>
+			<rear-wiper-pos type="double">0.0</rear-wiper-pos>
+			<daylight type="double">1.0</daylight>
+			<sun-dir-x type="double">-0.4</sun-dir-x>
+			<sun-dir-y type="double">0.2</sun-dir-y>
+			<sun-dir-z type="double">0.85</sun-dir-z>
+		</followme-glass>
+	</environment>
     <input>
     	<keyboard>
     		<key n="91">
@@ -534,6 +597,8 @@
         </musicplayer> -->
         <dialogs>
             <file>Aircraft/followme_e-tron/gui/dialogs/config.nas</file>
+            <file>Aircraft/followme_e-tron/gui/dialogs/vehicle-dialog.nas</file>
+            <file>Aircraft/followme_e-tron/gui/dialogs/config-dialog.nas</file>
         </dialogs>
         <save>
     	<file>Aircraft/followme_e-tron/Nasal/save.nas</file>

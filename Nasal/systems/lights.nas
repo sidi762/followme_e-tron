@@ -167,7 +167,7 @@ var IndicatorController = {
     falseLight: 0,
 
     ledMessage: props.getNode("/sim/model/livery/texture",1),
-    ledMessageName: props.getNode("/sim/model/livery/name",1),
+    ledMessageName: props.getNode("/sim/model/livery/message-name",1),
 
     savedMessage:{
         texture: "",
@@ -271,8 +271,9 @@ var IndicatorController = {
         me.toggleStalk(1);
     },
 
-    falseLightOn: func(){
-        if(isInternalView()) playAudio("electric_handbrake.wav");
+    # quiet: switched by a system rather than the driver's button, so no click
+    falseLightOn: func(quiet=0){
+        if(!quiet and isInternalView()) playAudio("electric_handbrake.wav");
         me.falseLight = 1;
         #//origin: 1,2,4,5
         if(me.mode == me.IND_MODES.RIGHT_WITHOUT_LED or
@@ -286,8 +287,8 @@ var IndicatorController = {
         }
 
     },
-    falseLightOff: func(){
-        if(isInternalView()) playAudio("electric_handbrake.wav");
+    falseLightOff: func(quiet=0){
+        if(!quiet and isInternalView()) playAudio("electric_handbrake.wav");
         me.falseLight = 0;
         #//origin: 1,2,4,5
         if(me.mode == me.IND_MODES.RIGHT_WITHOUT_LED or

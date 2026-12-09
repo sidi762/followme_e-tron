@@ -18,6 +18,27 @@ io.include("library.nas");
 io.include("lib_elec.nas");
 var N2LBS = 0.2248089;
 
+#//Link to the tyre and driveline model inside the FDM, see dev/tyre-model/README.md
+#//These properties only exist with the followme_e-tron-tyre FDM. With any other FDM
+#//tyreModel stays nil and the engine drives the car the classic way, by writing
+#//forces straight into external_reactions.
+var tyreModel = nil;
+if(props.getNode("/fdm/jsbsim/driveline/in/throttle_norm") != nil){
+    tyreModel = {
+        throttle: props.getNode("/fdm/jsbsim/driveline/in/throttle_norm"),
+        direction: props.getNode("/fdm/jsbsim/driveline/in/direction"),
+        motorOn: props.getNode("/fdm/jsbsim/driveline/in/motor_on"),
+        driveMode: props.getNode("/fdm/jsbsim/driveline/in/drive_mode"),
+        gear: props.getNode("/fdm/jsbsim/driveline/par/gear"),
+        maxTorque: props.getNode("/fdm/jsbsim/driveline/par/max_torque_nm"),
+        maxPower: props.getNode("/fdm/jsbsim/driveline/par/max_power_w"),
+        driveTorque: props.getNode("/fdm/jsbsim/driveline/drive_torque_nm"),
+        motorSpeed: props.getNode("/fdm/jsbsim/driveline/motor_rad_sec"),
+    };
+    tyreModel.motorOn.setValue(0);#//The motor stays off until the engine is started
+    print("Engine: using the tyre and driveline model of the FDM");
+}
+
 var Engine = {
     #//Class for any electric power unit (engine and gear box)
     #//mTorque: Max torque, mPower: Max Power, rpmAtMPower: RPM at max power
@@ -51,6 +72,16 @@ var Engine = {
     # Motor/inverter is a power load on the DC bus.
     isPowerLoad: 1,
     resistance: 0,
+
+    loadPowerW: func() {
+        if (tyreModel != nil) {
+            # Sample the FDM at the instant the electrical bus is solved.
+            # Coasting and braking dissipate energy.
+            var shaftW = me.runningState ? tyreModel.driveTorque.getValue() * tyreModel.motorSpeed.getValue() : 0;
+            me.activePower_kW = math.max(0, shaftW) / 1000;
+        }
+        return 1000 * me.activePower_kW;
+    },
 
     runningState: 0,
 
@@ -110,6 +141,17 @@ var Engine = {
     rpm_calculate: func(angularAcceleration){
 
         var direction = me.getDirection();
+
+        if(tyreModel != nil){
+            #//The FDM integrates the wheels itself, so the motor speed comes from there
+            var rpm = tyreModel.motorSpeed.getValue() * 9.5492966;#//rad/s to rpm
+            #//Same floor as the classic path below: update_engine divides by the rpm
+            if(math.abs(rpm) < 100) rpm = 100 * direction;
+            me.rpm = rpm;
+            me.engineNode.rpmNode.setValue(rpm);
+            me.angularSpeed = rpm * 0.10471975;
+            return rpm;
+        }
 
         var rpm = me.rpm;
         #//var rps = rpm / 60;
@@ -196,8 +238,22 @@ var Engine = {
             me.runningState = 1;
             me.engineNode.isStarted.setValue(1);
         }
-        throttle = throttle * mode;
+        var pedal = throttle;
+        throttle = pedal * mode;
         #print("throttle:" ~throttle);
+
+        if(tyreModel != nil){
+            #//Hand the raw pedal, drive mode, gearing and motor ratings to the FDM, which
+            #//applies the 2D pedal map, mode power limit and torque rate limiter at 120 Hz.
+            #//All of it is sent on every update because FlightGear resets the FDM on reposition.
+            tyreModel.motorOn.setValue(1);
+            tyreModel.throttle.setValue(pedal);
+            if(tyreModel.driveMode != nil) tyreModel.driveMode.setValue(mode);
+            tyreModel.direction.setValue(direction);
+            tyreModel.gear.setValue(me.gear);
+            tyreModel.maxTorque.setValue(me.maxTorque);
+            tyreModel.maxPower.setValue(me.ratedPower * 1000);
+        }
 
         me.cmdTorque = throttle * me.maxTorque;
         #//me.cmdTorque = actualMaxTorque;
@@ -212,7 +268,7 @@ var Engine = {
         #//MAGIC
         if(direction * me.rpm > 0) me.torque = ((9549 * me.cmdPower) / me.rpm);
         else if(direction * me.rpm < 0) me.torque = ((9549 * me.cmdPower) / math.abs(me.rpm)) * direction;
-        me.activePower_kW = math.abs(me.rpm * me.torque / 9549);
+        if (tyreModel == nil) me.activePower_kW = math.abs(me.rpm * me.torque / 9549);
 
         var force = (1/me.wheel_radius) * me.torque * me.gear;#//unit: N
 
@@ -253,6 +309,10 @@ var Engine = {
         me.torque = 0;
         me.outputForce = 0;
         outputForce(0);
+        if(tyreModel != nil){
+            tyreModel.throttle.setValue(0);
+            tyreModel.motorOn.setValue(0);
+        }
         me.activePower_kW = 0;
         me.runningState = 0;
         me.engineNode.isStarted.setValue(0);
@@ -274,7 +334,17 @@ followme.circuit_1.addUnitToSeries(0, followme.Cable.new(5, 0.008));
 followme.circuit_1.addUnitToSeries(0, engine_1);
 followme.circuit_1.addUnitToSeries(0, followme.Cable.new(5, 0.008));
 
+if(tyreModel != nil){
+    #//A rebuilt FDM (after a reposition) must not come back with the motor on while the engine is off
+    setlistener("/sim/signals/fdm-initialized", func(n){
+        if(n.getBoolValue()) tyreModel.motorOn.setValue(engine_1.isRunning());
+    });
+}
+
 var outputForce = func(force){
+    #//With the tyre model the FDM applies the drive torque itself, through the tyres
+    if(tyreModel != nil) return;
+
     #//Four wheel drive
 
     if(props.getNode("/",1).getValue("/fdm/jsbsim/gear/unit/compression-ft") > 0){

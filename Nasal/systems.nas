@@ -17,9 +17,13 @@
 
 io.include("library.nas");
 
-# GUI
-props.getNode("/sim/gui/dialogs/vehicle_config/dialog",1);
-var configDialog = gui.Dialog.new("/sim/gui/dialogs/vehicle_config/dialog", "Aircraft/followme_e-tron/gui/dialogs/config-dialog.xml");
+# Existing aircraft scripts may still call followme.configDialog.
+var configDialog = {
+	open: func dialogs.configDialog.open(),
+	close: func dialogs.configDialog.close(),
+	toggle: func dialogs.configDialog.toggle(),
+	is_open: func dialogs.configDialog.is_open(),
+};
 
 # Tyre Smoke
 var tyreSmoke_0 = aircraft.tyresmoke.new(0, auto = 1, diff_norm = 0.4, check_vspeed = 0);
@@ -74,6 +78,7 @@ var poweredAuxSwitch = func(path) {
 io.include("systems/wiper.nas");
 var frontWiper = wiper.new("/controls/wiper/frontwiper");
 var rearWiper = wiper.new("/controls/wiper/rearwiper", 1);
+io.include("systems/rain-glass.nas");
 
 # Lights
 io.include("systems/lights.nas");
@@ -96,6 +101,7 @@ var toggleStabilityControl = func {
 # Brakes
 io.include("systems/brakes.nas");
 var brakeController = BrakeController.new();
+var emergencyStopSignal = EmergencyStopSignal.new(indicatorController);
 
 # All cockpit parking brake picks use this entry point.
 var toggleHandBrake = func {

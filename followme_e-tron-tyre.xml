@@ -1,0 +1,1245 @@
+<?xml-stylesheet href="JSBSim.xsl" type="application/xml"?>
+<!--
+    GENERATED FILE: edit followme_e-tron.xml or dev/tyre-model/generate.py and
+    run the generator again.
+
+    This is followme_e-tron.xml with four changes:
+      - the four wheels keep their struts but JSBSim's own wheel friction and
+        brakes are switched off,
+      - the four drive forces are replaced by tyre forces at the contact patches,
+      - Systems/tyre-model.xml computes those forces,
+      - mass, CG and inertia come from dev/tyre-model/mass.py, with point
+        masses for the driver and the co-driver.
+    See dev/tyre-model/README.md.
+-->
+<fdm_config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="http://jsbsim.sourceforge.net/JSBSim.xsd" name="SenecaII"
+    version="2.0" release="BETA">
+
+    <fileheader>
+        <author>Torsten Dreyer, Gijs de Rooy, Sidi Liang</author>
+        <filecreationdate>2010-08-24</filecreationdate>
+        <version>0.1</version>
+        <description>A follow me car</description>
+    </fileheader>
+
+    <metrics>
+        <wingarea unit="M2">1</wingarea>
+        <wingspan unit="M">1.6</wingspan>
+        <chord unit="M">2</chord>
+        <htailarea unit="M2">1</htailarea>
+        <htailarm unit="M">1</htailarm>
+        <vtailarea unit="M2">1</vtailarea>
+        <vtailarm unit="M">1</vtailarm>
+        <location name="AERORP" unit="M">
+            <x>0</x>
+            <y>0</y>
+            <z>1.20</z>
+        </location>
+        <location name="EYEPOINT" unit="M">
+            <x>1.5 </x>
+            <y>0.33 </y>
+            <z>1.20</z>
+        </location>
+        <location name="VRP" unit="M">
+            <x> 0.0 </x>
+            <y> 0.0 </y>
+            <z> 0.0 </z>
+        </location>
+    </metrics>
+
+    <!-- From dev/tyre-model/mass.py: components placed from the 3D model, a 90 kWh
+         floor battery and one motor driving all four wheels. Inertia about the
+         empty CG; the products of inertia are small and left out. The occupants'
+         weights are set on every frame by Systems/tyre-model.xml. -->
+    <mass_balance>
+        <ixx unit="KG*M2"> 506 </ixx>
+        <iyy unit="KG*M2"> 1754 </iyy>
+        <izz unit="KG*M2"> 1823 </izz>
+        <emptywt unit="KG"> 1575.0 </emptywt>
+        <location name="CG" unit="M">
+            <x> 1.874 </x>
+            <y> 0.001 </y>
+            <z> 0.478 </z>
+        </location>
+        <pointmass name="Driver">
+            <weight unit="KG"> 60.0 </weight>
+            <location unit="M">
+                <x> 1.850 </x>
+                <y> -0.330 </y>
+                <z> 0.700 </z>
+            </location>
+        </pointmass>
+        <pointmass name="Co-driver">
+            <weight unit="KG"> 0.0 </weight>
+            <location unit="M">
+                <x> 2.550 </x>
+                <y> 0.330 </y>
+                <z> 0.700 </z>
+            </location>
+        </pointmass>
+    </mass_balance>
+
+    <ground_reactions>
+        <!-- Per-wheel strut tuning, in lbf/ft and lbf/(ft/s). -->
+        <property value="5400">suspension/fl/spring-lbf-per-ft</property>
+        <property value="1600">suspension/fl/damping-lbf-per-fps</property>
+        <property value="5400">suspension/fr/spring-lbf-per-ft</property>
+        <property value="1600">suspension/fr/damping-lbf-per-fps</property>
+        <property value="5400">suspension/bl/spring-lbf-per-ft</property>
+        <property value="1600">suspension/bl/damping-lbf-per-fps</property>
+        <property value="5400">suspension/br/spring-lbf-per-ft</property>
+        <property value="1600">suspension/br/damping-lbf-per-fps</property>
+
+        <function type="pre" name="suspension/strut-support-factor">
+            <table>
+                <independentVar lookup="row">attitude/phi-deg</independentVar>
+                <independentVar lookup="column">attitude/theta-deg</independentVar>
+                <tableData>
+                        -75  -60   60   75
+                   -75    0    0    0    0
+                   -60    0    1    1    0
+                    60    0    1    1    0
+                    75    0    0    0    0
+                </tableData>
+            </table>
+        </function>
+
+        <contact type="BOGEY" name="FL">
+            <location unit="M">
+                <x> 0.68</x>
+                <y>-0.66</y>
+                <z>-0.02</z>
+            </location>
+            <static_friction> 0.0 </static_friction>
+            <dynamic_friction> 0.0 </dynamic_friction>
+            <rolling_friction> 0.0 </rolling_friction>
+            <max_steer unit="DEG"> 45 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable>0</retractable>
+            <strut_force>
+                <function name="gear/unit[0]/strut-force-lbs">
+                    <product>
+                        <value> -1.0 </value>
+                        <property>suspension/strut-support-factor</property>
+                        <min>
+                            <value> 8000.0 </value>
+                            <max>
+                                <value> 0.0 </value>
+                                <sum>
+                                    <product>
+                                        <property>suspension/fl/spring-lbf-per-ft</property>
+                                        <property>gear/unit[0]/compression-ft</property>
+                                    </product>
+                                    <product>
+                                        <property>suspension/fl/damping-lbf-per-fps</property>
+                                        <property>gear/unit[0]/compression-velocity-fps</property>
+                                    </product>
+                                </sum>
+                            </max>
+                        </min>
+                    </product>
+                </function>
+            </strut_force>
+        </contact>
+        <contact type="BOGEY" name="FR">
+            <location unit="M">
+                <x> 0.68</x>
+                <y> 0.66</y>
+                <z>-0.02</z>
+            </location>
+            <static_friction> 0.0 </static_friction>
+            <dynamic_friction> 0.0 </dynamic_friction>
+            <rolling_friction> 0.0 </rolling_friction>
+            <max_steer unit="DEG"> 45 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable>0</retractable>
+            <strut_force>
+                <function name="gear/unit[1]/strut-force-lbs">
+                    <product>
+                        <value> -1.0 </value>
+                        <property>suspension/strut-support-factor</property>
+                        <min>
+                            <value> 8000.0 </value>
+                            <max>
+                                <value> 0.0 </value>
+                                <sum>
+                                    <product>
+                                        <property>suspension/fr/spring-lbf-per-ft</property>
+                                        <property>gear/unit[1]/compression-ft</property>
+                                    </product>
+                                    <product>
+                                        <property>suspension/fr/damping-lbf-per-fps</property>
+                                        <property>gear/unit[1]/compression-velocity-fps</property>
+                                    </product>
+                                </sum>
+                            </max>
+                        </min>
+                    </product>
+                </function>
+            </strut_force>
+        </contact>
+        <contact type="BOGEY" name="BL">
+            <location unit="M">
+                <x> 3.17</x>
+                <y>-0.66</y>
+                <z>-0.03</z>
+            </location>
+            <static_friction> 0.0 </static_friction>
+            <dynamic_friction> 0.0 </dynamic_friction>
+            <rolling_friction> 0.0 </rolling_friction>
+            <max_steer unit="DEG"> 0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable>0</retractable>
+            <strut_force>
+                <function name="gear/unit[2]/strut-force-lbs">
+                    <product>
+                        <value> -1.0 </value>
+                        <property>suspension/strut-support-factor</property>
+                        <min>
+                            <value> 8000.0 </value>
+                            <max>
+                                <value> 0.0 </value>
+                                <sum>
+                                    <product>
+                                        <property>suspension/bl/spring-lbf-per-ft</property>
+                                        <property>gear/unit[2]/compression-ft</property>
+                                    </product>
+                                    <product>
+                                        <property>suspension/bl/damping-lbf-per-fps</property>
+                                        <property>gear/unit[2]/compression-velocity-fps</property>
+                                    </product>
+                                </sum>
+                            </max>
+                        </min>
+                    </product>
+                </function>
+            </strut_force>
+        </contact>
+        <contact type="BOGEY" name="BR">
+            <location unit="M">
+                <x> 3.17</x>
+                <y> 0.66</y>
+                <z>-0.03</z>
+            </location>
+            <static_friction> 0.0 </static_friction>
+            <dynamic_friction> 0.0 </dynamic_friction>
+            <rolling_friction> 0.0 </rolling_friction>
+            <max_steer unit="DEG"> 0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable>0</retractable>
+            <strut_force>
+                <function name="gear/unit[3]/strut-force-lbs">
+                    <product>
+                        <value> -1.0 </value>
+                        <property>suspension/strut-support-factor</property>
+                        <min>
+                            <value> 8000.0 </value>
+                            <max>
+                                <value> 0.0 </value>
+                                <sum>
+                                    <product>
+                                        <property>suspension/br/spring-lbf-per-ft</property>
+                                        <property>gear/unit[3]/compression-ft</property>
+                                    </product>
+                                    <product>
+                                        <property>suspension/br/damping-lbf-per-fps</property>
+                                        <property>gear/unit[3]/compression-velocity-fps</property>
+                                    </product>
+                                </sum>
+                            </max>
+                        </min>
+                    </product>
+                </function>
+            </strut_force>
+        </contact>
+        <contact type="STRUCTURE" name="FrontBumper_L">
+            <location unit="M">
+                <x>0.08</x>
+                <y>-0.62</y>
+                <z>0.32</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="FrontBumper_R">
+            <location unit="M">
+                <x>0.08</x>
+                <y>0.62</y>
+                <z>0.32</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="SillFront_L">
+            <location unit="M">
+                <x>1.00</x>
+                <y>-0.78</y>
+                <z>0.25</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="SillFront_R">
+            <location unit="M">
+                <x>1.00</x>
+                <y>0.78</y>
+                <z>0.25</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="SillMid_L">
+            <location unit="M">
+                <x>1.90</x>
+                <y>-0.78</y>
+                <z>0.25</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="SillMid_R">
+            <location unit="M">
+                <x>1.90</x>
+                <y>0.78</y>
+                <z>0.25</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="SillRear_L">
+            <location unit="M">
+                <x>2.80</x>
+                <y>-0.78</y>
+                <z>0.25</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="SillRear_R">
+            <location unit="M">
+                <x>2.80</x>
+                <y>0.78</y>
+                <z>0.25</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RearBumper_L">
+            <location unit="M">
+                <x>3.75</x>
+                <y>-0.68</y>
+                <z>0.38</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RearBumper_R">
+            <location unit="M">
+                <x>3.75</x>
+                <y>0.68</y>
+                <z>0.38</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="FloorFront_C">
+            <location unit="M">
+                <x>1.00</x>
+                <y>0.00</y>
+                <z>0.25</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="FloorMid_C">
+            <location unit="M">
+                <x>1.90</x>
+                <y>0.00</y>
+                <z>0.25</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="FloorRear_C">
+            <location unit="M">
+                <x>2.80</x>
+                <y>0.00</y>
+                <z>0.25</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="FrontCenter_Low">
+            <location unit="M">
+                <x>0.02</x>
+                <y>0.00</y>
+                <z>0.30</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="FrontCenter_High">
+            <location unit="M">
+                <x>0.12</x>
+                <y>0.00</y>
+                <z>0.80</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RearCenter_Low">
+            <location unit="M">
+                <x>3.79</x>
+                <y>0.00</y>
+                <z>0.38</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RearCenter_Mid">
+            <location unit="M">
+                <x>3.76</x>
+                <y>0.00</y>
+                <z>1.00</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RearCenter_Top">
+            <location unit="M">
+                <x>3.60</x>
+                <y>0.00</y>
+                <z>1.73</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="HoodMid_C">
+            <location unit="M">
+                <x>0.85</x>
+                <y>0.00</y>
+                <z>0.96</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RoofFront_C">
+            <location unit="M">
+                <x>1.75</x>
+                <y>0.00</y>
+                <z>1.70</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RoofMid_C">
+            <location unit="M">
+                <x>2.65</x>
+                <y>0.00</y>
+                <z>1.75</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="Hood_L">
+            <location unit="M">
+                <x>0.25</x>
+                <y>-0.68</y>
+                <z>0.82</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="Hood_R">
+            <location unit="M">
+                <x>0.25</x>
+                <y>0.68</y>
+                <z>0.82</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="SideFront_L">
+            <location unit="M">
+                <x>1.10</x>
+                <y>-0.79</y>
+                <z>0.92</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="SideFront_R">
+            <location unit="M">
+                <x>1.10</x>
+                <y>0.79</y>
+                <z>0.92</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="SideMid_L">
+            <location unit="M">
+                <x>1.95</x>
+                <y>-0.79</y>
+                <z>0.95</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="SideMid_R">
+            <location unit="M">
+                <x>1.95</x>
+                <y>0.79</y>
+                <z>0.95</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="SideRear_L">
+            <location unit="M">
+                <x>2.80</x>
+                <y>-0.79</y>
+                <z>0.95</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="SideRear_R">
+            <location unit="M">
+                <x>2.80</x>
+                <y>0.79</y>
+                <z>0.95</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RearSide_L">
+            <location unit="M">
+                <x>3.65</x>
+                <y>-0.76</y>
+                <z>0.95</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RearSide_R">
+            <location unit="M">
+                <x>3.65</x>
+                <y>0.76</y>
+                <z>0.95</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="PillarA_L">
+            <location unit="M">
+                <x>1.45</x>
+                <y>-0.67</y>
+                <z>1.32</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="PillarA_R">
+            <location unit="M">
+                <x>1.45</x>
+                <y>0.67</y>
+                <z>1.32</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="PillarB_L">
+            <location unit="M">
+                <x>2.20</x>
+                <y>-0.68</y>
+                <z>1.35</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="PillarB_R">
+            <location unit="M">
+                <x>2.20</x>
+                <y>0.68</y>
+                <z>1.35</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="PillarC_L">
+            <location unit="M">
+                <x>2.90</x>
+                <y>-0.68</y>
+                <z>1.36</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="PillarC_R">
+            <location unit="M">
+                <x>2.90</x>
+                <y>0.68</y>
+                <z>1.36</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="PillarD_L">
+            <location unit="M">
+                <x>3.56</x>
+                <y>-0.68</y>
+                <z>1.36</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="PillarD_R">
+            <location unit="M">
+                <x>3.56</x>
+                <y>0.68</y>
+                <z>1.36</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RoofFront_L">
+            <location unit="M">
+                <x>1.75</x>
+                <y>-0.59</y>
+                <z>1.68</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RoofFront_R">
+            <location unit="M">
+                <x>1.75</x>
+                <y>0.59</y>
+                <z>1.68</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RoofMid_L">
+            <location unit="M">
+                <x>2.65</x>
+                <y>-0.59</y>
+                <z>1.74</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RoofMid_R">
+            <location unit="M">
+                <x>2.65</x>
+                <y>0.59</y>
+                <z>1.74</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RoofRear_L">
+            <location unit="M">
+                <x>3.50</x>
+                <y>-0.56</y>
+                <z>1.76</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="RoofRear_R">
+            <location unit="M">
+                <x>3.50</x>
+                <y>0.56</y>
+                <z>1.76</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="Mirror_L">
+            <location unit="M">
+                <x>1.25</x>
+                <y>-0.94</y>
+                <z>1.05</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 80 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 15 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="Mirror_R">
+            <location unit="M">
+                <x>1.25</x>
+                <y>0.94</y>
+                <z>1.05</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 80 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 15 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="HoodRear_L">
+            <location unit="M">
+                <x>0.95</x>
+                <y>-0.62</y>
+                <z>1.04</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="HoodRear_R">
+            <location unit="M">
+                <x>0.95</x>
+                <y>0.62</y>
+                <z>1.04</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="Windshield_C">
+            <location unit="M">
+                <x>1.40</x>
+                <y>0.00</y>
+                <z>1.42</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="TyreSide_FL">
+            <location unit="M">
+                <x>0.68</x>
+                <y>-0.78</y>
+                <z>0.14</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="TyreSide_FR">
+            <location unit="M">
+                <x>0.68</x>
+                <y>0.78</y>
+                <z>0.14</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="TyreSide_BL">
+            <location unit="M">
+                <x>3.17</x>
+                <y>-0.78</y>
+                <z>0.14</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+        <contact type="STRUCTURE" name="TyreSide_BR">
+            <location unit="M">
+                <x>3.17</x>
+                <y>0.78</y>
+                <z>0.14</z>
+            </location>
+            <static_friction> 0.8 </static_friction>
+            <dynamic_friction> 0.5 </dynamic_friction>
+            <spring_coeff unit="LBS/FT"> 1400 </spring_coeff>
+            <damping_coeff unit="LBS/FT/SEC"> 140 </damping_coeff>
+            <max_steer unit="DEG"> 0.0 </max_steer>
+            <brake_group> NONE </brake_group>
+            <retractable> 0 </retractable>
+        </contact>
+
+        <!-- Update the structural Z (inches) for the next contact pass. Limit
+             travel to the 2 ft used by the wheel animation. As the strut
+             unloads during rollover the sidewall supports the car at its
+             unloaded height; projected BOGEY compression can diverge here. -->
+        <function type="template" name="suspension/sidewall-z-in">
+            <sum>
+                <quotient><v>0.14</v><v>0.0254</v></quotient>
+                <product>
+                    <v>12</v>
+                    <p>suspension/strut-support-factor</p>
+                    <min><p>#</p><v>2</v></min>
+                </product>
+            </sum>
+        </function>
+        <function type="post" copyto="contact/unit[54]/z-position">
+            <p apply="suspension/sidewall-z-in">gear/unit[0]/compression-ft</p>
+        </function>
+        <function type="post" copyto="contact/unit[55]/z-position">
+            <p apply="suspension/sidewall-z-in">gear/unit[1]/compression-ft</p>
+        </function>
+        <function type="post" copyto="contact/unit[56]/z-position">
+            <p apply="suspension/sidewall-z-in">gear/unit[2]/compression-ft</p>
+        </function>
+        <function type="post" copyto="contact/unit[57]/z-position">
+            <p apply="suspension/sidewall-z-in">gear/unit[3]/compression-ft</p>
+        </function>
+    </ground_reactions>
+
+    <propulsion>
+        <!--<engine file="motor">
+            <location unit="M">
+    		<x> 1.5</x>
+    		<y> 0</y>
+    		<z> 0</z>
+            </location>
+			<orient unit="DEG">
+                <roll> 0.0 </roll>
+				<pitch> 0 </pitch>
+				<yaw> 0 </yaw>
+			</orient>
+            <feed>0</feed>
+		<thruster file="direct">
+			<location unit="M">
+        		<x> 1.5</x>
+        		<y> 0</y>
+        		<z> 0</z>
+			</location>
+			<orient unit="DEG">
+                <roll> 0.0 </roll>
+				<pitch> 0 </pitch>
+				<yaw> 0 </yaw>
+			</orient>
+		</thruster>
+        </engine>-->
+    </propulsion>
+
+    <flight_control name="Truck">
+
+        <channel name="Steer">
+            <summer name="Steer Sum">
+                <input>fcs/rudder-cmd-norm</input>
+                <clipto>
+                    <min>-1</min>
+                    <max>1</max>
+                </clipto>
+                <output>fcs/rudder-pos-norm</output>
+            </summer>
+            <lag_filter name="fcs/rudder-pos-norm">
+				<input>fcs/rudder-cmd-norm</input>
+				<c1>30</c1>
+			</lag_filter>
+        </channel>
+    </flight_control>
+
+    <aerodynamics>
+        <axis name="DRAG">
+            <function name="aero/coefficient/CD">
+                <product>
+                    <property>aero/qbar-area</property>
+                    <value>0.8</value>
+                </product>
+            </function>
+        </axis>
+        <axis name="SIDE"/>
+        <axis name="ROLL"/>
+        <axis name="PITCH"/>
+        <axis name="YAW"/>
+    </aerodynamics>
+
+    <!-- Tyre forces, computed by Systems/tyre-model.xml -->
+    <external_reactions>
+      <force name="tyre_fl_x" frame="BODY">
+        <location unit="M">
+            <x> 0.68 </x>
+            <y> -0.66 </y>
+            <z> -0.02 </z>
+        </location>
+        <direction>
+          <x>1</x>
+          <y>0</y>
+          <z>0</z>
+        </direction>
+      </force>
+      <force name="tyre_fl_y" frame="BODY">
+        <location unit="M">
+            <x> 0.68 </x>
+            <y> -0.66 </y>
+            <z> -0.02 </z>
+        </location>
+        <direction>
+          <x>0</x>
+          <y>1</y>
+          <z>0</z>
+        </direction>
+      </force>
+      <force name="tyre_fr_x" frame="BODY">
+        <location unit="M">
+            <x> 0.68 </x>
+            <y> 0.66 </y>
+            <z> -0.02 </z>
+        </location>
+        <direction>
+          <x>1</x>
+          <y>0</y>
+          <z>0</z>
+        </direction>
+      </force>
+      <force name="tyre_fr_y" frame="BODY">
+        <location unit="M">
+            <x> 0.68 </x>
+            <y> 0.66 </y>
+            <z> -0.02 </z>
+        </location>
+        <direction>
+          <x>0</x>
+          <y>1</y>
+          <z>0</z>
+        </direction>
+      </force>
+      <force name="tyre_bl_x" frame="BODY">
+        <location unit="M">
+            <x> 3.17 </x>
+            <y> -0.66 </y>
+            <z> -0.03 </z>
+        </location>
+        <direction>
+          <x>1</x>
+          <y>0</y>
+          <z>0</z>
+        </direction>
+      </force>
+      <force name="tyre_bl_y" frame="BODY">
+        <location unit="M">
+            <x> 3.17 </x>
+            <y> -0.66 </y>
+            <z> -0.03 </z>
+        </location>
+        <direction>
+          <x>0</x>
+          <y>1</y>
+          <z>0</z>
+        </direction>
+      </force>
+      <force name="tyre_br_x" frame="BODY">
+        <location unit="M">
+            <x> 3.17 </x>
+            <y> 0.66 </y>
+            <z> -0.03 </z>
+        </location>
+        <direction>
+          <x>1</x>
+          <y>0</y>
+          <z>0</z>
+        </direction>
+      </force>
+      <force name="tyre_br_y" frame="BODY">
+        <location unit="M">
+            <x> 3.17 </x>
+            <y> 0.66 </y>
+            <z> -0.03 </z>
+        </location>
+        <direction>
+          <x>0</x>
+          <y>1</y>
+          <z>0</z>
+        </direction>
+      </force>
+    </external_reactions>
+
+    <system file="armrest"/>
+    <system file="wipers"/>
+
+    <system name="Followme EV animations">
+        <channel name="Stroage" execrate="2">
+            <fcs_function name="animation/storage_nul">
+			    <function>
+			    	<table>
+				    	<independentVar lookup="row">/controls/interior/luxury/storage_cover_pos</independentVar>
+				    	<tableData>
+				    		0.00  0.0
+                            0.05  0.1
+                            0.10  0.1
+                            0.30  0.2
+				    		0.75  0.7
+				    		0.95  1.0
+				    	</tableData>
+				    </table>
+			    </function>
+		    </fcs_function>
+
+		    <lag_filter name="animation/storage_cover_pos">
+		        <input>animation/storage_nul</input>
+			    <c1>3</c1>
+		    </lag_filter>
+        </channel>
+
+
+
+        <channel name="SteeringWheel">
+            <fcs_function name="animation/steering_wheel_pos">
+			<function>
+                <product>
+    					<property>/controls/steering_wheel/steering_limit-deg</property>
+    					<property>/controls/flight/rudder</property>
+    			</product>
+            </function>
+            </fcs_function>
+        </channel>
+    </system>
+
+    <system file="tyre-model"/>
+
+</fdm_config>

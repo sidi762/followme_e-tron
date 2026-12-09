@@ -481,6 +481,8 @@
             <z-m>1.03</z-m>
         </offsets>
     </model>
+    <!-- Spin takes signed RPM about model +Y. Prototype sends rad/s;
+         the stock EV and older multiplayer senders use the road-speed path. -->
     <!-- FRONT WHEEL LEFT -->
     <animation>
         <type>rotate</type>
@@ -503,6 +505,7 @@
         <type>translate</type>
         <object-name>Tyre1</object-name>
         <object-name>kaqian1</object-name>
+        <object-name>tyre-smoke-FL</object-name>
         <property>sim/multiplay/generic/float[5]</property>
         <interpolation>
             <entry>
@@ -523,8 +526,19 @@
     <animation>
         <type>spin</type>
         <object-name>Tyre1</object-name>
-        <property>sim/multiplay/generic/float[6]</property>
-        <factor>-15</factor>
+        <expression>
+            <sum>
+                <product>
+                    <property>sim/multiplay/generic/bool[13]</property>
+                    <property>sim/multiplay/generic/float[29]</property>
+                    <value>-9.5492965855</value>
+                </product>
+                <product>
+                    <value>-15</value><property>sim/multiplay/generic/float[6]</property>
+                    <difference><value>1</value><property>sim/multiplay/generic/bool[13]</property></difference>
+                </product>
+            </sum>
+        </expression>
         <center>
             <x-m>0.677</x-m>
             <y-m>0.667</y-m>
@@ -558,6 +572,7 @@
         <type>translate</type>
         <object-name>Tyre2</object-name>
         <object-name>kaqian2</object-name>
+        <object-name>tyre-smoke-FR</object-name>
         <property>sim/multiplay/generic/float[8]</property>
         <interpolation>
             <entry>
@@ -578,8 +593,19 @@
     <animation>
         <type>spin</type>
         <object-name>Tyre2</object-name>
-        <property>sim/multiplay/generic/float[9]</property>
-        <factor>-15</factor>
+        <expression>
+            <sum>
+                <product>
+                    <property>sim/multiplay/generic/bool[13]</property>
+                    <property>sim/multiplay/generic/float[30]</property>
+                    <value>-9.5492965855</value>
+                </product>
+                <product>
+                    <value>-15</value><property>sim/multiplay/generic/float[9]</property>
+                    <difference><value>1</value><property>sim/multiplay/generic/bool[13]</property></difference>
+                </product>
+            </sum>
+        </expression>
         <center>
             <x-m>0.677</x-m>
             <y-m>-0.667</y-m>
@@ -613,6 +639,7 @@
         <type>translate</type>
         <object-name>Tyre3</object-name>
         <object-name>kaqian3</object-name>
+        <object-name>tyre-smoke-BL</object-name>
         <property>sim/multiplay/generic/float[10]</property>
         <interpolation>
             <entry>
@@ -633,8 +660,19 @@
     <animation>
         <type>spin</type>
         <object-name>Tyre3</object-name>
-        <property>sim/multiplay/generic/float[11]</property>
-        <factor>-15</factor>
+        <expression>
+            <sum>
+                <product>
+                    <property>sim/multiplay/generic/bool[13]</property>
+                    <property>sim/multiplay/generic/float[31]</property>
+                    <value>-9.5492965855</value>
+                </product>
+                <product>
+                    <value>-15</value><property>sim/multiplay/generic/float[11]</property>
+                    <difference><value>1</value><property>sim/multiplay/generic/bool[13]</property></difference>
+                </product>
+            </sum>
+        </expression>
         <center>
             <x-m>3.156</x-m>
             <y-m>0.667</y-m>
@@ -668,6 +706,7 @@
         <type>translate</type>
         <object-name>Tyre4</object-name>
         <object-name>kaqian4</object-name>
+        <object-name>tyre-smoke-BR</object-name>
         <property>sim/multiplay/generic/float[12]</property>
         <interpolation>
             <entry>
@@ -688,8 +727,19 @@
     <animation>
         <type>spin</type>
         <object-name>Tyre4</object-name>
-        <property>sim/multiplay/generic/float[13]</property>
-        <factor>-15</factor>
+        <expression>
+            <sum>
+                <product>
+                    <property>sim/multiplay/generic/bool[13]</property>
+                    <property>sim/multiplay/generic/float[32]</property>
+                    <value>-9.5492965855</value>
+                </product>
+                <product>
+                    <value>-15</value><property>sim/multiplay/generic/float[13]</property>
+                    <difference><value>1</value><property>sim/multiplay/generic/bool[13]</property></difference>
+                </product>
+            </sum>
+        </expression>
         <center>
             <x-m>3.156</x-m>
             <y-m>-0.667</y-m>
@@ -706,6 +756,8 @@
     <animation>
         <type>pick</type>
         <object-name>ldoor</object-name>
+        <object-name>glass_fl_out</object-name>
+        <object-name>glass_fl_in</object-name>
         <object-name>lmirror</object-name>
         <object-name>indicater_ldoor</object-name>
         <object-name>ldoor_inside</object-name>
@@ -721,6 +773,8 @@
     <animation>
         <type>rotate</type>
         <object-name>ldoor</object-name>
+        <object-name>glass_fl_out</object-name>
+        <object-name>glass_fl_in</object-name>
         <object-name>lmirror</object-name>
         <object-name>indicater_ldoor</object-name>
         <object-name>lbose</object-name>
@@ -742,6 +796,8 @@
     <animation>
         <type>pick</type>
         <object-name>rdoor</object-name>
+        <object-name>glass_fr_out</object-name>
+        <object-name>glass_fr_in</object-name>
         <object-name>rmirror</object-name>
         <object-name>indicater_rdoor</object-name>
         <object-name>rdoor_inside</object-name>
@@ -757,6 +813,8 @@
     <animation>
         <type>rotate</type>
         <object-name>rdoor</object-name>
+        <object-name>glass_fr_out</object-name>
+        <object-name>glass_fr_in</object-name>
         <object-name>rmirror</object-name>
         <object-name>indicater_rdoor</object-name>
         <object-name>rbose</object-name>
@@ -778,6 +836,8 @@
     <animation>
         <type>pick</type>
         <object-name>door.rl</object-name>
+        <object-name>glass_rl_out</object-name>
+        <object-name>glass_rl_in</object-name>
         <action>
             <button>0</button>
             <repeatable>false</repeatable>
@@ -801,6 +861,8 @@
 <animation>
         <type>rotate</type>
         <object-name>door.rl</object-name>
+        <object-name>glass_rl_out</object-name>
+        <object-name>glass_rl_in</object-name>
         <object-name>rear-wiper-sweep</object-name>
 		<object-name>rear-washer-nozzle</object-name>
         <object-name>back_plate</object-name>
@@ -823,6 +885,8 @@
     <animation>
         <type>pick</type>
         <object-name>door.rr</object-name>
+        <object-name>glass_rr_out</object-name>
+        <object-name>glass_rr_in</object-name>
         <action>
             <button>0</button>
             <repeatable>false</repeatable>
@@ -835,6 +899,8 @@
     <animation>
         <type>rotate</type>
         <object-name>door.rr</object-name>
+        <object-name>glass_rr_out</object-name>
+        <object-name>glass_rr_in</object-name>
         <property>sim/multiplay/generic/float[0]</property>
         <factor>90</factor>
         <center>
@@ -848,6 +914,78 @@
             <z>1.0</z>
         </axis>
     </animation>
+    <!-- RAIN & WIPER GLASS EFFECTS -->
+    <animation>
+        <type>noshadow</type>
+        <object-name>glass_windshield_in</object-name>
+        <object-name>glass_windshield_out</object-name>
+        <object-name>glass_fl_in</object-name>
+        <object-name>glass_fl_out</object-name>
+        <object-name>glass_fr_in</object-name>
+        <object-name>glass_fr_out</object-name>
+        <object-name>glass_side_l_in</object-name>
+        <object-name>glass_side_l_out</object-name>
+        <object-name>glass_side_r_in</object-name>
+        <object-name>glass_side_r_out</object-name>
+        <object-name>glass_rl_in</object-name>
+        <object-name>glass_rl_out</object-name>
+        <object-name>glass_rr_in</object-name>
+        <object-name>glass_rr_out</object-name>
+        <object-name>glass_sunroof_in</object-name>
+        <object-name>glass_sunroof_out</object-name>
+    </animation>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/windshield-in</inherits-from>
+        <object-name>glass_windshield_in</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/windshield-out</inherits-from>
+        <object-name>glass_windshield_out</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/side-left-in</inherits-from>
+        <object-name>glass_fl_in</object-name>
+        <object-name>glass_side_l_in</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/side-left-out</inherits-from>
+        <object-name>glass_fl_out</object-name>
+        <object-name>glass_side_l_out</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/side-right-in</inherits-from>
+        <object-name>glass_fr_in</object-name>
+        <object-name>glass_side_r_in</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/side-right-out</inherits-from>
+        <object-name>glass_fr_out</object-name>
+        <object-name>glass_side_r_out</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/rear-left-in</inherits-from>
+        <object-name>glass_rl_in</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/rear-left-out</inherits-from>
+        <object-name>glass_rl_out</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/rear-right-in</inherits-from>
+        <object-name>glass_rr_in</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/rear-right-out</inherits-from>
+        <object-name>glass_rr_out</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/sunroof-in</inherits-from>
+        <object-name>glass_sunroof_in</object-name>
+    </effect>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/sunroof-out</inherits-from>
+        <object-name>glass_sunroof_out</object-name>
+    </effect>
     <!-- COMPOSITOR LIGHTS -->
 	<light include="fog-light.xml">
 		<name>left-front-fog</name>
@@ -1290,6 +1428,35 @@
             </and>
         </condition>
     </model>
+    <!-- Dry sliding smoke originates just above each unloaded contact patch. -->
+    <particlesystem include="Effects/tyre-friction-particles.xml">
+        <name>tyre-smoke-FL</name>
+        <offsets><x-m>0.68</x-m><y-m>-0.66</y-m><z-m>0.01</z-m></offsets>
+        <counter><particles-per-sec>
+            <property>sim/multiplay/generic/float[33]</property><factor>60</factor>
+        </particles-per-sec></counter>
+    </particlesystem>
+    <particlesystem include="Effects/tyre-friction-particles.xml">
+        <name>tyre-smoke-FR</name>
+        <offsets><x-m>0.68</x-m><y-m>0.66</y-m><z-m>0.01</z-m></offsets>
+        <counter><particles-per-sec>
+            <property>sim/multiplay/generic/float[34]</property><factor>60</factor>
+        </particles-per-sec></counter>
+    </particlesystem>
+    <particlesystem include="Effects/tyre-friction-particles.xml">
+        <name>tyre-smoke-BL</name>
+        <offsets><x-m>3.17</x-m><y-m>-0.66</y-m><z-m>0.01</z-m></offsets>
+        <counter><particles-per-sec>
+            <property>sim/multiplay/generic/float[35]</property><factor>60</factor>
+        </particles-per-sec></counter>
+    </particlesystem>
+    <particlesystem include="Effects/tyre-friction-particles.xml">
+        <name>tyre-smoke-BR</name>
+        <offsets><x-m>3.17</x-m><y-m>0.66</y-m><z-m>0.01</z-m></offsets>
+        <counter><particles-per-sec>
+            <property>sim/multiplay/generic/float[36]</property><factor>60</factor>
+        </particles-per-sec></counter>
+    </particlesystem>
     <!-- Tyre smoke -->
     <model>
         <path>Aircraft/followme_e-tron/Models/Effects/tyre-smoke.xml</path>
