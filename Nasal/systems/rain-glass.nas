@@ -258,9 +258,11 @@ var rainGlassSystem = {
 			me.simTime += dt;
 			if (me.simTime > 4096.0) me.simTime -= 4096.0;
 
+			# Runoff limits film thickness. In drizzle water stays in separate beads.
 			var targetWet = math.clamp(rain * 1.30, 0.0, 1.0);
 			if (targetWet > me.wetness) {
-				var alphaWet = 1.0 - math.exp(-dt / 1.1);
+				var wetRate = 0.08 + 1.45 * rain;
+				var alphaWet = 1.0 - math.exp(-dt * wetRate);
 				me.wetness += (targetWet - me.wetness) * alphaWet;
 			} else {
 				# Airflow accelerates evaporation and blow-off after rain stops
@@ -377,3 +379,34 @@ var rainGlassSystem = {
 };
 
 var rainGlass = rainGlassSystem.new();
+
+# Extend only the stock Classic compositor, which has no scene-color texture.
+# Camera-specific compositors and explicitly selected graphics pipelines retain
+# their own passes. The texture binding is checked per camera in the shader.
+var windshieldPipeline = "Aircraft/followme_e-tron/Models/Effects/windshield-classic";
+var compositorProperty = "/sim/rendering/default-compositor";
+var previousCompositor = nil;
+var installWindshieldCapture = func {
+	var selected = getprop(compositorProperty);
+	var classic = selected == "Compositor/Classic/classic";
+	if (selected != nil and selected != "" and selected != "Compositor/default" and !classic) return;
+	# The same default path selects HDR on newer FGData. Inspect the small
+	# redirect file before extending it; the Classic pass numbers are specific.
+	if (!classic) {
+		var file = resolvepath("Compositor/default.xml");
+		if (file == "" or find("Classic/classic.xml", io.readfile(file)) < 0) return;
+	}
+
+	previousCompositor = (selected == nil or selected == "") ? "Compositor/default" : selected;
+	setprop(compositorProperty, windshieldPipeline);
+	if (!fgcommand("reload-compositor")) setprop(compositorProperty, previousCompositor);
+};
+
+setlistener("/sim/signals/reinit", func(n) {
+	if (n.getBoolValue() and previousCompositor != nil and getprop(compositorProperty) == windshieldPipeline)
+		setprop(compositorProperty, previousCompositor);
+});
+
+setlistener("/sim/signals/fdm-initialized", func(n) {
+	if (n.getBoolValue()) installWindshieldCapture();
+}, 1);

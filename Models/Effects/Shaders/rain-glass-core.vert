@@ -14,6 +14,7 @@ uniform float sun_dir_y;
 uniform float sun_dir_z;
 
 out vec2 v_uv;
+out vec3 v_clipXYW;
 out vec3 v_posFG;
 out vec3 v_eyePos;
 out vec3 v_eyeNormal;
@@ -23,6 +24,7 @@ out vec3 v_sunDirEye;
 void main()
 {
     gl_Position = osg_ModelViewProjectionMatrix * osg_Vertex;
+    v_clipXYW = gl_Position.xyw;
     // SimGear flattens AC3D y-up -> FG z-up (x back, y right, z up) on load
     v_posFG = osg_Vertex.xyz;
 

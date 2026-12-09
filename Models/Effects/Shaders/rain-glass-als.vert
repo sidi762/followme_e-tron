@@ -8,6 +8,7 @@ uniform float sun_dir_y;
 uniform float sun_dir_z;
 
 varying vec2 v_uv;
+varying vec3 v_clipXYW;
 varying vec3 v_posFG;
 varying vec3 v_eyePos;
 varying vec3 v_eyeNormal;
@@ -17,6 +18,7 @@ varying vec3 v_sunDirEye;
 void main()
 {
     gl_Position = ftransform();
+    v_clipXYW = gl_Position.xyw;
     // gl_Vertex is already in FG model axes (x back, y right, z up): simgear
     // rotates .ac models from AC3D's y-up when it loads them and flattens that
     // rotation into the vertices.

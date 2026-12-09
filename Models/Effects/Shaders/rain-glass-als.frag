@@ -8,6 +8,9 @@ uniform int is_exterior;      // 0:cabin inward shell, 1:exterior outward shell
 uniform float tint_alpha;     // Base dry glass opacity (0.06 clear .. 0.56 Limo privacy tint)
 uniform float rear_pivot_x;   // 3.774257 (EV) or 5.293658 (Limo)
 
+uniform sampler2D windshield_scene;
+uniform sampler2D film_slopes;
+uniform bool internal_view;
 uniform float rain_rate;
 uniform float wetness;
 uniform float rear_spray;
@@ -47,6 +50,7 @@ uniform float rear_wiper_pos;
 uniform float daylight;
 
 varying vec2 v_uv;
+varying vec3 v_clipXYW;
 varying vec3 v_posFG;
 varying vec3 v_eyePos;
 varying vec3 v_eyeNormal;
@@ -69,14 +73,90 @@ vec2 hash22(vec2 p)
     return fract((p3.xx + p3.yz) * p3.zy);
 }
 
-// Analytic closed-form elapsed time (seconds) since the wiper blade last crossed u_theta in [0, 1]
-float timeSinceWipe(float uTheta, vec4 wState)
+// Isotropic C2-smooth 2D Simplex Noise with exact analytical gradient: returns vec3(grad.x, grad.y, value).
+// Uses hash22 directly on triangular lattice vertices (no mod-289 reciprocal wrap seams, zero square grids!).
+vec3 snoiseGrad2D(vec2 v)
+{
+    const float C0 = 0.2113248654;
+    const float C1 = 0.3660254038;
+    const float C2 = -0.5773502692;
+
+    vec2 i = floor(v + (v.x + v.y) * C1);
+    vec2 x0 = v - i + (i.x + i.y) * C0;
+    vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+    vec2 x1 = x0 - i1 + C0;
+    vec2 x2 = x0 + C2;
+
+    float val = 0.0;
+    vec2 grad = vec2(0.0);
+
+    float m0 = max(0.5 - dot(x0, x0), 0.0);
+    if (m0 > 0.0) {
+        vec2 h0 = hash22(i);
+        float a0 = h0.x * TWO_PI;
+        vec2 g0 = vec2(cos(a0), sin(a0));
+        float m0_2 = m0 * m0;
+        float m0_3 = m0_2 * m0;
+        float m0_4 = m0_2 * m0_2;
+        float gx0 = dot(g0, x0);
+        val += m0_4 * gx0;
+        grad += m0_4 * g0 - (8.0 * m0_3 * gx0) * x0;
+    }
+
+    float m1 = max(0.5 - dot(x1, x1), 0.0);
+    if (m1 > 0.0) {
+        vec2 h1 = hash22(i + i1);
+        float a1 = h1.x * TWO_PI;
+        vec2 g1 = vec2(cos(a1), sin(a1));
+        float m1_2 = m1 * m1;
+        float m1_3 = m1_2 * m1;
+        float m1_4 = m1_2 * m1_2;
+        float gx1 = dot(g1, x1);
+        val += m1_4 * gx1;
+        grad += m1_4 * g1 - (8.0 * m1_3 * gx1) * x1;
+    }
+
+    float m2 = max(0.5 - dot(x2, x2), 0.0);
+    if (m2 > 0.0) {
+        vec2 h2 = hash22(i + vec2(1.0, 1.0));
+        float a2 = h2.x * TWO_PI;
+        vec2 g2 = vec2(cos(a2), sin(a2));
+        float m2_2 = m2 * m2;
+        float m2_3 = m2_2 * m2;
+        float m2_4 = m2_2 * m2_2;
+        float gx2 = dot(g2, x2);
+        val += m2_4 * gx2;
+        grad += m2_4 * g2 - (8.0 * m2_3 * gx2) * x2;
+    }
+
+    return vec3(grad, val) * 76.0;
+}
+
+float snoise2D(vec2 v)
+{
+    return snoiseGrad2D(v).z;
+}
+
+// Quadratic smooth-minimum with analytical blend weight for liquid-bridge coalescence
+vec2 sminWeight(float a, float b, float k)
+{
+    float h = max(k - abs(a - b), 0.0) / max(k, 0.0001);
+    float m = h * h * 0.5;
+    float s = m * k * 0.5;
+    return (a < b) ? vec2(a - s, m) : vec2(b - s, 1.0 - m);
+}
+
+// Outbound crank phase where the blade reaches a point in the swept sector.
+float outboundPhaseAt(float uTheta)
+{
+    return acos(1.0 - 2.0 * clamp(uTheta, 0.0, 1.0)) / TWO_PI;
+}
+
+float timeSinceWipe(float phiU, vec4 wState)
 {
     float phase = wState.x;
     float rate = max(wState.y, 0.10);
     float gap = wState.z;
-    float c = clamp(1.0 - 2.0 * clamp(uTheta, 0.0, 1.0), -1.0, 1.0);
-    float phiU = acos(c) / TWO_PI; // in [0.0, 0.5]
 
     if (phase < 0.0) {
         return gap + phiU / rate;
@@ -94,9 +174,46 @@ float timeSinceWipe(float uTheta, vec4 wState)
     return (phase - phiU) / rate;
 }
 
-// Evaluate one front wiper arm in 3D FG model coordinates (matching the full
-// offset-chord 3D rubber blade from inner tip rMin to outer tip rMax):
-// returns vec4(dt_since_wipe, blade_flash_sheen, arc_ridge_bead, raw_dt)
+float rearSectorMask(vec3 posFG, float pivotX)
+{
+    vec3 center = vec3(pivotX, -0.077783, 0.985567);
+    vec3 axisUnit = vec3(0.99012, -0.03941, 0.13455);
+    vec3 e0 = vec3(-0.13008, 0.09982, 0.98647);
+    vec3 e1 = vec3(-0.05230, -0.99423, 0.09370);
+    vec3 d = posFG - center;
+    vec3 dPerp = d - axisUnit * dot(d, axisUnit);
+    float r = length(dPerp);
+    float angDeg = degrees(atan(dot(dPerp, e1), dot(dPerp, e0)));
+    float tInner = clamp((0.463 - r) / (0.463 - 0.154), 0.0, 1.0);
+    float dogLegDeg = -42.4 * pow(tInner, 2.42);
+    float uTheta = (77.0 + dogLegDeg - angDeg) / 70.0;
+    float rMask = smoothstep(0.136, 0.164, r) * (1.0 - smoothstep(0.450, 0.478, r));
+    float aMask = smoothstep(-0.022, 0.022, uTheta) * (1.0 - smoothstep(0.978, 1.022, uTheta));
+    return rMask * aMask;
+}
+
+float postWipeWetness(float unwipedWet, float incomingFlux, float dtSec)
+{
+    float recRate = (incomingFlux > 0.003) ? (0.06 + 0.85 * incomingFlux) : 0.0;
+    float recovered = 1.0 - exp(-recRate * max(dtSec, 0.0));
+    return min(unwipedWet, recovered);
+}
+
+// Compute surface wetness behind a blade, including the brief interval while
+// the rubber lip pushes the previous film aside. Times are in seconds.
+float frontBladeWetness(float wet, float flux, float age, float phi, vec4 state, float contactTime)
+{
+    if (age >= 900.0) return wet;
+    float cleared = postWipeWetness(wet, flux, age);
+    if (age >= contactTime) return cleared;
+
+    bool lastWasReturn = state.x < phi || state.x >= 1.0 - phi;
+    float rate = max(state.y, 0.10);
+    float interval = lastWasReturn ? (1.0 - 2.0 * phi) / rate : state.z + 2.0 * phi / rate;
+    float previous = (age + interval >= 900.0) ? wet : postWipeWetness(wet, flux, age + interval);
+    return mix(previous, cleared, smoothstep(0.0, contactTime, age));
+}
+
 vec4 evalFrontArm(
     vec3 posFG,
     vec3 center,
@@ -107,7 +224,11 @@ vec4 evalFrontArm(
     float rMax,
     float chordOffset,
     float maxAngleRad,
-    vec4 wState
+    vec4 wState,
+    float wet,
+    float flux,
+    float edgeGrain,
+    out float armWet
 )
 {
     vec3 d = posFG - center;
@@ -115,39 +236,42 @@ vec4 evalFrontArm(
     float r = length(dPerp);
     float ang = atan(dot(dPerp, e1), dot(dPerp, e0));
 
-    // Exact dog-leg angle of straight rubber blade offset by chordOffset from pivot shaft
     float rClamped = clamp(r, rMin, rMax);
     float bladeOffset = asin(clamp(chordOffset / max(rClamped, 0.12), -0.95, 0.95))
                       - asin(clamp(chordOffset / rMax, -0.95, 0.95));
     float uTheta = (ang - bladeOffset) / maxAngleRad;
 
-    float rMask = smoothstep(rMin - 0.004, rMin + 0.004, r)
-                * (1.0 - smoothstep(rMax - 0.004, rMax + 0.003, r));
-    float aMask = smoothstep(-0.018, 0.003, uTheta)
-                * (1.0 - smoothstep(0.997, 1.015, uTheta));
-    float sector = rMask * aMask;
+    float arcLength = rClamped * maxAngleRad;
+    float phi = outboundPhaseAt(uTheta + (edgeGrain - 0.5) * 0.006 / arcLength);
+    float rawDt = timeSinceWipe(phi, wState);
+    float bladeSpeed = arcLength * 0.5 * TWO_PI * max(wState.y, 0.10) * sin(TWO_PI * phi);
+    float contactTime = clamp(mix(0.008, 0.018, edgeGrain) / max(bladeSpeed, 0.15), 0.006, 0.08);
 
-    float rawDt = timeSinceWipe(uTheta, wState);
-    float dt = mix(999.0, rawDt, sector);
+    // Signed distance inside the swept footprint, in metres at both the tip
+    // and the heel. Water at the edge creeps back in short, irregular fingers.
+    float radialEdge = min(r - rMin, rMax - r);
+    float angularEdge = min(uTheta, 1.0 - uTheta) * arcLength;
+    float creep = smoothstep(0.02, 0.75, rawDt) * edgeGrain * 0.012;
+    float edge = min(radialEdge, angularEdge) + (edgeGrain - 0.5) * 0.016 - creep;
+    float width = mix(0.011, 0.025, edgeGrain);
+    float sector = smoothstep(-width, width, edge);
+
+    // Blend recovered water amounts: interpolating the parked time (999 s)
+    // here would saturate even a nearly fully swept pixel.
+    armWet = mix(wet, frontBladeWetness(wet, flux, rawDt, phi, wState, contactTime), sector);
 
     float activeSweep = (wState.x >= 0.0) ? 1.0 : 0.0;
     float groove = 0.60 + 0.40 * sin(r * 920.0 + uTheta * 18.0);
     float sheen = sector * activeSweep * (1.0 - smoothstep(0.0, 0.06, rawDt)) * groove;
 
-    // Pushed water-ridge bead line along outer arc tip & turnaround stop line
     float recent = 1.0 - smoothstep(4.0, 16.0, rawDt);
-    float outerSweepRamp = smoothstep(0.02, 0.09, uTheta);
-    float outerBand = exp(-pow((r - rMax) / 0.0032, 2.0)) * aMask * outerSweepRamp;
-    float stopBand = exp(-pow((uTheta - 1.004) / 0.010, 2.0)) * rMask;
-    float hb = hash21(floor(vec2(r * 260.0, ang * 115.0)));
-    float beadMod = step(0.48, hb) * (0.45 + 0.55 * hb);
-    float ridge = clamp(outerBand + stopBand, 0.0, 1.0) * recent * beadMod;
+    float rim = 1.0 - smoothstep(0.001, 0.008, abs(edge + 0.003));
+    float ridge = rim * recent * smoothstep(0.26, 0.76, edgeGrain);
 
-    return vec4(dt, sheen, ridge, rawDt);
+    return vec4(sector, sheen, ridge, rawDt);
 }
 
-// Evaluate rear barn-door wiper (with dog-leg offset blade geometry)
-vec3 evalRearArm(vec3 posFG, float pivotX, vec4 wState)
+vec4 evalRearArm(vec3 posFG, float pivotX, vec4 wState)
 {
     vec3 center = vec3(pivotX, -0.077783, 0.985567);
     vec3 axisUnit = vec3(0.99012, -0.03941, 0.13455);
@@ -164,7 +288,6 @@ vec3 evalRearArm(vec3 posFG, float pivotX, vec4 wState)
     float tInner = clamp((0.463 - r) / (0.463 - 0.154), 0.0, 1.0);
     float dogLegDeg = -42.4 * pow(tInner, 2.42);
 
-    // Motor sweeps 77 deg (parked, u=0) -> 7 deg (turnaround, u=1)
     float uTheta = (77.0 + dogLegDeg - angDeg) / 70.0;
 
     float rMask = smoothstep(rMin - 0.004, rMin + 0.005, r)
@@ -173,7 +296,7 @@ vec3 evalRearArm(vec3 posFG, float pivotX, vec4 wState)
                 * (1.0 - smoothstep(0.996, 1.016, uTheta));
     float sector = rMask * aMask;
 
-    float rawDt = timeSinceWipe(uTheta, wState);
+    float rawDt = timeSinceWipe(outboundPhaseAt(uTheta), wState);
     float dt = mix(999.0, rawDt, sector);
 
     float activeSweep = (wState.x >= 0.0) ? 1.0 : 0.0;
@@ -181,19 +304,47 @@ vec3 evalRearArm(vec3 posFG, float pivotX, vec4 wState)
     float sheen = sector * activeSweep * (1.0 - smoothstep(0.0, 0.06, rawDt)) * groove;
 
     float recent = 1.0 - smoothstep(5.0, 18.0, rawDt);
-    float outerBand = exp(-pow((r - rMax) / 0.0034, 2.0)) * aMask * smoothstep(0.02, 0.09, uTheta);
-    float stopBand = exp(-pow((uTheta - 1.005) / 0.012, 2.0)) * rMask;
-    float hb = hash21(floor(vec2(r * 240.0, angDeg * 2.1)));
-    float beadMod = step(0.48, hb) * (0.45 + 0.55 * hb);
+    float outerBand = exp(-pow((r - rMax) / 0.0055, 2.0)) * aMask * smoothstep(0.02, 0.09, uTheta);
+    float stopBand = exp(-pow((uTheta - 1.005) / 0.015, 2.0)) * rMask;
+    float hb = snoise2D(vec2(r * 50.0, angDeg * 0.6)) * 0.5 + 0.5;
+    float beadMod = 0.35 + 0.65 * smoothstep(0.25, 0.75, hb);
     float ridge = clamp(outerBand + stopBand, 0.0, 1.0) * recent * beadMod;
 
-    return vec3(dt, sheen, ridge);
+    return vec4(dt, sheen, ridge, rawDt);
 }
 
-// Unified spherical-cap water meniscus optical profile (~64 deg contact angle)
-// shared identically across all droplet sizes (0.9 mm pinned beads to 5.4 mm
-// running drops and their wake daughter beads) so every drop has the exact same
-// crisp contact rim, refractive interior, and specular glint.
+// Lagrangian-advected wetness for moving water streams crossing wiper boundaries
+float evalAdvectedWet(
+    vec3 posCheck,
+    vec3 dirAlong3D,
+    float speedAlong,
+    float dtNear,
+    float unwipedWet,
+    float incomingFlux,
+    int pType,
+    float pivotX
+)
+{
+    if (pType != 3 || dtNear >= 900.0) {
+        return unwipedWet;
+    }
+
+    float inCenter = rearSectorMask(posCheck, pivotX);
+    if (inCenter <= 0.001) {
+        return unwipedWet;
+    }
+
+    float dBack = clamp(speedAlong * dtNear, -0.90, 0.90);
+    vec3 posOrigin = posCheck - dirAlong3D * dBack;
+    float inOrigin = rearSectorMask(posOrigin, pivotX);
+    float wipedFrac = inCenter * inOrigin;
+
+    float localWetHere = postWipeWetness(unwipedWet, incomingFlux, dtNear);
+    float advSurv = 1.0 - 0.25 * smoothstep(0.28, 0.78, abs(dBack));
+    float advWet = max(localWetHere, unwipedWet * mix(1.0, advSurv, inCenter));
+    return mix(advWet, localWetHere, wipedFrac);
+}
+
 vec3 evalWaterMeniscus(
     vec2 pLocal,
     float rBase,
@@ -201,229 +352,419 @@ vec3 evalWaterMeniscus(
     vec2 axAcross,
     vec2 axAlong,
     float scale,
-    float uvFootprint
+    float uvFootprint,
+    float floodSoft
 )
 {
     if (rBase <= 0.0005) return vec3(0.0);
 
     float rawLen = length(pLocal);
     vec2 dir = (rawLen > 0.0001) ? (pLocal / rawLen) : vec2(1.0, 0.0);
-    // Double-angle harmonic perturbation gives a natural non-circular wetting contour
     float c2 = dir.x * dir.x - dir.y * dir.y;
     float s2 = 2.0 * dir.x * dir.y;
-    float contour = 1.0 + 0.075 * (c2 * shapeHarmonic.x + s2 * shapeHarmonic.y);
+    float contour = 1.0 + (0.10 + 0.06 * floodSoft) * (c2 * shapeHarmonic.x + s2 * shapeHarmonic.y);
 
     float rEff = rBase * contour;
     float u = rawLen / max(rEff, 0.0001);
-    float pxW = clamp((uvFootprint * scale) / max(rEff, 0.025), 0.07, 0.42);
-    float aa = 1.0 - smoothstep(1.0 - pxW, 1.0 + pxW * 0.55, u);
+    float pxW = clamp((uvFootprint * scale) / max(rEff, 0.025) + 0.20 * floodSoft, 0.10, 0.55);
+    float aa = 1.0 - smoothstep(1.0 - pxW, 1.0 + pxW * 0.60, u);
     if (aa <= 0.001) return vec3(0.0);
 
-    float sinContact = 0.90;
-    float cosContact = 0.4359;
-    float uClamped = min(u, 1.0);
-    float zCap = sqrt(max(1.0 - uClamped * uClamped * sinContact * sinContact, 0.19));
-    float dome = (zCap - cosContact) / (1.0 - cosContact);
-
+    float sinContact = mix(0.80, 0.36, floodSoft);
     vec2 nLocal = (pLocal / max(rEff, 0.0001)) * sinContact;
     vec2 n2d = (axAcross * nLocal.x + axAlong * nLocal.y) * aa;
-    float mask = aa * clamp(0.30 + 0.70 * dome, 0.0, 1.0);
-    return vec3(n2d, mask);
+    return vec3(n2d, aa);
 }
 
-// Smooth liquid coalescence union of two droplet layers at identical optical weight
 vec3 mergeDrops(vec3 a, vec3 b)
 {
-    float wB = smoothstep(a.z - 0.10, a.z + 0.10, b.z) * step(0.001, b.z);
+    float wB = smoothstep(a.z - 0.18, a.z + 0.18, b.z) * step(0.001, b.z);
     return vec3(mix(a.xy, b.xy, wB), max(a.z, b.z));
 }
 
-// Sessile droplets pinned to the glass surface (never scrolled as a rigid sheet).
-// Larger beads lean subtly under gravity/airflow hysteresis and quiver in boundary-layer wind.
-vec3 pinnedBeadLayer(
+// Merge neighbouring pinned caps before evaluating their common meniscus.
+vec3 coalescedWetLayer(
     vec2 uvGlass,
-    float scale,
+    vec2 gridScale,
     float coverage,
+    float flood,
     float timeSec,
     float uvFootprint,
-    vec2 shearDir,
-    float shearLean,
-    float windQuiver,
+    vec2 fixedAlong,
+    float signedLean,
+    float sparsity,
     float seed,
     float epoch
 )
 {
-    if (coverage <= 0.025) return vec3(0.0);
+    if (coverage <= 0.02) return vec3(0.0);
 
-    vec2 p = uvGlass * scale + vec2(seed * 13.7, seed * 29.1);
-    vec2 id = floor(p);
-    vec2 gv = fract(p) - 0.5;
+    float meanScale = 0.5 * (gridScale.x + gridScale.y);
+    vec3 wN = snoiseGrad2D(uvGlass * (meanScale * 0.26) + vec2(seed * 5.3, seed * 2.7));
+    vec2 organicWarp = vec2(wN.z, wN.x * 0.30) * 0.15;
 
-    vec2 r0 = hash22(id + vec2(seed * 0.37, seed * 0.71));
-    float lifeT = timeSec * (0.024 + 0.036 * r0.y) + r0.x * 7.13;
-    float cycle = floor(lifeT);
-    float life = fract(lifeT);
-    vec2 key = id + vec2(cycle * 17.31 + epoch * 5.77, cycle * 3.91 - epoch * 11.13);
+    vec2 p = uvGlass * gridScale + organicWarp + vec2(seed * 13.7, seed * 29.1);
+    vec2 pShift = p - 0.5;
+    vec2 baseId = floor(pShift);
+    vec2 fracP = pShift - baseId;
+    vec2 perpS = vec2(-fixedAlong.y, fixedAlong.x);
 
-    vec2 rnd = hash22(key);
-    float thresh = 0.030 + rnd.x * 0.88;
-    float appear = smoothstep(thresh, thresh + 0.13, coverage);
-    if (appear <= 0.001) return vec3(0.0);
+    float dAcc = 4.0;
+    vec2 nAcc = vec2(0.0);
+    float kBridge = mix(0.04, 0.16, flood);
+    float sizeGrow = mix(1.0, 1.32, flood);
 
-    float popIn = smoothstep(0.0, 0.05, life) * (1.0 - smoothstep(0.93, 1.0, life));
+    for (int j = 0; j <= 1; j++) {
+        for (int i = 0; i <= 1; i++) {
+            vec2 off = vec2(float(i), float(j));
+            vec2 id = baseId + off;
+            vec2 gv = fracP - off;
 
-    vec2 perpS = vec2(-shearDir.y, shearDir.x);
-    float trem = sin(timeSec * (11.0 + 8.0 * r0.x) + r0.y * 6.283);
-    vec2 quiver = perpS * (0.020 * windQuiver * trem) + shearDir * (0.012 * windQuiver * cos(timeSec * 9.0 + r0.x * 5.1));
+            vec2 r0 = hash22(id + vec2(seed * 0.37, seed * 0.71));
+            // Very calm droplet replacement cycle (~35..70s) with gentle fade-in/out
+            float lifeFreq = 0.014 + 0.014 * r0.y;
+            float lifeT = timeSec * lifeFreq + r0.x * 7.13;
+            float cycle = floor(lifeT);
+            float life = fract(lifeT);
+            vec2 key = id + vec2(cycle * 17.31 + epoch * 5.77, cycle * 3.91 - epoch * 11.13);
 
-    vec2 jitter = (hash22(key + vec2(4.7, 9.2)) - 0.5) * 0.46 + quiver;
-    vec2 delta = gv - jitter;
+            vec2 rnd = hash22(key);
+            float thresh = sparsity + rnd.x * (0.90 - sparsity);
+            float appear = smoothstep(thresh, thresh + 0.18, coverage);
+            if (appear <= 0.001) continue;
 
-    // Contact-angle hysteresis: advancing edge along shearDir is slightly steeper, trailing edge slightly stretched
-    float dAlong = dot(delta, shearDir);
-    float dAcross = dot(delta, perpS);
-    float asym = (dAlong < 0.0) ? (1.0 + 0.24 * shearLean) : (1.0 - 0.08 * shearLean);
-    vec2 pLocal = vec2(dAcross, dAlong / asym);
+            float ageSec = life / lifeFreq;
+            float popIn = smoothstep(0.0, 0.10, ageSec) * (1.0 - smoothstep(0.90, 1.0, life));
 
-    float radius = (0.105 + 0.085 * rnd.y) * sqrt(appear) * popIn;
-    vec2 harm = normalize(hash22(key + vec2(11.3, 2.9)) - 0.5 + vec2(0.001));
-    return evalWaterMeniscus(pLocal, radius, harm, perpS, shearDir, scale, uvFootprint);
+            vec2 jitter = (hash22(key + vec2(4.7, 9.2)) - 0.5) * 0.42;
+            vec2 delta = gv - jitter;
+
+            // Fixed streamline axis with gentle signed lean (never rotates sideways!)
+            float dAlong = dot(delta, fixedAlong);
+            float dAcross = dot(delta, perpS);
+            float lean = signedLean * dAlong;
+            float asym = 1.0 + clamp(lean, -0.10, 0.18);
+            vec2 pLocal = vec2(dAcross, dAlong / asym);
+
+            float rawLen = length(pLocal);
+            vec2 dir = (rawLen > 0.0001) ? (pLocal / rawLen) : vec2(1.0, 0.0);
+            vec2 harm = normalize(hash22(key + vec2(11.3, 2.9)) - 0.5 + vec2(0.001));
+            float c2 = dir.x * dir.x - dir.y * dir.y;
+            float s2 = 2.0 * dir.x * dir.y;
+            float contour = 1.0 + 0.10 * (c2 * harm.x + s2 * harm.y);
+
+            float baseR = 0.080 + 0.115 * rnd.y * rnd.y;
+            float rEff = min(baseR * sizeGrow * (0.75 + 0.25 * appear) * popIn * contour, 0.28);
+            if (rEff <= 0.001) continue;
+
+            float dCell = rawLen - rEff;
+            vec2 nCell = ((perpS * pLocal.x + fixedAlong * pLocal.y) / max(rEff, 0.001))
+                       * smoothstep(0.0, 0.40, appear) * popIn;
+
+            vec2 sm = sminWeight(dAcc, dCell, kBridge);
+            dAcc = sm.x;
+            nAcc = mix(nAcc, nCell, sm.y);
+        }
+    }
+
+    float pxW = clamp(uvFootprint * meanScale + 0.07 * flood, 0.02, 0.13);
+    float aa = 1.0 - smoothstep(-pxW * 0.85, pxW * 0.80, dAcc);
+    if (aa <= 0.001) return vec3(0.0);
+
+    float sinContact = mix(0.80, 0.26, flood);
+    float nLen = length(nAcc);
+    vec2 nFinal = (nLen > 1.0) ? (nAcc / nLen) : nAcc;
+    vec2 n2d = nFinal * sinContact * aa;
+    return vec3(n2d, aa);
 }
 
-// Mobile raindrops moving along pane streamlines (`q.x` across lanes, `q.y` along lanes)
-// at independent per-lane velocities, carving clean wake paths through pinned beads
-// and shedding static Rayleigh-Plateau daughter beads behind their tails.
+// Delicate hollow circular splash rings when heavy raindrops hit the wet water film
+vec3 rainImpactRipples(vec2 uv, float timeSec, float rainRate, float flood)
+{
+    float strength = smoothstep(0.22, 0.95, rainRate) * (0.20 + 0.80 * flood);
+    if (strength <= 0.01) return vec3(0.0);
+
+    vec2 p = uv * 28.0 + vec2(3.7, 9.1);
+    vec2 pShift = p - 0.5;
+    vec2 baseId = floor(pShift);
+    vec2 fracP = pShift - baseId;
+
+    vec2 nSum = vec2(0.0);
+    float hSum = 0.0;
+
+    for (int j = 0; j <= 1; j++) {
+        for (int i = 0; i <= 1; i++) {
+            vec2 off = vec2(float(i), float(j));
+            vec2 id = baseId + off;
+            vec2 r0 = hash22(id);
+            float freq = (1.3 + 1.5 * r0.y) * (0.50 + 0.70 * rainRate);
+            float t = timeSec * freq + r0.x * 11.3;
+            float cyc = floor(t);
+            float life = fract(t);
+            vec2 rnd = hash22(id + vec2(cyc * 7.13, cyc * 13.9));
+            if (rnd.x > 0.35 + 0.50 * rainRate) continue;
+
+            vec2 jitter = (rnd - 0.5) * 0.42;
+            vec2 d = (fracP - off) - jitter;
+            float dist = length(d);
+            float ringR = 0.05 + 0.24 * life;
+            float fade = (1.0 - life) * (1.0 - life) * smoothstep(0.0, 0.07, life);
+            float band = exp(-pow((dist - ringR) / 0.036, 2.0)) * fade;
+            if (band <= 0.002) continue;
+
+            vec2 dir = (dist > 0.0001) ? (d / dist) : vec2(1.0, 0.0);
+            float wave = sin((dist - ringR) * 80.0);
+            nSum += dir * (wave * band * 0.38);
+            hSum += band * abs(wave) * 0.28;
+        }
+    }
+    return vec3(nSum * strength, clamp(hSum * strength, 0.0, 0.50));
+}
+
+vec3 floodedWaterSheet(
+    vec2 uv,
+    vec2 axAcross,
+    vec2 axAlong,
+    float flowAlong,
+    float timeSec,
+    float flood,
+    float rainRate
+)
+{
+    if (flood <= 0.01) return vec3(0.0);
+
+    vec2 s1 = vec2(dot(uv, axAcross) * 16.0, dot(uv, axAlong) * 4.5 - flowAlong * 4.2);
+    vec3 n1 = snoiseGrad2D(s1 + vec2(11.3, -timeSec * 0.14));
+
+    float tRip = timeSec * (0.40 + 0.95 * rainRate);
+    vec2 s2 = vec2(dot(uv, axAcross) * 34.0, dot(uv, axAlong) * 10.5 - flowAlong * 8.5)
+            + vec2(n1.z * 0.40, -tRip);
+    vec3 n2 = snoiseGrad2D(s2);
+
+    vec2 gradS = vec2(n1.x * 0.15 + n2.x * 0.08 * (0.30 + 0.70 * rainRate),
+                      n1.y * 0.08 + n2.y * 0.05 * (0.30 + 0.70 * rainRate));
+    vec2 gradUV = axAcross * gradS.x + axAlong * gradS.y;
+    float thick = clamp(0.50 + 0.28 * n1.z + 0.18 * n2.z, 0.0, 1.0);
+    return vec3(gradUV * flood, thick * flood);
+}
+
+// Slender, clear-centered running water drops & rivulets (3.5..7 mm wide) along streamlines:
+// Gated by actual net motion `abs(velAlong)` so drops never sit frozen/stretched near aerodynamic balance speed!
 vec4 mobileDropLayer(
     vec2 q,
     vec2 axAcross,
     vec2 axAlong,
+    vec3 posFG,
+    vec3 dirAcross3D,
+    vec3 dirAlong3D,
     float flowAlong,
     float velAlong,
     float airSpeed,
     float scale,
-    float activity,
+    float unwipedWet,
+    float incomingFlux,
+    float dtNear,
+    vec2 coalRange,
+    float driveScale,
+    float weight,
     float uvFootprint,
-    float epoch,
+    int pType,
+    float pivotX,
     float seed
 )
 {
-    if (activity <= 0.01) return vec4(0.0);
+    float velGate = smoothstep(0.018, 0.095, abs(velAlong));
+    float effWeight = weight * velGate;
+    if (effWeight <= 0.005 || unwipedWet <= coalRange.x * 0.5) return vec4(0.0);
 
     float lx = q.x * scale + seed * 7.3;
     float lane = floor(lx);
     float lf = fract(lx) - 0.5;
     vec2 lr = hash22(vec2(lane, seed * 3.1 + 0.37));
 
-    float windBoost = smoothstep(4.5, 23.0, airSpeed);
-    float runFrac = activity * clamp(0.16 + 0.62 * abs(velAlong) + 0.34 * windBoost, 0.0, 0.86);
-    float laneOn = smoothstep(1.0 - runFrac, 1.0 - runFrac + 0.10, lr.x);
-    if (laneOn <= 0.001) return vec4(0.0);
+    float windBoost = smoothstep(5.0, 24.0, airSpeed);
+    float flowFracBase = clamp(0.14 + 0.56 * abs(velAlong) + 0.18 * windBoost * velGate, 0.0, 0.72);
 
-    // Independent per-lane speed + stick-slip gait when parked/slow -> smooth streaming at speed
-    float speedMul = 0.55 + 1.15 * lr.y;
-    float stepLen = 1.45 / scale;
+    float actMax = clamp(smoothstep(coalRange.x, coalRange.y, unwipedWet) * driveScale, 0.0, 1.0) * effWeight;
+    float maxRunFrac = actMax * flowFracBase;
+    if (lr.x < 1.0 - maxRunFrac - 0.001) return vec4(0.0);
+
+    float speedMul = 0.58 + 1.08 * lr.y;
+    float stepLen = 1.40 / scale;
     float sg = flowAlong * speedMul / stepLen + lr.x * 13.7;
-    float stickSlip = (floor(sg) + smoothstep(0.42, 1.0, fract(sg))) * stepLen;
+    float stickSlip = (floor(sg) + smoothstep(0.36, 1.0, fract(sg))) * stepLen;
     float smoothRun = sg * stepLen;
-    float travel = mix(stickSlip, smoothRun, smoothstep(5.5, 16.5, airSpeed));
+    float travel = mix(stickSlip, smoothRun, smoothstep(5.0, 15.0, airSpeed));
 
-    float cellAspect = 4.2;
+    float cellAspect = 4.8;
     float cellLen = cellAspect / scale;
     float ay = (q.y - travel) / cellLen + lr.y * 3.7;
     float cell = floor(ay);
-    vec2 cr = hash22(vec2(lane * 1.37 + cell * 0.71 + seed, cell * 1.13 + epoch * 3.3));
-    if (cr.x < 0.30) return vec4(0.0);
+    vec2 cr = hash22(vec2(lane * 1.37 + cell * 0.71 + seed, cell * 1.13 + seed * 5.3));
+    if (cr.x < 0.42) return vec4(0.0);
 
     float y = (fract(ay) - 0.5) * cellAspect - (cr.y - 0.5) * 1.15;
-    float wig = 0.11 * sin(q.y * scale * 0.62 + lr.x * 20.0) + (cr.x - 0.65) * 0.22;
-    float x = lf - wig;
+    float wig = 0.11 * sin(q.y * scale * 0.48 + lr.x * 20.0)
+              + 0.04 * sin(q.y * scale * 1.18 + lr.y * 13.0)
+              + (cr.x - 0.68) * 0.16;
+    // Each windshield run has a fixed lateral offset within its streamline.
+    float laneOffset = (pType == 0) ? (cr.y - 0.5) * 0.52 : wig;
+    float x = lf - laneOffset;
 
-    // Continuous shear sign avoids 180-deg flip at the ~52 km/h windshield hover point
-    float sgn = clamp(velAlong * 7.5, -1.0, 1.0);
+    vec3 dropCenterFG = posFG - dirAcross3D * (x / scale) - dirAlong3D * (y / scale);
+    float effWet = evalAdvectedWet(
+        dropCenterFG, dirAlong3D, velAlong * speedMul, dtNear, unwipedWet, incomingFlux, pType, pivotX
+    );
+    float effAct = clamp(smoothstep(coalRange.x, coalRange.y, effWet) * driveScale, 0.0, 1.0) * effWeight;
+    float runFrac = effAct * flowFracBase;
+    float laneOn = smoothstep(1.0 - runFrac, 1.0 - runFrac + 0.12, lr.x);
+    if (laneOn <= 0.001) return vec4(0.0);
+
+    float sgn = clamp(velAlong * 8.0, -1.0, 1.0);
     float fore = y * sgn;
-    float stretch = 1.0 + (0.28 + 0.34 * windBoost) * abs(sgn);
-    float yHead = y / mix(1.0, stretch, smoothstep(0.06, -0.26, fore));
+    float dropFlood = smoothstep(0.35, 0.85, effWet);
+    float stretch = 1.0 + (0.45 + 0.70 * windBoost + 0.65 * dropFlood) * abs(sgn);
+    float yHead = y / mix(1.0, stretch, 1.0 - smoothstep(-0.32, 0.08, fore));
 
-    float R = (0.112 + 0.058 * cr.y) * (0.78 + 0.22 * laneOn);
+    float R = (0.095 + 0.050 * cr.y) * mix(0.92, 1.18, dropFlood) * (0.85 + 0.15 * laneOn);
     vec2 harm = normalize(cr - 0.5 + vec2(0.001));
-    vec3 headDrop = evalWaterMeniscus(vec2(x, yHead), R, harm, axAcross, axAlong, scale, uvFootprint);
+    vec3 headDrop = evalWaterMeniscus(vec2(x, yHead), R, harm, axAcross, axAlong, scale, uvFootprint, dropFlood * 0.80);
 
-    // Cleared wake path & static pinched-off daughter beads behind the moving drop
     float behind = -fore;
-    float motionMag = smoothstep(0.04, 0.25, abs(velAlong) + 0.15 * windBoost);
-    float trailLen = (1.55 + 0.95 * windBoost) * motionMag;
-    float inTrail = smoothstep(trailLen, R * 0.95, behind)
-                  * smoothstep(R * 0.75, R * 1.15, behind)
+    float motionMag = smoothstep(0.03, 0.22, abs(velAlong));
+    float trailLen = (2.40 + 1.60 * windBoost) * motionMag;
+    // Keep the windshield tail inside the same moving cell as its head.
+    if (pType == 0) trailLen = min(trailLen, 1.75);
+    float inTrail = (1.0 - smoothstep(R * 0.80, max(R, trailLen), behind))
+                  * smoothstep(R * 0.45, R * 1.05, behind)
                   * motionMag;
-    float wakeBand = 1.0 - smoothstep(R * 0.45, R * 0.98, abs(x));
+    float tailHalfW = R * (0.48 + 0.22 * dropFlood);
+    float tailU = abs(x) / max(tailHalfW, 0.01);
+    float tailAA = (1.0 - smoothstep(0.35, 1.05, tailU)) * inTrail * (0.35 + 0.40 * dropFlood);
+    vec3 tailRibbon = vec3(axAcross * (clamp(x / max(tailHalfW, 0.01), -1.0, 1.0) * 0.45 * tailAA), tailAA * 0.65);
+
+    float wakeBand = 1.0 - smoothstep(R * 0.55, R * 1.20, abs(x));
     float clearWake = clamp(inTrail * wakeBand + headDrop.z, 0.0, 1.0) * laneOn;
 
-    // Static Rayleigh-Plateau daughter beads left pinned on glass inside the freshly cleared wake
-    vec3 wakeBead = vec3(0.0);
-    if (inTrail > 0.04 && abs(x) < R * 1.05) {
-        float slotCoord = q.y * scale * 1.15 + lane * 3.17 + seed * 1.9;
-        float bSlot = floor(slotCoord);
-        vec2 br = hash22(vec2(bSlot, lane * 1.91 + epoch * 2.7));
-        if (br.x > 0.46) {
-            float by = (fract(slotCoord) - 0.5) / 1.15;
-            float bx = x - (br.y - 0.5) * R * 0.42;
-            float rBead = R * (0.32 + 0.22 * br.y) * sqrt(inTrail);
-            vec2 bHarm = normalize(br - 0.5 + vec2(0.001));
-            wakeBead = evalWaterMeniscus(vec2(bx, by), rBead, bHarm, axAcross, axAlong, scale, uvFootprint);
-        }
-    }
-
-    vec3 combined = mergeDrops(wakeBead, headDrop) * laneOn;
+    vec3 combined = mergeDrops(tailRibbon, headDrop) * laneOn;
     return vec4(combined, clearWake);
 }
 
-// High-speed thin aerodynamic rivulet threads along windshield & side-window streamlines
-vec3 highSpeedRivulets(vec2 uv, float airFwd, float flowPrimary, int pType, float activeWet, float uvFootprint)
+vec3 sideRivulets(vec2 uv, float airFwd, float flowPrimary, int pType, float activeWet, float uvFootprint)
 {
-    float fastMask = smoothstep(13.0, 27.0, abs(airFwd)) * activeWet;
+    float fastMask = smoothstep(10.5, 24.0, abs(airFwd)) * activeWet;
     if (fastMask <= 0.005) return vec3(0.0);
 
-    float sAcross = uv.x;
-    float sAlong = uv.y - flowPrimary * 1.30;
-    vec2 acrossDir = vec2(1.0, 0.0);
+    float sAcross = uv.y + 0.27 * uv.x;
+    float sAlong = uv.x - flowPrimary * 1.24;
+    vec2 acrossDir = normalize(vec2(0.27, 1.0));
 
-    if (pType == 0) {
-        float splay = 1.0 + 0.24 * clamp(uv.y, 0.0, 0.80);
-        sAcross = uv.x / splay;
-        sAlong = uv.y - flowPrimary * 1.28;
-        acrossDir = normalize(vec2(1.0, -0.22 * uv.x));
-    } else if (pType == 1 || pType == 2) {
-        sAcross = uv.y + 0.27 * uv.x;
-        sAlong = uv.x - flowPrimary * 1.22;
-        acrossDir = normalize(vec2(0.27, 1.0));
-    } else {
-        return vec3(0.0);
-    }
-
-    float scale = 78.0;
+    float scale = 34.0;
     float lane = sAcross * scale;
     float laneId = floor(lane);
     float laneF = fract(lane) - 0.5;
     float rnd = hash21(vec2(laneId, float(pType) * 7.1));
-    if (rnd < 0.55) return vec3(0.0);
+    if (rnd < 0.44) return vec3(0.0);
 
-    float wiggle = 0.11 * sin(sAlong * 22.0 + rnd * 15.0);
+    float wiggle = 0.14 * sin(sAlong * 14.0 + rnd * 15.0);
     float dx = laneF - wiggle;
-    float seg = smoothstep(0.28, 0.72, sin(sAlong * 13.0 + rnd * 31.0) * 0.5 + 0.5);
-    float halfW = 0.075;
+    float seg = smoothstep(0.18, 0.72, sin(sAlong * 8.5 + rnd * 31.0) * 0.5 + 0.5);
+    float halfW = 0.11;
     float u = abs(dx) / halfW;
-    float pxW = clamp((uvFootprint * scale) / halfW, 0.10, 0.45);
-    float aa = (1.0 - smoothstep(1.0 - pxW, 1.0 + pxW * 0.5, u)) * seg * fastMask;
+    float pxW = clamp((uvFootprint * scale) / halfW + 0.18, 0.16, 0.52);
+    float aa = (1.0 - smoothstep(1.0 - pxW, 1.0 + pxW * 0.55, u)) * seg * fastMask;
     if (aa <= 0.001) return vec3(0.0);
 
-    float nx = clamp(dx / halfW, -1.0, 1.0) * 0.82;
-    float dome = sqrt(max(1.0 - min(u, 1.0) * min(u, 1.0) * 0.80, 0.15));
-    return vec3(acrossDir * (nx * aa), aa * dome * 0.85);
+    float nx = clamp(dx / halfW, -1.0, 1.0) * 0.52;
+    return vec3(acrossDir * (nx * aa), aa * 0.72);
+}
+
+// A cell owns one impact at a time. Its event clock is independent of speed,
+// so accelerating changes how many hits are visible without moving old hits.
+vec3 windshieldImpact(vec2 uv, float footprint, vec4 wipes)
+{
+    float drive = smoothstep(6.0, 26.0, air_fwd_mps);
+    if (drive <= 0.001 || rain_rate <= 0.001) return vec3(0.0);
+
+    const float scale = 28.0;
+    vec2 grid = uv * scale + vec2(3.8, 0.7);
+    vec2 cell = floor(grid);
+    vec2 clockSeed = hash22(cell + vec2(21.5, 7.2));
+    float period = mix(0.47, 1.16, clockSeed.y);
+    float tick = sim_time / period + clockSeed.x;
+    float age = fract(tick) * period;
+
+    vec2 key = cell + floor(tick) * vec2(4.7, 13.1);
+    vec2 rnd = hash22(key);
+    float admission = drive * rain_rate;
+    float strength = 1.0 - smoothstep(admission * 0.8, admission * 0.8 + 0.05, rnd.x);
+    strength *= drive * smoothstep(0.0, 0.12, rain_rate);
+    // A hit older than the last blade crossing was swept away. A later hit
+    // appears immediately, even on an otherwise clean part of the windshield.
+    strength *= 1.0 - wipes.y * step(wipes.x, age);
+    strength *= 1.0 - wipes.w * step(wipes.z, age);
+    if (strength < 0.005) return vec3(0.0);
+
+    vec2 d = fract(grid) - 0.5 - (hash22(key + 7.1) - 0.5) * 0.39;
+    if (dot(d, d) > 0.12) return vec3(0.0);
+    float spread = smoothstep(0.0, 0.045, age);
+    float settle = smoothstep(0.045, 0.21, age);
+    vec2 drift = vec2(clamp(air_lat_mps * 0.03, -0.6, 0.6), 1.0);
+    d -= drift * (0.033 * spread + 0.085 * settle);
+    float radius = mix(0.034, 0.102 + 0.042 * rnd.y, spread) * (1.0 - 0.58 * settle);
+    vec2 harm = vec2(cos(rnd.y * TWO_PI), sin(rnd.y * TWO_PI));
+    vec2 across = vec2(1.0, 0.0), along = vec2(0.0, 1.0);
+    vec2 cap = d / vec2(1.0 + 0.32 * spread * (1.0 - settle), 1.0);
+    vec3 splash = evalWaterMeniscus(cap, radius, harm, across, along, scale, footprint, 0.0);
+    // The flattened head retracts into a small bead until it drains or is
+    // wiped. The satellites are visible only during the initial splash.
+    float retention = 1.0 - smoothstep(period * 0.55, period, age);
+    float spray = 1.0 - smoothstep(0.14, 0.30, age);
+    if (spray <= 0.001) return splash * strength * retention;
+    for (int i = 0; i < 3; ++i) {
+        vec2 seed = hash22(key + vec2(float(i) * 5.1 + 1.7, 8.9));
+        if (seed.y > 0.55 + 0.40 * drive) continue;
+        float angle = (float(i) + seed.x * 0.75) * 2.0944;
+        vec2 flight = vec2(cos(angle), sin(angle)) * (0.11 + seed.y * 0.054);
+        vec2 offset = flight * smoothstep(0.012, 0.11, age);
+        vec3 bead = evalWaterMeniscus(d - offset, 0.015 + seed.x * 0.014, harm,
+                                      across, along, scale, footprint, 0.0);
+        splash = mergeDrops(splash, bead * spray * smoothstep(0.012, 0.045, age));
+    }
+    return splash * strength * retention;
+}
+
+// Sample the actual outside scene. The clip-space varying follows this eye
+// and viewport, including off-axis projections and window resizes.
+vec3 refractedWindshield(vec2 uv, vec2 pixel, mat2 paneToScreen, vec2 waterUV,
+                         vec2 beadSlope, float bead, float sheet, float cosIncidence)
+{
+    vec2 viewportScale = vec2(pixel.x / max(pixel.y, 0.000001), 1.0);
+    vec2 beadRay = paneToScreen * (beadSlope * (0.042 * bead)) * viewportScale;
+    vec2 center = uv + beadRay;
+    vec2 wing = vec2(0.0);
+    if (sheet > 0.001) {
+        vec4 film = (texture2D(film_slopes, waterUV / 0.72) * 2.0 - 1.0) * 0.16;
+        float gain = sheet * (0.33 / max(0.64, cosIncidence));
+        // Limit common image motion. Fine detail is lost primarily where the
+        // rays separate across a run or impact, not by translating the scene.
+        vec2 mean = film.rg / (1.0 + 24.0 * length(film.rg));
+        center += (paneToScreen * mean) * viewportScale * gain;
+        wing = (paneToScreen * film.ba) * viewportScale * gain * (1.0 - 0.75 * bead);
+    }
+    vec3 color = texture2D(windshield_scene, clamp(center, pixel, 1.0 - pixel)).rgb;
+    if (dot(wing, wing) > dot(pixel, pixel)) {
+        vec3 lo = texture2D(windshield_scene, clamp(center - wing, pixel, 1.0 - pixel)).rgb;
+        vec3 hi = texture2D(windshield_scene, clamp(center + wing, pixel, 1.0 - pixel)).rgb;
+        color = 0.42 * color + 0.29 * (lo + hi);
+    }
+    return color;
 }
 
 void main()
 {
-    // Uniform-control-flow screen pixel footprint in metric UV units (meters/pixel)
+    vec2 screenUV = 0.5 + 0.5 * v_clipXYW.xy / v_clipXYW.z;
+    vec2 pixel = vec2(dFdx(screenUV.x), dFdy(screenUV.y));
     float uvFootprint = max(fwidth(v_uv.x), fwidth(v_uv.y));
 
     vec3 N = normalize(v_eyeNormal);
@@ -450,7 +791,6 @@ void main()
 
     float airSpeed = length(vec2(air_fwd_mps, air_lat_mps));
 
-    // Select pane-specific flow vectors & rain catch factor
     vec2 flowUV = ws_flow;
     vec2 velUV = ws_vel;
     float paneCatch = 1.0;
@@ -477,19 +817,28 @@ void main()
         paneCatch = 1.18;
     }
 
-    // Wiper clearing evaluation (full 48 cm front dual-arm on pane 0, rear single-arm on pane 3)
+    float incomingFlux = rain_rate * paneCatch
+                       + ((pane_type == 3 || pane_type == 4) ? (rear_spray * 0.65) : 0.0);
+    float unwipedWet = clamp(wetness * clamp(0.82 + 0.18 * paneCatch, 0.60, 1.25), 0.0, 1.0);
+    float localWet = unwipedWet;
+
     float dtWipe = 999.0;
+    float dtNear = 999.0;
+    vec4 impactWipes = vec4(999.0, 0.0, 999.0, 0.0);
     float bladeSheen = 0.0;
     float arcRidge = 0.0;
 
-    if (pane_type == 0) {
+    // Parked since startup: the unbroken film has no blade geometry to evaluate.
+    if (pane_type == 0 && unwipedWet > 0.003 && (front_wiper.x >= 0.0 || front_wiper.z < 900.0)) {
+        float edgeGrain = clamp(0.5 + 0.5 * snoise2D(v_uv * vec2(85.0, 31.0)), 0.0, 1.0);
+        float wet1, wet2;
         vec4 w1 = evalFrontArm(
             v_posFG,
             vec3(0.890, 0.021, 1.002),
             vec3(0.7071068, 0.0, -0.7071068),
             vec3(0.15291, 0.97634, 0.15291),
             vec3(0.69038, -0.21625, 0.69038),
-            0.166, 0.631, 0.0965, 1.81514, front_wiper
+            0.166, 0.631, 0.0965, 1.81514, front_wiper, unwipedWet, incomingFlux, edgeGrain, wet1
         );
         vec4 w2 = evalFrontArm(
             v_posFG,
@@ -497,128 +846,197 @@ void main()
             vec3(0.6097108, 0.0, -0.7926240),
             vec3(0.07019, 0.99607, 0.05399),
             vec3(0.78951, -0.08855, 0.60732),
-            0.201, 0.667, 0.0865, 1.53589, front_wiper
+            0.201, 0.667, 0.0865, 1.53589, front_wiper, unwipedWet, incomingFlux, edgeGrain, wet2
         );
-        dtWipe = min(w1.x, w2.x);
+        localWet = min(wet1, wet2);
+        impactWipes = vec4(w1.w, w1.x, w2.w, w2.x);
         bladeSheen = max(w1.y, w2.y);
 
-        // Symmetric mutual clearing of overlapping front wiper water ridges:
-        // 1) Right wiper (w1) ridge survives only while w1 deposited it more recently than left wiper (w2) wiped it.
-        // 2) Left wiper (w2) outer-arc ridge inside w1's sector is wiped clean whenever w1 sweeps over it (w1.x < w2.w),
-        //    and only forms where water actually accumulated for >0.28 s since w1's last wipe (so w2 does not leave
-        //    a ghost water line on freshly dried glass 0.15 s after w1 wiped it on the downstroke). Outside w1's
-        //    sector (w1.x == 999), w2RidgeKeep == 1.0 so w2's upper unwiped boundary keeps its full water line.
-        float w1RidgeKeep = smoothstep(0.0, 0.025, w2.x - w1.w);
-        float w2RidgeKeep = smoothstep(0.0, 0.025, w1.x - w2.w)
-                          * smoothstep(0.28, 1.45, w1.x - w2.w);
+        // A later sweep from the other arm can pick up a ridge in the overlap.
+        float w1RidgeKeep = 1.0 - w2.x * smoothstep(0.0, 0.04, w1.w - w2.w);
+        float w2RidgeKeep = 1.0 - w1.x * smoothstep(0.0, 0.04, w2.w - w1.w);
         arcRidge = max(w1.z * w1RidgeKeep, w2.z * w2RidgeKeep);
-    } else if (pane_type == 3) {
-        vec3 wr = evalRearArm(v_posFG, rear_pivot_x, rear_wiper);
+    } else if (pane_type == 3 && unwipedWet > 0.003) {
+        vec4 wr = evalRearArm(v_posFG, rear_pivot_x, rear_wiper);
         dtWipe = wr.x;
         bladeSheen = wr.y;
         arcRidge = wr.z;
+        float br = rearSectorMask(v_posFG, rear_pivot_x);
+        dtNear = (br > 0.01 || dtWipe < 900.0) ? wr.w : 999.0;
     }
 
-    float incomingFlux = rain_rate * paneCatch
-                       + ((pane_type == 3 || pane_type == 4) ? (rear_spray * 0.65) : 0.0);
-    float localWet = wetness * clamp(0.75 + 0.25 * paneCatch, 0.5, 1.25);
     if (dtWipe < 900.0) {
-        float recovered = 1.0 - exp(-0.28 * incomingFlux * max(dtWipe, 0.0));
-        localWet = min(localWet, recovered);
+        localWet = postWipeWetness(unwipedWet, incomingFlux, dtWipe);
     }
     localWet = clamp(localWet, 0.0, 1.0);
 
-    // Coarse epoch bucket changes between sweeps without slicing an active stroke
     float wipeEpoch = (dtWipe < 900.0) ? floor((sim_time - dtWipe) * 1.1) : 0.0;
 
     vec2 dropN2 = vec2(0.0);
     float dropH = 0.0;
+    vec2 sheetN2 = vec2(0.0);
+    float filmThick = 0.0;
+    float floodState = 0.0;
+    float clearChannel = 0.0;
+    float mobileMask = 0.0;
+    float windMobilize = smoothstep(4.5, 20.0, airSpeed);
     float filmSheen = 0.35 * bladeSheen * clamp(wetness * 1.4, 0.0, 1.0);
 
-    if (localWet > 0.003 || arcRidge > 0.003) {
-        float windMobilize = smoothstep(4.0, 22.0, airSpeed);
-        float windQuiver = smoothstep(3.5, 18.0, airSpeed);
-        vec2 shearDir = (length(velUV) > 0.01) ? normalize(velUV) : vec2(0.0, -1.0);
-        float shearLean = clamp(length(velUV) * 1.2 + 0.45 * windMobilize, 0.12, 1.0);
-
-        // Medium (2.2-3.5 mm) & large (3.7-5.5 mm) mobile drops require realistic moisture
-        // buildup before depinning, and mobilize progressively faster as airspeed increases
-        float coalesceMed = smoothstep(0.10, 0.42, localWet);
-        float coalesceBig = smoothstep(0.18, 0.58, localWet);
-        float driveForce = 0.38 + 0.62 * max(rain_rate, rear_spray * 0.5);
-        float actMed = clamp(coalesceMed * (driveForce * 0.65 + 0.65 * windMobilize), 0.0, 1.0);
-        float actBig = clamp(coalesceBig * (driveForce + 0.35 * windMobilize), 0.0, 1.0);
+    if (unwipedWet > 0.003 || arcRidge > 0.003) {
+        float driveForce = 0.40 + 0.60 * max(rain_rate, rear_spray * 0.5);
+        float driveScaleMed = driveForce * 0.70 + 0.55 * windMobilize;
+        float driveScaleBig = driveForce * 0.90 + 0.40 * windMobilize;
 
         vec4 mobBig = vec4(0.0);
         vec4 mobMed = vec4(0.0);
+        vec3 dirAlong3D = vec3(0.0, 0.0, 1.0);
+        vec3 dirAcross3D = vec3(0.0, 1.0, 0.0);
+        vec2 sheetAlong = vec2(0.0, 1.0);
+        vec2 sheetAcross = vec2(1.0, 0.0);
+        float primaryFlow = flowUV.y;
+        vec2 streamUV = v_uv;
+        float signedLean = clamp(velUV.y * 0.9, -0.22, 0.25);
 
         if (pane_type == 1 || pane_type == 2) {
-            // Side windows: vertical gravity lanes when parked/slow -> rearward-downward (-15 deg) wind lanes when driving
             float wWind = smoothstep(3.5, 9.5, abs(air_fwd_mps));
             float wGrav = 1.0 - smoothstep(4.5, 10.5, abs(air_fwd_mps));
+            vec2 axAlongD = normalize(vec2(1.0, -0.27));
+            sheetAlong = normalize(mix(vec2(0.0, 1.0), axAlongD, wWind));
+            sheetAcross = vec2(-sheetAlong.y, sheetAlong.x);
+            primaryFlow = mix(flowUV.y, flowUV.x, wWind);
+            signedLean = clamp(mix(velUV.y, velUV.x, wWind) * 0.7, -0.20, 0.22);
 
             if (wGrav > 0.01) {
-                vec4 gBig = mobileDropLayer(v_uv, vec2(1.0, 0.0), vec2(0.0, 1.0), flowUV.y, velUV.y, airSpeed, 62.0, actBig * wGrav, uvFootprint, wipeEpoch, 1.3);
-                vec4 gMed = mobileDropLayer(v_uv, vec2(1.0, 0.0), vec2(0.0, 1.0), flowUV.y, velUV.y, airSpeed, 96.0, actMed * wGrav, uvFootprint, wipeEpoch, 4.7);
-                mobBig = gBig;
-                mobMed = gMed;
+                mobBig = mobileDropLayer(
+                    v_uv, vec2(1.0, 0.0), vec2(0.0, 1.0), v_posFG, vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0),
+                    flowUV.y, velUV.y, airSpeed, 28.0, unwipedWet, incomingFlux, dtNear,
+                    vec2(0.16, 0.54), driveScaleBig, wGrav, uvFootprint, pane_type, rear_pivot_x, 1.3
+                );
+                mobMed = mobileDropLayer(
+                    v_uv, vec2(1.0, 0.0), vec2(0.0, 1.0), v_posFG, vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0),
+                    flowUV.y, velUV.y, airSpeed, 44.0, unwipedWet, incomingFlux, dtNear,
+                    vec2(0.10, 0.42), driveScaleMed, wGrav, uvFootprint, pane_type, rear_pivot_x, 4.7
+                );
             }
             if (wWind > 0.01) {
                 vec2 qDiag = vec2(v_uv.y + 0.27 * v_uv.x, v_uv.x);
-                vec2 axAlongD = normalize(vec2(1.0, -0.27));
                 vec2 axAcrossD = vec2(-axAlongD.y, axAlongD.x);
-                vec4 dBig = mobileDropLayer(qDiag, axAcrossD, axAlongD, flowUV.x, velUV.x, airSpeed, 62.0, actBig * wWind, uvFootprint, wipeEpoch, 7.9);
-                vec4 dMed = mobileDropLayer(qDiag, axAcrossD, axAlongD, flowUV.x, velUV.x, airSpeed, 96.0, actMed * wWind, uvFootprint, wipeEpoch, 11.3);
+                vec4 dBig = mobileDropLayer(
+                    qDiag, axAcrossD, axAlongD, v_posFG, vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, -0.27),
+                    flowUV.x, velUV.x, airSpeed, 28.0, unwipedWet, incomingFlux, dtNear,
+                    vec2(0.16, 0.54), driveScaleBig, wWind, uvFootprint, pane_type, rear_pivot_x, 7.9
+                );
+                vec4 dMed = mobileDropLayer(
+                    qDiag, axAcrossD, axAlongD, v_posFG, vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, -0.27),
+                    flowUV.x, velUV.x, airSpeed, 44.0, unwipedWet, incomingFlux, dtNear,
+                    vec2(0.10, 0.42), driveScaleMed, wWind, uvFootprint, pane_type, rear_pivot_x, 11.3
+                );
                 mobBig = vec4(mergeDrops(mobBig.xyz, dBig.xyz), max(mobBig.w, dBig.w));
                 mobMed = vec4(mergeDrops(mobMed.xyz, dMed.xyz), max(mobMed.w, dMed.w));
             }
         } else {
-            // Windshield (slight A-pillar fan), rear windows, and sunroof: coherent longitudinal streamlines
-            vec2 qStream = v_uv;
             vec2 axAlongS = vec2(0.0, 1.0);
             vec2 axAcrossS = vec2(1.0, 0.0);
+            vec3 eU3 = vec3(0.0, 1.0, 0.0);
+            vec3 eV3 = vec3(0.0, 0.0, 1.0);
+
             if (pane_type == 0) {
                 float fan = 1.0 + 0.22 * clamp(v_uv.y, 0.0, 0.80);
-                qStream = vec2(v_uv.x / fan, v_uv.y);
+                streamUV = vec2(v_uv.x / fan, v_uv.y);
                 axAlongS = normalize(vec2(0.20 * v_uv.x, 1.0));
                 axAcrossS = vec2(axAlongS.y, -axAlongS.x);
+                eV3 = vec3(0.764, 0.0, 0.645);
+            } else if (pane_type == 3 || pane_type == 4) {
+                eV3 = vec3(-0.150, 0.0, 0.989);
+            } else {
+                eV3 = vec3(-0.990, 0.0, 0.140);
             }
-            mobBig = mobileDropLayer(qStream, axAcrossS, axAlongS, flowUV.y, velUV.y, airSpeed, 62.0, actBig, uvFootprint, wipeEpoch, 1.3);
-            mobMed = mobileDropLayer(qStream, axAcrossS, axAlongS, flowUV.y, velUV.y, airSpeed, 96.0, actMed, uvFootprint, wipeEpoch, 4.7);
+            sheetAlong = axAlongS;
+            sheetAcross = axAcrossS;
+            primaryFlow = flowUV.y;
+            dirAlong3D = normalize(eU3 * axAlongS.x + eV3 * axAlongS.y);
+            dirAcross3D = normalize(eU3 * axAcrossS.x + eV3 * axAcrossS.y);
+
+            vec2 runUV = streamUV;
+            if (pane_type == 0) runUV.x -= flowUV.x;
+            float runWet = (pane_type == 0) ? localWet : unwipedWet;
+            float largeRuns = (pane_type == 0) ? (1.0 - windMobilize) * (1.0 - smoothstep(0.40, 0.74, localWet)) : 1.0;
+            if (largeRuns > 0.005) {
+                mobBig = mobileDropLayer(
+                    runUV, axAcrossS, axAlongS, v_posFG, dirAcross3D, dirAlong3D,
+                    flowUV.y, velUV.y, airSpeed, 28.0, runWet, incomingFlux, dtNear,
+                    vec2(0.16, 0.54), driveScaleBig, largeRuns, uvFootprint, pane_type, rear_pivot_x, 1.3
+                );
+            }
+            float runScale = (pane_type == 0) ? 80.0 : 44.0;
+            mobMed = mobileDropLayer(
+                runUV, axAcrossS, axAlongS, v_posFG, dirAcross3D, dirAlong3D,
+                flowUV.y, velUV.y, airSpeed, runScale, runWet, incomingFlux, dtNear,
+                vec2(0.10, 0.42), driveScaleMed, 1.0, uvFootprint, pane_type, rear_pivot_x, 4.7
+            );
         }
 
-        float clearWake = clamp(mobBig.w + mobMed.w * 0.85, 0.0, 1.0);
+        float rawWake = clamp(mobBig.w + mobMed.w * 0.70, 0.0, 1.0);
 
-        // Continuous pinned droplet spectrum anchored to glass (0.9-1.6 mm fine + 1.8-3.0 mm medium beads).
-        // Medium pinned beads depin and convert into mobile lane drops as airspeed rises.
-        float basePinned = localWet * (1.0 - 0.90 * clearWake);
-        float covPinnedMed = basePinned * (1.0 - 0.76 * windMobilize);
-        float covPinnedFine = basePinned * 0.90 * (1.0 - 0.35 * windMobilize);
+        floodState = smoothstep(0.24, 0.76, localWet);
+        clearChannel = rawWake * (1.0 - 0.85 * floodState);
 
-        vec3 pinMed = pinnedBeadLayer(v_uv, 112.0, covPinnedMed, sim_time, uvFootprint, shearDir, shearLean, windQuiver, 2.1, wipeEpoch);
-        vec3 pinFine = pinnedBeadLayer(v_uv, 215.0, covPinnedFine, sim_time, uvFootprint, shearDir, shearLean * 0.35, windQuiver * 0.45, 8.4, wipeEpoch);
+        // Sessile droplets exist during early wetting & low speed; as glass floods OR airspeed rises,
+        // pinned beads flatten/blow off into the continuous blurry water film & flowing rivulets!
+        float staticFade = (1.0 - 0.88 * smoothstep(0.36, 0.76, localWet)) * (1.0 - 0.78 * windMobilize);
+        float baseBeadWet = clamp(localWet + ((pane_type == 3 || pane_type == 4) ? rear_spray * 0.35 : 0.0), 0.0, 1.0)
+                          * (1.0 - 0.88 * clearChannel);
+        float covDrops = baseBeadWet * (1.0 - 0.65 * windMobilize);
 
-        vec3 drops = mergeDrops(pinFine, pinMed);
-        drops = mergeDrops(drops, mobMed.xyz);
-        drops = mergeDrops(drops, mobBig.xyz);
-
-        if ((pane_type == 3 || pane_type == 4) && rear_spray > 0.02) {
-            float sprayCov = min(localWet, rear_spray) * (1.0 - 0.80 * clearWake);
-            vec3 sprayBeads = pinnedBeadLayer(v_uv, 280.0, sprayCov, sim_time * 1.8, uvFootprint, shearDir, 0.15, windQuiver * 0.4, 15.2, wipeEpoch);
-            drops = mergeDrops(drops, sprayBeads);
+        vec2 dropGrid = (pane_type == 0) ? vec2(54.0, 40.0) : vec2(50.0, 48.0);
+        if (pane_type == 0) {
+            // Wiping changes coverage. It must not reseed or reshape a bead as the blade passes.
+            signedLean = 0.0;
+            // Sparse drizzle can cover many individual beads before a sheet forms.
+            covDrops = sqrt(baseBeadWet) * (1.0 - 0.55 * windMobilize);
+            staticFade = (1.0 - smoothstep(0.48, 0.88, localWet)) * (1.0 - 0.92 * windMobilize);
+        }
+        vec3 staticDrops = vec3(0.0);
+        if (staticFade > 0.002) {
+            staticDrops = coalescedWetLayer(
+                v_uv, dropGrid, covDrops, floodState, sim_time, uvFootprint, sheetAlong, signedLean, 0.08, 2.1, wipeEpoch
+            ) * staticFade;
         }
 
-        float primaryFlow = (pane_type == 1 || pane_type == 2) ? flowUV.x : flowUV.y;
-        vec3 riv = highSpeedRivulets(v_uv, air_fwd_mps, primaryFlow, pane_type, actMed, uvFootprint);
-        drops = mergeDrops(drops, riv);
+        vec3 ripples = vec3(0.0);
+        if (pane_type == 0) {
+            // The cockpit sheet bends the scene lookup below.
+            filmThick = floodState;
+        } else {
+            vec3 sheet = floodedWaterSheet(v_uv, sheetAcross, sheetAlong, primaryFlow, sim_time, floodState, rain_rate);
+            ripples = rainImpactRipples(v_uv, sim_time, incomingFlux, floodState);
+            sheetN2 = sheet.xy + ripples.xy * 0.55;
+            filmThick = clamp(sheet.z + ripples.z * 0.35, 0.0, 1.0);
+        }
 
-        dropN2 = drops.xy;
+        float mobWeight = mix(1.0, 0.68, floodState);
+        vec3 mobileDrops = mergeDrops(mobMed.xyz * (1.0 - 0.35 * floodState), mobBig.xyz) * mobWeight;
+        mobileMask = mobileDrops.z;
+
+        vec3 drops = mergeDrops(staticDrops, mobileDrops);
+        if (pane_type == 0) drops = mergeDrops(drops, windshieldImpact(v_uv, uvFootprint, impactWipes));
+        if (ripples.z > 0.003) {
+            drops = mergeDrops(drops, ripples * 0.75);
+        }
+
+        if (pane_type == 1 || pane_type == 2) {
+            float rivAct = clamp(smoothstep(0.10, 0.42, localWet) * driveScaleMed, 0.0, 1.0);
+            vec3 riv = sideRivulets(v_uv, air_fwd_mps, primaryFlow, pane_type, rivAct, uvFootprint);
+            drops = mergeDrops(drops, riv * mix(1.0, 0.82, floodState));
+        }
+
+        dropN2 = drops.xy + sheetN2 * (0.35 * (1.0 - 0.50 * drops.z));
         dropH = drops.z;
 
         if (arcRidge > 0.003) {
             float ridgeStr = clamp(arcRidge * clamp(wetness * 1.35, 0.0, 1.0), 0.0, 1.0);
-            vec2 rNorm = vec2(sin(v_uv.x * 380.0), cos(v_uv.y * 380.0)) * 0.55 + vec2(0.18, -0.42);
-            vec3 ridgeDrop = vec3(rNorm * ridgeStr, ridgeStr * 0.72);
+            vec2 rNorm = vec2(sin(v_uv.x * 90.0), cos(v_uv.y * 90.0)) * 0.32 + vec2(0.12, -0.28);
+            vec3 ridgeDrop = vec3(rNorm * ridgeStr, ridgeStr * 0.60);
             vec3 mergedRidge = mergeDrops(vec3(dropN2, dropH), ridgeDrop);
             dropN2 = mergedRidge.xy;
             dropH = mergedRidge.z;
@@ -630,7 +1048,7 @@ void main()
     T_up = (upLen > 0.001) ? (T_up / upLen) : vec3(0.0, 1.0, 0.0);
     vec3 T_right = normalize(cross(T_up, N)) * ((is_exterior == 1) ? -1.0 : 1.0);
 
-    vec3 N_drop = normalize(N + T_right * (dropN2.x * 0.68) + T_up * (dropN2.y * 0.68));
+    vec3 N_drop = normalize(N + T_right * (dropN2.x * 0.72) + T_up * (dropN2.y * 0.72));
 
     float ndotv = clamp(dot(N, V), 0.0, 1.0);
     float fresnel = 0.04 + 0.96 * pow(1.0 - ndotv, 4.2);
@@ -639,10 +1057,12 @@ void main()
     }
 
     vec3 sceneAmb = clamp(gl_LightSource[0].ambient.rgb + gl_LightSource[0].diffuse.rgb * 0.55, vec3(0.04), vec3(1.15));
-    float lum = max(dot(sceneAmb, vec3(0.299, 0.587, 0.114)), daylight * 0.85);
-    vec3 skyTint = mix(vec3(0.05, 0.07, 0.11), vec3(0.62, 0.76, 0.92), clamp(lum, 0.0, 1.0));
-    vec3 groundTint = mix(vec3(0.015, 0.018, 0.025), vec3(0.16, 0.18, 0.20), clamp(lum, 0.0, 1.0));
-    vec3 sunColor = max(gl_LightSource[0].diffuse.rgb, vec3(daylight * 0.95, daylight * 0.90, daylight * 0.82));
+    float lum = clamp(max(dot(sceneAmb, vec3(0.299, 0.587, 0.114)), daylight * 0.85), 0.0, 1.0);
+    vec3 skyTint = mix(vec3(0.05, 0.07, 0.11), vec3(0.58, 0.68, 0.80), lum);
+    vec3 horizonTint = mix(vec3(0.038, 0.048, 0.068), vec3(0.46, 0.53, 0.61), lum);
+    vec3 roadMistTint = mix(vec3(0.025, 0.030, 0.042), vec3(0.32, 0.37, 0.43), lum);
+    vec3 groundTint = mix(vec3(0.015, 0.018, 0.025), vec3(0.15, 0.17, 0.19), lum);
+    vec3 sunColor = max(gl_LightSource[0].diffuse.rgb, vec3(daylight * 0.92, daylight * 0.88, daylight * 0.82));
 
     vec3 reflDir = reflect(-V, N);
     float reflUp = clamp(dot(reflDir, upEye) * 0.5 + 0.5, 0.0, 1.0);
@@ -652,35 +1072,96 @@ void main()
     vec3 glassColor = mix(baseTint, envGlass, clamp(fresnel * 1.4, 0.0, 0.88));
     float baseAlpha = clamp(tint_alpha + fresnel * (is_exterior == 1 ? 0.52 : 0.14), 0.04, 0.90);
 
-    float dropMask = clamp(dropH * 1.15, 0.0, 1.0);
-    if (dropMask > 0.002 || filmSheen > 0.002) {
-        vec3 refrDir = refract(-V, N_drop, 0.75);
-        float refrUp = clamp(dot(refrDir, upEye) * 0.5 + 0.5 - dropN2.y * 0.45, 0.0, 1.0);
-        vec3 dropRefrColor = mix(groundTint * 0.52, skyTint * 1.24, smoothstep(0.20, 0.76, refrUp));
+    float dropMask = clamp(dropH, 0.0, 1.0);
+    float forwardSun = pow(max(dot(-V, L), 0.0), 4.5);
+
+    // True geometric line-of-sight elevation (`0.50` = horizon, `>0.52` = sky, `<0.48` = ground/barriers)
+    float losUp = clamp(dot(-V, upEye) * 0.5 + 0.5, 0.0, 1.0);
+
+    float blurVeil = smoothstep(0.20, 0.78, localWet) * (1.0 - 0.85 * clearChannel);
+    bool frontCabin = pane_type == 0 && is_exterior == 0;
+    bool sceneAvailable = false;
+    if (frontCabin && internal_view && wetness > 0.003) {
+        float border = texture2D(windshield_scene, vec2(-1.0)).a;
+        sceneAvailable = abs(border - 0.375) < 0.01;
+    }
+    if (sceneAvailable) {
+        float sheet = smoothstep(0.34, 0.94, localWet);
+        float lens = clamp(dropMask * 1.25, 0.0, 1.0);
+        float cover = max(sheet * 0.993, lens * 0.90);
+        if (cover > 0.001) {
+            vec2 waterUV = vec2(v_uv.x / (1.0 + 0.22 * clamp(v_uv.y, 0.0, 0.80)), v_uv.y) - 0.34 * ws_flow;
+            vec3 transmitted = refractedWindshield(screenUV, pixel, mat2(T_right.xy, T_up.xy), waterUV, dropN2, lens, sheet, ndotv);
+            transmitted *= vec3(0.987, 0.994, 0.997);
+            baseAlpha += (1.0 - baseAlpha) * cover;
+            glassColor = mix(glassColor, transmitted, cover / baseAlpha);
+        }
+    } else if (blurVeil > 0.002) {
+        float mistUp = clamp(losUp + dot(sheetN2, vec2(0.03, 0.11)), 0.0, 1.0);
+        vec3 lowMist = mix(roadMistTint, horizonTint, smoothstep(0.34, 0.47, mistUp));
+        vec3 mistColor = mix(lowMist, skyTint, smoothstep(0.46, 0.55, mistUp));
+        mistColor = mistColor * (0.97 + 0.06 * filmThick) + sunColor * (0.03 + 0.20 * forwardSun);
+        float veilAlpha = blurVeil * (0.08 + 0.24 * floodState + 0.06 * filmThick + 0.07 * forwardSun)
+                        * (is_exterior == 1 ? 1.05 : 0.96);
+        if (frontCabin) veilAlpha *= 0.35;
+        glassColor = mix(glassColor, mistColor, clamp(veilAlpha / max(baseAlpha + veilAlpha, 0.01), 0.0, 0.88));
+        baseAlpha = clamp(baseAlpha + veilAlpha * (1.0 - baseAlpha * 0.35), 0.04, 0.88);
+    }
+
+    float rimStrength = clamp(length(dropN2), 0.0, 1.0);
+    if ((dropMask > 0.002 && rimStrength > 0.015) || filmSheen > 0.002) {
+        float crispness = clamp((1.0 - 0.72 * floodState) + 0.25 * mobileMask, 0.18, 1.0);
+
+        float lensUp = clamp(losUp - dropN2.y * (0.16 + 0.20 * crispness), 0.0, 1.0);
+        vec3 dLow = mix(roadMistTint * 0.70, horizonTint, smoothstep(0.33, 0.47, lensUp));
+        vec3 dropRefrColor = mix(dLow, skyTint * 1.12, smoothstep(0.46, 0.55, lensUp));
+
+        float lowerLens = clamp(-dropN2.y, 0.0, 1.0);
+        float causticRing = smoothstep(0.22, 0.58, rimStrength) * (1.0 - smoothstep(0.76, 0.96, rimStrength));
+        float causticCrescent = lowerLens * causticRing * dropMask * crispness;
+        dropRefrColor += mix(skyTint, sunColor, 0.25) * (0.40 * causticCrescent);
+
+        float rimBand = smoothstep(0.48, 0.84, rimStrength) * dropMask;
+        vec3 nPerturbEye = T_right * dropN2.x + T_up * dropN2.y;
+        float shadowSide = 0.50 + 0.50 * clamp(-dropN2.y * 0.75 - dot(nPerturbEye, L) * 0.35, 0.0, 1.0);
+        float darkMeniscus = rimBand * shadowSide * crispness;
+        dropRefrColor *= mix(1.0, 0.55, darkMeniscus);
 
         vec3 H = normalize(L + V);
-        float specDrop = pow(max(dot(N_drop, H), 0.0), 112.0) * (0.40 + 1.90 * dropMask);
-        float rimStrength = clamp(length(dropN2), 0.0, 1.0);
-        float rimFresnel = pow(1.0 - clamp(dot(N_drop, V), 0.0, 1.0), 3.0);
+        float specPow = mix(16.0, 48.0, crispness);
+        float specSun = pow(max(dot(N_drop, H), 0.0), specPow) * (0.48 * rimStrength * dropMask * crispness) * (1.0 - 0.65 * darkMeniscus);
+        vec3 H_sky = normalize(upEye + V);
+        float specSky = pow(max(dot(N_drop, H_sky), 0.0), mix(12.0, 32.0, crispness))
+                      * dropMask * rimStrength * (0.08 + 0.16 * clamp(dropN2.y, 0.0, 1.0)) * (1.0 - 0.70 * darkMeniscus);
+        float rimFresnel = pow(1.0 - clamp(dot(N_drop, V), 0.0, 1.0), 3.0) * rimStrength * (1.0 - 0.65 * darkMeniscus);
 
-        float forwardSun = pow(max(dot(-V, L), 0.0), 5.0);
-        vec3 mieGlow = sunColor * forwardSun * (0.38 * dropMask + 0.26 * filmSheen);
+        vec3 mieGlow = sunColor * forwardSun * (0.20 * rimStrength * dropMask + 0.22 * filmSheen);
 
         vec3 liquidColor = dropRefrColor
-                         + skyTint * (0.28 * rimFresnel)
-                         + sunColor * specDrop
+                         + skyTint * (0.14 * rimFresnel + specSky)
+                         + sunColor * specSun
                          + mieGlow
                          + mix(skyTint, sunColor, 0.4) * (filmSheen * (0.14 + 0.20 * forwardSun));
 
-        // Crystal-clear droplet interior (low alpha where rimStrength ~ 0) with crisp refractive contact rim
+        // CRITICAL: Alpha is driven by slope (`rimStrength`), NOT flat center `dropMask`!
         float liquidAlpha = clamp(
-            dropMask * (0.12 + 0.52 * rimStrength) + specDrop * 0.55 + filmSheen * 0.11,
+            dropMask * (0.015 + 0.28 * rimStrength)
+            + darkMeniscus * 0.16
+            + causticCrescent * 0.14
+            + specSun * 0.35
+            + specSky * 0.14
+            + filmSheen * 0.11,
             0.0,
-            0.88
+            0.72
         );
 
-        glassColor = mix(glassColor, liquidColor, clamp(liquidAlpha / max(baseAlpha + liquidAlpha, 0.01), 0.0, 0.94));
-        baseAlpha = clamp(baseAlpha + liquidAlpha * (1.0 - baseAlpha * 0.65), 0.04, 0.94);
+        if (pane_type == 0) {
+            baseAlpha += (1.0 - baseAlpha) * liquidAlpha;
+            glassColor = mix(glassColor, liquidColor, liquidAlpha / baseAlpha);
+        } else {
+            glassColor = mix(glassColor, liquidColor, clamp(liquidAlpha / max(baseAlpha + liquidAlpha, 0.01), 0.0, 0.88));
+            baseAlpha = clamp(baseAlpha + liquidAlpha * (1.0 - baseAlpha * 0.55), 0.04, 0.88);
+        }
     }
 
     gl_FragColor = vec4(glassColor, baseAlpha);

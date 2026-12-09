@@ -19,6 +19,7 @@
         <rear-pivot-x type="float">3.774257</rear-pivot-x>
 
         <rain-rate><use>/environment/followme-glass/rain-rate</use></rain-rate>
+        <internal-view><use>/sim/current-view/internal</use></internal-view>
         <wetness><use>/environment/followme-glass/wetness</use></wetness>
         <rear-spray><use>/environment/followme-glass/rear-spray</use></rear-spray>
         <sim-time><use>/environment/followme-glass/sim-time</use></sim-time>
@@ -105,6 +106,16 @@
             <uniform><name>is_exterior</name><type>int</type><value><use>is-exterior</use></value></uniform>
             <uniform><name>tint_alpha</name><type>float</type><value><use>tint-alpha</use></value></uniform>
             <uniform><name>rear_pivot_x</name><type>float</type><value><use>rear-pivot-x</use></value></uniform>
+            <texture-unit>
+                <unit>1</unit><type>2d</type>
+                <image>Aircraft/followme_e-tron/Models/Effects/glass/film-slopes.png</image>
+                <internal-format>normalized</internal-format>
+                <filter>linear-mipmap-linear</filter>
+                <wrap-s>repeat</wrap-s><wrap-t>repeat</wrap-t>
+            </texture-unit>
+            <uniform><name>film_slopes</name><type>sampler-2d</type><value type="int">1</value></uniform>
+            <uniform><name>windshield_scene</name><type>sampler-2d</type><value type="int">15</value></uniform>
+            <uniform><name>internal_view</name><type>bool</type><value><use>internal-view</use></value></uniform>
             <uniform><name>rain_rate</name><type>float</type><value><use>rain-rate</use></value></uniform>
             <uniform><name>wetness</name><type>float</type><value><use>wetness</use></value></uniform>
             <uniform><name>rear_spray</name><type>float</type><value><use>rear-spray</use></value></uniform>

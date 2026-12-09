@@ -227,6 +227,19 @@
 		</flight-recorder>
 	</sim>
 	<controls>
+		<!-- JSBSim reads these inputs before the stalk controller's first update. -->
+		<wiper>
+			<frontwiper>
+				<switch type="bool">false</switch>
+				<sweeps-per-sec type="double">0.7142857143</sweeps-per-sec>
+				<pause-sec type="double">0</pause-sec>
+			</frontwiper>
+			<rearwiper>
+				<switch type="bool">false</switch>
+				<sweeps-per-sec type="double">0.625</sweeps-per-sec>
+				<pause-sec type="double">0</pause-sec>
+			</rearwiper>
+		</wiper>
 		<interior>
 			<luxury2>
 				<armrest-open alias="/controls/interior/armrest_cover_pos"/>
