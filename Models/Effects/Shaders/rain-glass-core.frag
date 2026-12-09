@@ -368,9 +368,15 @@ vec3 evalWaterMeniscus(
     float aa = 1.0 - smoothstep(1.0 - pxW, 1.0 + pxW * 0.60, u);
     if (aa <= 0.001) return vec3(0.0);
 
-    float sinContact = mix(0.80, 0.36, floodSoft);
+    bool sidePane = pane_type == 1 || pane_type == 2;
+    float sinContact = sidePane ? 0.90 : mix(0.80, 0.36, floodSoft);
     vec2 nLocal = (pLocal / max(rEff, 0.0001)) * sinContact;
     vec2 n2d = (axAcross * nLocal.x + axAlong * nLocal.y) * aa;
+    if (sidePane) {
+        float uCap = min(u, 1.0);
+        float dome = (sqrt(1.0 - 0.81 * uCap * uCap) - 0.43589) / (1.0 - 0.43589);
+        return vec3(n2d, aa * (0.30 + 0.70 * dome));
+    }
     return vec3(n2d, aa);
 }
 
@@ -378,6 +384,59 @@ vec3 mergeDrops(vec3 a, vec3 b)
 {
     float wB = smoothstep(a.z - 0.18, a.z + 0.18, b.z) * step(0.001, b.z);
     return vec3(mix(a.xy, b.xy, wB), max(a.z, b.z));
+}
+
+// Bins only accelerate the search. Two independent sites can land anywhere
+// in a bin. Thinning them keeps a similar density while allowing close
+// pairs and empty patches even in heavy rain.
+vec3 pinnedSideBeads(float scale, float coverage, float seed, vec2 along, float lean, float footprint)
+{
+    if (coverage <= 0.025) return vec3(0.0);
+    vec2 p = v_uv * scale + vec2(seed * 13.7, seed * 29.1);
+    vec2 first = floor(p - 0.5);
+    vec2 fromFirst = p - first;
+    vec2 salt = vec2(seed * 0.37 + 9.1 * float(pane_type), seed * 0.71);
+    vec2 across = vec2(-along.y, along.x);
+    vec3 beads = vec3(0.0);
+
+    // Largest visible radius, including lean, contour and antialiasing:
+    // 0.19 * 1.24 * 1.10 * 1.33 < 0.35 bin. At most four bins can overlap.
+    const float reach = 0.35;
+    for (int j = 0; j < 2; ++j) {
+        for (int i = 0; i < 2; ++i) {
+            vec2 offset = vec2(float(i), float(j));
+            vec2 q = fromFirst - offset;
+            vec2 outside = max(abs(q - 0.5) - 0.5, 0.0);
+            if (dot(outside, outside) > reach * reach) continue;
+
+            vec2 bin = first + offset;
+            for (int k = 0; k < 2; ++k) {
+                vec2 site = vec2(2.0 * bin.x + float(k), bin.y) + salt;
+                vec2 delta = q - hash22(site);
+                if (dot(delta, delta) > reach * reach) continue;
+
+                vec2 start = hash22(site + vec2(7.3, 19.7));
+                float time = sim_time * (0.024 + 0.036 * start.y) + 7.13 * start.x;
+                vec2 key = site + floor(time) * vec2(17.31, 3.91);
+                vec2 rnd = hash22(key + vec2(12.1, 6.7));
+                float threshold = 0.03 + 1.76 * rnd.x;
+                if (coverage <= threshold) continue;
+
+                float appear = smoothstep(threshold, threshold + 0.13, coverage);
+                float age = fract(time);
+                float growth = smoothstep(0.0, 0.05, age) * (1.0 - smoothstep(0.93, 1.0, age));
+                float radius = (0.105 + 0.085 * rnd.y) * sqrt(appear) * growth;
+                float y = dot(delta, along);
+                vec2 local = vec2(dot(delta, across), y / (1.0 + (y < 0.0 ? 0.24 : -0.08) * lean));
+                vec2 harmonic = normalize(hash22(key + vec2(11.3, 2.9)) - 0.5 + vec2(0.001));
+                vec3 drop = evalWaterMeniscus(local, radius, harmonic, across, along, scale, footprint, 0.0);
+                // Fade highlights below pixel size, especially on the far side window.
+                float resolved = smoothstep(0.15, 0.65, radius / max(scale * footprint, 0.0001));
+                beads = mergeDrops(beads, drop * resolved);
+            }
+        }
+    }
+    return beads;
 }
 
 vec3 coalescedWetLayer(
@@ -614,7 +673,7 @@ vec4 mobileDropLayer(
 
     float sgn = clamp(velAlong * 8.0, -1.0, 1.0);
     float fore = y * sgn;
-    float dropFlood = smoothstep(0.35, 0.85, effWet);
+    float dropFlood = (pType == 1 || pType == 2) ? 0.0 : smoothstep(0.35, 0.85, effWet);
     float stretch = 1.0 + (0.45 + 0.70 * windBoost + 0.65 * dropFlood) * abs(sgn);
     float yHead = y / mix(1.0, stretch, 1.0 - smoothstep(-0.32, 0.08, fore));
 
@@ -644,31 +703,33 @@ vec4 mobileDropLayer(
 
 vec3 sideRivulets(vec2 uv, float airFwd, float flowPrimary, int pType, float activeWet, float uvFootprint)
 {
-    float fastMask = smoothstep(10.5, 24.0, abs(airFwd)) * activeWet;
+    float fastMask = smoothstep(13.0, 27.0, abs(airFwd)) * activeWet;
     if (fastMask <= 0.005) return vec3(0.0);
 
     float sAcross = uv.y + 0.27 * uv.x;
-    float sAlong = uv.x - flowPrimary * 1.24;
+    float sAlong = uv.x - flowPrimary * 1.22;
     vec2 acrossDir = normalize(vec2(0.27, 1.0));
 
-    float scale = 34.0;
+    float scale = 78.0;
     float lane = sAcross * scale;
     float laneId = floor(lane);
     float laneF = fract(lane) - 0.5;
     float rnd = hash21(vec2(laneId, float(pType) * 7.1));
-    if (rnd < 0.44) return vec3(0.0);
+    if (rnd < 0.55) return vec3(0.0);
 
-    float wiggle = 0.14 * sin(sAlong * 14.0 + rnd * 15.0);
+    float wiggle = 0.11 * sin(sAlong * 22.0 + rnd * 15.0);
     float dx = laneF - wiggle;
-    float seg = smoothstep(0.18, 0.72, sin(sAlong * 8.5 + rnd * 31.0) * 0.5 + 0.5);
-    float halfW = 0.11;
+    float seg = smoothstep(0.28, 0.72, sin(sAlong * 13.0 + rnd * 31.0) * 0.5 + 0.5);
+    float halfW = 0.075;
     float u = abs(dx) / halfW;
-    float pxW = clamp((uvFootprint * scale) / halfW + 0.18, 0.16, 0.52);
-    float aa = (1.0 - smoothstep(1.0 - pxW, 1.0 + pxW * 0.55, u)) * seg * fastMask;
+    float pxW = clamp((uvFootprint * scale) / halfW, 0.10, 0.45);
+    float aa = (1.0 - smoothstep(1.0 - pxW, 1.0 + pxW * 0.5, u)) * seg * fastMask;
     if (aa <= 0.001) return vec3(0.0);
 
-    float nx = clamp(dx / halfW, -1.0, 1.0) * 0.52;
-    return vec3(acrossDir * (nx * aa), aa * 0.72);
+    float nx = clamp(dx / halfW, -1.0, 1.0) * 0.82;
+    float uCap = min(u, 1.0);
+    float dome = sqrt(1.0 - 0.80 * uCap * uCap);
+    return vec3(acrossDir * (nx * aa), aa * dome * 0.85);
 }
 
 // A cell owns one impact at a time. Its event clock is independent of speed,
@@ -758,6 +819,7 @@ void main()
     vec2 screenUV = 0.5 + 0.5 * v_clipXYW.xy / v_clipXYW.z;
     vec2 pixel = vec2(dFdx(screenUV.x), dFdy(screenUV.y));
     float uvFootprint = max(fwidth(v_uv.x), fwidth(v_uv.y));
+    bool sidePane = pane_type == 1 || pane_type == 2;
 
     vec3 N = normalize(v_eyeNormal);
     if (!gl_FrontFacing) N = -N;
@@ -885,24 +947,21 @@ void main()
         vec2 streamUV = v_uv;
         float signedLean = clamp(velUV.y * 0.9, -0.22, 0.25);
 
-        if (pane_type == 1 || pane_type == 2) {
+        if (sidePane) {
             float wWind = smoothstep(3.5, 9.5, abs(air_fwd_mps));
             float wGrav = 1.0 - smoothstep(4.5, 10.5, abs(air_fwd_mps));
             vec2 axAlongD = normalize(vec2(1.0, -0.27));
-            sheetAlong = normalize(mix(vec2(0.0, 1.0), axAlongD, wWind));
-            sheetAcross = vec2(-sheetAlong.y, sheetAlong.x);
-            primaryFlow = mix(flowUV.y, flowUV.x, wWind);
-            signedLean = clamp(mix(velUV.y, velUV.x, wWind) * 0.7, -0.20, 0.22);
+            primaryFlow = flowUV.x;
 
             if (wGrav > 0.01) {
                 mobBig = mobileDropLayer(
                     v_uv, vec2(1.0, 0.0), vec2(0.0, 1.0), v_posFG, vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0),
-                    flowUV.y, velUV.y, airSpeed, 28.0, unwipedWet, incomingFlux, dtNear,
+                    flowUV.y, velUV.y, airSpeed, 62.0, unwipedWet, incomingFlux, dtNear,
                     vec2(0.16, 0.54), driveScaleBig, wGrav, uvFootprint, pane_type, rear_pivot_x, 1.3
                 );
                 mobMed = mobileDropLayer(
                     v_uv, vec2(1.0, 0.0), vec2(0.0, 1.0), v_posFG, vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0),
-                    flowUV.y, velUV.y, airSpeed, 44.0, unwipedWet, incomingFlux, dtNear,
+                    flowUV.y, velUV.y, airSpeed, 96.0, unwipedWet, incomingFlux, dtNear,
                     vec2(0.10, 0.42), driveScaleMed, wGrav, uvFootprint, pane_type, rear_pivot_x, 4.7
                 );
             }
@@ -911,12 +970,12 @@ void main()
                 vec2 axAcrossD = vec2(-axAlongD.y, axAlongD.x);
                 vec4 dBig = mobileDropLayer(
                     qDiag, axAcrossD, axAlongD, v_posFG, vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, -0.27),
-                    flowUV.x, velUV.x, airSpeed, 28.0, unwipedWet, incomingFlux, dtNear,
+                    flowUV.x, velUV.x, airSpeed, 62.0, unwipedWet, incomingFlux, dtNear,
                     vec2(0.16, 0.54), driveScaleBig, wWind, uvFootprint, pane_type, rear_pivot_x, 7.9
                 );
                 vec4 dMed = mobileDropLayer(
                     qDiag, axAcrossD, axAlongD, v_posFG, vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, -0.27),
-                    flowUV.x, velUV.x, airSpeed, 44.0, unwipedWet, incomingFlux, dtNear,
+                    flowUV.x, velUV.x, airSpeed, 96.0, unwipedWet, incomingFlux, dtNear,
                     vec2(0.10, 0.42), driveScaleMed, wWind, uvFootprint, pane_type, rear_pivot_x, 11.3
                 );
                 mobBig = vec4(mergeDrops(mobBig.xyz, dBig.xyz), max(mobBig.w, dBig.w));
@@ -966,34 +1025,49 @@ void main()
 
         float rawWake = clamp(mobBig.w + mobMed.w * 0.70, 0.0, 1.0);
 
-        floodState = smoothstep(0.24, 0.76, localWet);
+        floodState = sidePane ? 0.0 : smoothstep(0.24, 0.76, localWet);
         clearChannel = rawWake * (1.0 - 0.85 * floodState);
 
-        float staticFade = (1.0 - 0.88 * smoothstep(0.36, 0.76, localWet)) * (1.0 - 0.78 * windMobilize);
-        float baseBeadWet = clamp(localWet + ((pane_type == 3 || pane_type == 4) ? rear_spray * 0.35 : 0.0), 0.0, 1.0)
-                          * (1.0 - 0.88 * clearChannel);
-        float covDrops = baseBeadWet * (1.0 - 0.65 * windMobilize);
-
-        vec2 dropGrid = (pane_type == 0) ? vec2(54.0, 40.0) : vec2(50.0, 48.0);
-        if (pane_type == 0) {
-            // Wiping changes coverage. It must not reseed or reshape a bead as the blade passes.
-            signedLean = 0.0;
-            // Sparse drizzle can cover many individual beads before a sheet forms.
-            covDrops = sqrt(baseBeadWet) * (1.0 - 0.55 * windMobilize);
-            staticFade = (1.0 - smoothstep(0.48, 0.88, localWet)) * (1.0 - 0.92 * windMobilize);
-        }
         vec3 staticDrops = vec3(0.0);
-        if (staticFade > 0.002) {
-            staticDrops = coalescedWetLayer(
-                v_uv, dropGrid, covDrops, floodState, sim_time, uvFootprint, sheetAlong, signedLean, 0.08, 2.1, wipeEpoch
-            ) * staticFade;
+        if (sidePane) {
+            float beadWet = localWet * (1.0 - 0.90 * rawWake);
+            float speed = length(velUV);
+            vec2 along = (speed > 0.01) ? velUV / speed : vec2(0.0, -1.0);
+            float lean = clamp(speed * 1.2 + 0.45 * windMobilize, 0.12, 1.0);
+            // Fine beads accumulate more slowly as water collects into larger drops.
+            // Keep both spatial scales fixed so the bead centers stay pinned.
+            float fineWet = 0.90 * beadWet / (1.0 + 0.75 * beadWet);
+            vec3 medium = pinnedSideBeads(94.0, beadWet * (1.0 - 0.76 * windMobilize),
+                                          2.1, along, lean, uvFootprint);
+            vec3 fine = pinnedSideBeads(172.0, fineWet * (1.0 - 0.35 * windMobilize),
+                                        8.4, along, lean * 0.35, uvFootprint);
+            staticDrops = mergeDrops(fine, medium);
+        } else {
+            float staticFade = (1.0 - 0.88 * smoothstep(0.36, 0.76, localWet)) * (1.0 - 0.78 * windMobilize);
+            float baseBeadWet = clamp(localWet + ((pane_type == 3 || pane_type == 4) ? rear_spray * 0.35 : 0.0), 0.0, 1.0)
+                              * (1.0 - 0.88 * clearChannel);
+            float covDrops = baseBeadWet * (1.0 - 0.65 * windMobilize);
+
+            vec2 dropGrid = (pane_type == 0) ? vec2(54.0, 40.0) : vec2(50.0, 48.0);
+            if (pane_type == 0) {
+                // Wiping changes coverage. It must not reseed or reshape a bead as the blade passes.
+                signedLean = 0.0;
+                // Sparse drizzle can cover many individual beads before a sheet forms.
+                covDrops = sqrt(baseBeadWet) * (1.0 - 0.55 * windMobilize);
+                staticFade = (1.0 - smoothstep(0.48, 0.88, localWet)) * (1.0 - 0.92 * windMobilize);
+            }
+            if (staticFade > 0.002) {
+                staticDrops = coalescedWetLayer(
+                    v_uv, dropGrid, covDrops, floodState, sim_time, uvFootprint, sheetAlong, signedLean, 0.08, 2.1, wipeEpoch
+                ) * staticFade;
+            }
         }
 
         vec3 ripples = vec3(0.0);
         if (pane_type == 0) {
             // The cockpit sheet bends the scene lookup below.
             filmThick = floodState;
-        } else {
+        } else if (!sidePane) {
             vec3 sheet = floodedWaterSheet(v_uv, sheetAcross, sheetAlong, primaryFlow, sim_time, floodState, rain_rate);
             ripples = rainImpactRipples(v_uv, sim_time, incomingFlux, floodState);
             sheetN2 = sheet.xy + ripples.xy * 0.55;
@@ -1010,10 +1084,10 @@ void main()
             drops = mergeDrops(drops, ripples * 0.75);
         }
 
-        if (pane_type == 1 || pane_type == 2) {
+        if (sidePane) {
             float rivAct = clamp(smoothstep(0.10, 0.42, localWet) * driveScaleMed, 0.0, 1.0);
             vec3 riv = sideRivulets(v_uv, air_fwd_mps, primaryFlow, pane_type, rivAct, uvFootprint);
-            drops = mergeDrops(drops, riv * mix(1.0, 0.82, floodState));
+            drops = mergeDrops(drops, riv);
         }
 
         dropN2 = drops.xy + sheetN2 * (0.35 * (1.0 - 0.50 * drops.z));
@@ -1057,8 +1131,25 @@ void main()
     vec3 glassColor = mix(baseTint, envGlass, clamp(fresnel * 1.4, 0.0, 0.88));
     float baseAlpha = clamp(tint_alpha + fresnel * (is_exterior == 1 ? 0.52 : 0.14), 0.04, 0.90);
 
-    float dropMask = clamp(dropH, 0.0, 1.0);
     float forwardSun = pow(max(dot(-V, L), 0.0), 4.5);
+    if (sidePane) {
+        float bead = clamp(dropH * 1.15, 0.0, 1.0);
+        if (bead > 0.002) {
+            vec3 transmitted = refract(-V, N_drop, 0.75);
+            float elevation = dot(transmitted, upEye) * 0.5 + 0.5 - dropN2.y * 0.45;
+            vec3 lensColor = mix(groundTint * 0.52, skyTint * 1.24, smoothstep(0.20, 0.76, elevation));
+            float glint = pow(max(dot(N_drop, normalize(L + V)), 0.0), 112.0) * (0.40 + 1.90 * bead);
+            float rim = pow(1.0 - clamp(dot(N_drop, V), 0.0, 1.0), 3.0);
+            lensColor += skyTint * (0.28 * rim) + sunColor * (glint + forwardSun * 0.38 * bead);
+            float alpha = clamp(bead * (0.12 + 0.52 * min(length(dropN2), 1.0)) + 0.55 * glint, 0.0, 0.88);
+            glassColor = mix(glassColor, lensColor, alpha / (baseAlpha + alpha));
+            baseAlpha = clamp(baseAlpha + alpha * (1.0 - 0.65 * baseAlpha), 0.04, 0.94);
+        }
+        fragColor = vec4(glassColor, baseAlpha);
+        return;
+    }
+
+    float dropMask = clamp(dropH, 0.0, 1.0);
     float losUp = clamp(dot(-V, upEye) * 0.5 + 0.5, 0.0, 1.0);
 
     float blurVeil = smoothstep(0.20, 0.78, localWet) * (1.0 - 0.85 * clearChannel);
