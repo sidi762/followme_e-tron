@@ -219,6 +219,14 @@
 
 
 <model>
+	<condition>
+		<not>
+			<equals>
+				<property>sim/multiplay/generic/string[3]</property>
+				<value>404Design 2025</value>
+			</equals>
+		</not>
+	</condition>
   <path>Aircraft/followme_e-tron/Models/Interior/Instruments/indicater/inside_indicater.ac</path>
   <offsets>
   <x-m>-0.0265</x-m>
