@@ -33,10 +33,13 @@ The scalar tuning parameters can be changed while driving, in the property brows
 | Mass | 1575 kg, 67% on the front wheels, yaw inertia 16,200 kg·m² | 1575 kg from components plus a 60 kg driver: 52% front, yaw inertia 1,830 kg·m² |
 
 `report.py` prints current numbers for both. On flat dry ground at 120 Hz the standard FDM
-reaches 100 km/h in 3.8 s and the tyre model in 3.5 s (3.6 s without traction control). The nominal 100 km/h stop takes about
-23 m for the standard FDM. The tyre model takes 38.8 m at 80% pedal and 36.9 m at full pedal with
-ABS. Without ABS full pedal locks the front wheels and takes 42.6 m, and the best hand-found split
-of the pedals, 83% front and 90% rear, takes 37.0 m.
+reaches 100 km/h in 3.8 s and the tyre model in 3.6 s (4.3 s without traction control). The nominal
+100 km/h stop takes about 23 m for the standard FDM. In JSBSim 1.3.3 the tyre model takes 39.9 m
+at 80% pedal and 36.5 m at full pedal with ABS. Without ABS full pedal locks the front wheels and
+takes 43.5 m. A split of 80% front and 90% rear keeps both axles rolling and takes 38.7 m.
+The stop starts after settling at cruise, around 99.4 km/h. Switching straight from full power to
+the brake in FlightGear also includes throttle sampling and motor torque rundown. For corners the
+report shows the actual mean speed alongside the target, since the car can slow down in the turn.
 
 The standard FDM is slower off the line because `engine.nas` works out each update's torque from
 the previous update's rpm, which lags while the rpm climbs. That also makes its acceleration depend
@@ -72,8 +75,8 @@ python3 dev/tyre-model/generate.py
 
 The dry force reference is KIT's anonymised **205/55 R17 91H summer tyre** on a 6.5-inch rim,
 tested at 2.4 bar on dry AC11 asphalt. KIT publishes three vertical loads, repeated traction,
-braking and cornering sweeps, and separate combined-slip tests. The fit uses the pure-slip
-W-axis data with nominal zero camber. The commercial model and performance class are undisclosed.
+braking and cornering sweeps, and separate combined-slip tests. The fits use TYDEX W data
+with nominal zero camber. The commercial model and performance class are undisclosed.
 The original measurements are by Philipp Bühler and colleagues (2025), licensed CC BY-NC-SA 4.0.
 [KIT dataset and licence](https://doi.org/10.35097/p0rr2jc5wmf0drf8)
 
@@ -89,18 +92,38 @@ normalised slip `s = slip / peak_slip` (using the tangent for angles), the fitte
 magnitude is `Fz * μ * sin(C * atan(tan(π / (2*C)) * abs(s)))`. A least-squares fit
 sets C independently for each direction and load. RMS errors in force divided by load range
 from 0.016 to 0.038 on the fitting samples. JSBSim interpolates the parameters between test
-loads and holds their endpoint values outside that range. Combined slip uses an ellipse.
+loads and holds their endpoint values outside that range.
+
+### Combined slip
+
+The 12 KIT COMB sweeps supply 330 points from the braking side of each TDB and the driving
+side of each TDA, including zero slip. Use the measured angles at nominal 1° and 5°. For each
+load and direction, fit five coefficients jointly to the two force components divided by Fz.
+With `k = abs(slip_ratio)` and `t = abs(tan(angle))`, multiply each pure force by its weight.
+
+```
+Gx = 1 / sqrt(1 + t² × (a² + g² / (1 + (57.296 t)²) + b² / (1 + (c k)²)))
+Gy = 1 / sqrt(1 + (d k)²)
+```
+
+The g term models the initial reduction around one degree. Only Gx holds t at the last
+observed angle for the load (6.06°, 5.56°, 5.18°). Both forces keep their signs. Scale them
+together if their normalised vector would exceed the friction ellipse. The same samples replayed
+in the generated JSBSim model give RMS errors of 0.0261 Fz longitudinally and 0.0318 Fz laterally.
+This measures fit quality on the calibration set. Behaviour at larger combined angles is an estimate.
+
+### Sliding
 
 Beyond the peak the sweeps stop short of full lock, and the fitted curves would keep about 94% of
 their peak grip there. A measured production tyre keeps far less. NHTSA's traction trailer ran a
 Toyota Corolla tyre on dry asphalt at 40 km/h with a 1,035 lb load: 910 lb peak at 15% slip, 725 lb
 at 82%, 680 lb fully locked, so 0.80 and 0.75 of the peak (DOT HS 809 747, 2005, figure 4.7). The
 same tyre at 64 km/h slid at 0.67 of its peak on wet concrete and 0.45 on wet Jennite (table 4.14).
-So past `slide_start` times the peak slip (1.5) the force blends into sliding friction, reaching
-it at full sliding: a locked wheel, or 45° sideways. Sliding friction is `slide_ratio` (0.75)
-times the peak and pulls straight against the tread's sliding direction, the same in every
-direction, as sliding rubber does. The new braking curve gives 0.79 at 82% slip and 0.75 locked;
-below 21% slip nothing changes.
+The blend starts at `slide_start` (1.5) times the distance to the peak-slip ellipse in the
+current slip direction. That distance is `hypot(k,t) / hypot(k/k_peak,t/t_peak)` using the
+unclamped t. In pure cornering the onset therefore depends only on the lateral peak.
+At `hypot(k,t) = 1` the tread slides fully. The force then opposes the sliding velocity with
+magnitude `slide_ratio × brake_peak_mu × grip_scale × surface × Fz`, independent of heading.
 
 The mean reported kinematic rolling radius in the four 4,000 N longitudinal runs is
 0.31205 m. The rolling resistance uses a separate measured reference, 8.7 kg/t for a
@@ -112,8 +135,12 @@ To audit the fit, unpack the KIT download and pass its inner ZIP to the script i
 environment with NumPy and SciPy. It checks the shipped coefficients against the data.
 
 ```bash
-python3 dev/tyre-model/fit_reference.py "/path/to/Determination of tire properties - Data.zip"
+python3 dev/tyre-model/fit_reference.py "/path/to/Determination of tire properties - Data.zip" --verify-jsbsim
 ```
+
+Omit `--verify-jsbsim` to check the fits without the JSBSim package. With the flag,
+`sim.TyreRig` holds a settled chassis fixed and adjusts incoming wheel momentum to reach
+each measured slip through the normal wheel solver.
 
 ## Mass and occupants
 
@@ -188,10 +215,10 @@ Its parameters are under `/fdm/jsbsim/abs/par`; `abs/par/enabled` = 0 switches i
 
 | Full pedal from 100 km/h | Without ABS | With ABS |
 |---|---|---|
-| Dry | 42.6 m, front wheels locked | 36.9 m, rolling (13% shorter) |
-| Grip x0.6 | 76.5 m | 60.2 m (21% shorter) |
-| Grip x0.3 | 151.3 m | 120.5 m (20% shorter) |
-| Dry, 6.75° of steering | turns at 1.0°/s | turns at 19.9°/s |
+| Dry | 43.5 m, front wheels locked | 36.5 m, rolling (16% shorter) |
+| Grip x0.6 | 75.6 m | 60.5 m (20% shorter) |
+| Grip x0.3 | 150.1 m | 119.9 m (20% shorter) |
+| Dry, 6.75° of steering | turns at 0.5°/s | turns at 21.7°/s |
 
 For comparison, NHTSA measured nine production cars stopping 10 to 13% shorter with ABS than
 with a test driver's best braking without it on dry concrete, and 11 to 17% on wet asphalt (SAE
@@ -235,14 +262,14 @@ back.
 
 | Full throttle | Without TC | With TC |
 |---|---|---|
-| 0-100 km/h, dry | 3.64 s, front right wheel to 6.7 times its peak slip | 3.53 s, at most 1.45 |
-| 0-100 km/h, grip x0.3 | 11.9 s, every wheel spinning near the motor speed limit | 9.05 s (grip alone allows 8.6 s), at most 1.43 |
-| 0-60 km/h, grip x0.3, 30:70 | spins round | 5.3 s, heading within 2.5° |
-| 0-60 km/h, right wheels on ice | 16.7 s: the spinning wheels drive the motor to its speed limit | 3.95 s, wheels on ice at most 1.4 |
+| 0-100 km/h, dry | 4.33 s, front right wheel to 32.2 times its peak slip | 3.57 s, at most 1.48 |
+| 0-100 km/h, grip x0.3 | 11.94 s, every wheel spinning near the motor speed limit | 9.14 s (grip alone allows 8.6 s), at most 1.45 |
+| 0-60 km/h, grip x0.3, 30:70 | spins round | 5.48 s, heading within 2.5° |
+| 0-60 km/h, right wheels on ice | 16.80 s, spinning wheels drive the motor to its speed limit | 4.09 s, wheels on ice at most 1.4 |
 | Full throttle in a 40 km/h bend, rear drive | spins (sideslip over 45°) | sideslip under 5° |
 
 On split grip the drive force on the asphalt side pulls the car towards the ice side: without stability
-control, left alone, it turns about 32° by 60 km/h; a driver holding the heading keeps it within 2°.
+control, left alone, it turns about 30° by 60 km/h. A driver holding the heading keeps it within 2.2°.
 Its parameters are under `/fdm/jsbsim/tc/par`; `tc/par/enabled` = 0 switches traction control off.
 
 ## Stability control
@@ -278,12 +305,12 @@ pump, then ABS.
 
 | | Without ESC | With ESC |
 |---|---|---|
-| FMVSS 126 sine with dwell, 80 km/h, A = 19.7° of steering wheel, 1.5A to 270° both ways (52 runs) | 38 runs fail, 13 of them turn round (sideslip up to 89°) | all pass: yaw rate gone 1 s after the steering, sideslip at most 8.8°, lateral move at least 3.05 m (1.83 m needed) |
-| 90 km/h, far too much steering on dry | path radius 73 m at 88 km/h | 40 m at 68 km/h |
+| FMVSS 126 sine with dwell, 80 km/h, A = 19.7° of steering wheel, 1.5A to 270° both ways (52 runs) | 32 runs fail, 2 without a second yaw peak | all pass, sideslip at most 8.2°, lateral move at least 3.10 m (1.83 m needed) |
+| 90 km/h target, excessive steering on dry, sixth second | path radius 67 m at 87 km/h | 51 m at 77 km/h |
 | Grip x0.3, full throttle for 3 s in a 30 km/h bend | path radius 45 m, 41 km/h | 42 m, 39 km/h |
-| Split grip braking from 80 km/h, nobody steering | turns 126° | turns 27°, 4 m longer stop |
-| Split grip, full throttle to 60 km/h, nobody steering | turns 32° in 4.2 s | turns 25° in 5.3 s |
-| Rear drive, full throttle in a 40 km/h bend, traction control off | spins | sideslip 13° |
+| Split grip braking from 80 km/h, nobody steering | turns 118° | turns 26° |
+| Split grip, full throttle to 60 km/h, nobody steering | turns 30° in 4.2 s | turns 25° in 5.2 s |
+| Rear drive, full throttle in a 40 km/h bend, traction control off | spins | sideslip 6.7° |
 
 It does not act in steady bends up to 8 m/s² of lateral acceleration, in sine with dwell runs up to
 2A, or in straight full-throttle starts and full stops. With a driver holding the heading on split
@@ -297,20 +324,23 @@ JSBSim keeps doing the suspension: the four `BOGEY` contacts still carry the car
 coefficients are zero and they are in no brake group, so JSBSim adds no force in the road plane.
 `Systems/tyre-model.xml` supplies those forces instead, every FDM frame, per wheel:
 
-1. **Load** comes from the corresponding BOGEY's `strut-force-lbs`, converted to newtons.
+1. **Load** comes from the corresponding BOGEY's `strut-force-lbs`, converted to newtons and
+   divided by the cosine between the normal and the strut axis, as in JSBSim's BOGEY support.
    Tune each corner's `suspension/<wheel>/spring-lbf-per-ft` and `damping-lbf-per-fps`
    in the standard FDM and regenerate. The stock suspension and tyre variant use those same values.
    Each tyre sidewall follows its wheel's compression for the next ground-contact pass.
-2. **Contact patch velocity** from the body velocity and rotation rates about the current CG,
-   turned into the wheel's own axes by the steering angle.
+2. **Contact patch velocity** includes body translation, rotation about the current CG and
+   strut travel rate. The intersection of the steered wheel plane with the estimated road
+   gives the rolling direction. Its perpendicular in the road gives the lateral direction.
+   Project velocity onto this orthonormal pair, then use the same pair to apply the force.
 3. **Slip**: slip ratio from wheel speed against road speed, slip angle from the sideways speed.
-4. **Force** uses fitted drive, brake and lateral curves evaluated at the combined normalised
-   slip. Each wheel reads the last contact sample from its own
+4. **Force** uses fitted drive, brake and lateral curves with the combined-slip weights above.
+   Each wheel reads the last contact sample from its own
    `gear/unit[n]/static-friction-factor` and `rolling_friction-factor`. These include
    FlightGear's material and weather effects. The native lateral solver applies its own surface
    multiplier during the standstill handoff, so it receives the dry lateral coefficient.
 5. **Wheel speed** from motor torque, brake torque and the tyre's own reaction.
-6. The force goes back into JSBSim as two `<external_reactions>` forces at the contact patch.
+6. Three body-axis `<external_reactions>` components apply the tangential force at each patch.
 
 The driveline is a motor with a torque limit and a power limit, a single gear, and open
 differentials (equal torque to each wheel of an axle, `front_torque_share` between the axles).
@@ -335,13 +365,15 @@ The park lock (motor off) and rolling resistance add to each wheel's total `brak
 
 Three things are less obvious:
 
-- **The wheel speed update is implicit.** A free-rolling wheel reacts to slip far faster than
-  120 Hz can follow, so an explicit integrator blows up. The update treats the tyre force as
-  `stiffness * slip` with the stiffness taken from the curve, and brake plus rolling resistance as
-  Coulomb friction that can hold the wheel at exactly zero. That is what a locked wheel is.
-- **Low speed is softened.** Below `low_speed_mps` the slips are divided by that speed instead of
-  the real one, otherwise the forces become stiffer than the FDM rate can integrate. 3 m/s suits
-  120 Hz. The cost: under about 10 km/h the tyres respond more softly than they should.
+- **The wheel speed update is implicit.** First evaluate the torque at zero wheel speed to
+  test for lock and select the sign of Coulomb braking. For a rolling wheel solve
+  `s + dt R² |Fx(s)| / (I v_ref) = |free_slip|` for slip magnitude using seven bounded secant
+  iterations. The initial guess uses the small-slip slope. The final longitudinal force both
+  accelerates the chassis and supplies the wheel reaction torque `-R Fx`.
+- **Low speed is softened.** The speed denominator has a floor of 3 m/s. A second numerical
+  floor bounds the nominal change in slip over one step at unit friction. It uses
+  `dt R² max(Fz_nominal / 0.55, Fz) / I`. At the default inertia and nominal load it only
+  matters below 120 Hz. At 60 Hz the resulting 5.6 m/s floor softens low-speed response.
 - **Standstill is handed back to JSBSim.** A slip-based tyre makes no force without slip, so a
   parked car creeps. A wheel that is not turning and nearly stationary over the ground gets
   JSBSim's static friction switched back on (`stick` = 1), through the writable
@@ -490,9 +522,11 @@ model by hand yet.
 
 - Wet running uses FlightGear's surface multiplier on the dry curves. The prototype has no
   measured wet slip curves, relaxation length, camber, temperature or wear model.
-- Forces act in the body's x-y plane, which is the road plane only as long as the car sits on its
-  wheels.
-- The wheel load is one frame old.
+- JSBSim exposes strut travel to the XML system but no per-contact normal. The model averages
+  front-to-rear and left-to-right contact slopes over grounded pairs. Three contacts define
+  one plane. A missing gradient falls back to local level. A single plane cannot represent
+  the individual faces of a kerb, and ground velocity relative to a moving platform is unavailable.
+  Wheel loads and contact heights come from the previous ground pass.
 - Sliding friction does not yet depend on speed or water. Real tyres grip more as they slow down,
   sliding ones too, and slide at a smaller share of their peak on wet roads (0.45 to 0.67 of it in
   NHTSA's tests). Loose gravel would favour a locked, ploughing wheel; NHTSA's cars stopped 27%

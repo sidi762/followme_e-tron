@@ -209,6 +209,43 @@ class Car:
         return rows
 
 
+class TyreRig:
+    """Run the generated FL channel at a prescribed load, slip and angle.
+
+    Freeze the chassis on level ground after settling. The steered wheel
+    supplies the angle. Adjust its incoming momentum until the solver returns
+    the requested slip. The force computation and wheel solver run unmodified.
+    """
+
+    def __init__(self):
+        self.car = Car("tyre", speed=80 * KMH, settle=5.0)
+        fdm = self.car.fdm
+        fdm.suspend_integration()
+        fdm["driveline/in/motor_on"] = 0.0
+        fdm["suspension/fl/damping-lbf-per-fps"] = 0.0
+
+    def measure(self, load_n, slip, angle_deg):
+        """Use the model's signs: positive angle produces positive lateral force."""
+        fdm = self.car.fdm
+        scale = fdm["gear/unit/compression-ft"] * LBF * fdm["tyre/road/normal_scale"]
+        fdm["suspension/fl/spring-lbf-per-ft"] = load_n / scale
+        radius = fdm["tyre/par/radius_m"]
+        steer = angle_deg / 45.0
+        self.car.step(steer=steer)
+        target = fdm["tyre/fl/vx_wheel_mps"] * (1 + slip) / radius
+        omega = target
+        for _ in range(16):
+            fdm["tyre/fl/omega_rad_sec"] = omega
+            self.car.step(steer=steer)
+            if abs(fdm["tyre/fl/slip_ratio"] - slip) < 1e-8:
+                break
+            omega += target - fdm["tyre/fl/omega_rad_sec"]
+        else:
+            raise RuntimeError(f"Tyre rig did not converge for {load_n} N, {slip}, {angle_deg} deg")
+        return {name: fdm["tyre/fl/" + name] for name in
+                ("load_n", "slip_ratio", "slip_tan", "fx_n", "fy_n", "slide", "mu_x", "mu_y")}
+
+
 def mean(rows, key, fn=lambda x: x):
     return sum(fn(row[key]) for row in rows) / len(rows)
 
@@ -398,13 +435,14 @@ def stop(kind, pedal=1.0, surface=1.0, steer=0.0, speed=100 * KMH, rear_pedal=No
 
 
 def corner(kind, speed_kmh, steer, hold=10.0, **kw):
-    """Step steer at a held speed; steady-state values from the last 1.5 s."""
+    """Step steer with cruise targeting speed_kmh. Average the final 1.5 s."""
     car = Car(kind, speed=speed_kmh * KMH, **kw)
     rows = car.run(hold, steer=steer, cruise=speed_kmh * KMH)
     tail = rows[-int(1.5 / car.dt):]
     u, yaw = mean(tail, "u"), mean(tail, "yaw_rate")
     lat = mean(tail, "ny")
-    out = {"lat_g": abs(lat), "radius": abs(u / yaw) if abs(yaw) > 1e-6 else float("inf"),
+    out = {"speed_kmh": sum(math.hypot(r["u"], r["v"]) for r in tail) / len(tail) / KMH,
+           "lat_g": abs(lat), "radius": abs(u / yaw) if abs(yaw) > 1e-6 else float("inf"),
            "geometric_radius": WHEELBASE / math.tan(math.radians(abs(steer) * 45.0)),
            "noise_g": (sum((r["ny"] - lat) ** 2 for r in tail) / len(tail)) ** 0.5}
     for axle, pair in (("front", ("fl", "fr")), ("rear", ("bl", "br"))):

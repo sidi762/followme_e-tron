@@ -15,7 +15,7 @@ import pytest
 
 import generate
 import mass
-from sim import (FT, KMH, LBF, SPLIT_ICE, WHEELS, Car, characteristic_speed, corner, full_throttle, late_slip,
+from sim import (FT, KMH, LBF, SPLIT_ICE, WHEELS, Car, TyreRig, characteristic_speed, corner, full_throttle, late_slip,
                  launch, load, mean, moved, sine_with_dwell, sine_with_dwell_series, slowly_increasing_steer, stop)
 
 REAR_DRIVE = {"driveline/par/front_torque_share": 0.0}
@@ -204,15 +204,19 @@ def test_occupants_add_their_weight_where_they_sit():
 
 
 def test_launch_on_a_dry_road_is_quick_and_only_the_front_slips():
+    controlled, _ = launch("tyre")
+    assert 3.0 < controlled["time"] < 3.8
+    assert controlled["max_slip"] < 1.5
     result, rows = launch("tyre", params=NO_TC)
-    assert 3.0 < result["time"] < 3.8
     # The open 50:50 centre differential gives the front axle half the torque
     # while the start moves weight rearward, so the front tyres slip past their
     # peak, lose grip there and spin up. A rear bias would hook up here but let
     # the rear spin first on a slippery road, which with nothing to catch it
     # turns the car round. Traction control stops both (tests further down).
     assert max(max(r["slip_ratio_bl"], r["slip_ratio_br"]) for r in rows) < 0.1
-    assert result["max_slip"] < 1.5
+    assert controlled["time"] < result["time"] < 4.6
+    assert all(max(r["slip_ratio_" + w] for r in rows) > 1.0 for w in ("fl", "fr"))
+    assert max(abs(r["yaw_rate"]) for r in rows) < 0.1
 
 
 def test_launch_on_a_slippery_road_spins_the_wheels_and_is_slow():
@@ -293,7 +297,7 @@ def test_coasting_slows_the_car_like_the_standard_fdm():
 def test_threshold_braking_beats_locked_wheels():
     locked, _ = stop("tyre", pedal=1.0, params=NO_ABS)
     # Pedals found by search: each axle just short of locking.
-    threshold, _ = stop("tyre", pedal=0.83, rear_pedal=0.90, params=NO_ABS)
+    threshold, _ = stop("tyre", pedal=0.80, rear_pedal=0.90, params=NO_ABS)
     # The front wheels lock first; sliding, they brake less and the rear keeps rolling.
     assert locked["front_locked"]
     assert not threshold["front_locked"] and not threshold["rear_locked"]
@@ -329,6 +333,88 @@ def test_forces_stay_inside_each_tyres_friction_ellipse():
             normal = row["load_n_" + w]
             assert math.hypot(row["fx_n_" + w] / row["mu_x_" + w],
                               row["fy_n_" + w] / row["mu_y_" + w]) <= normal * 1.0001 + 1.0
+
+
+@pytest.mark.parametrize("steer", [-3/45, 3/45])
+def test_rolled_car_does_not_lift_itself_with_tyre_friction(steer):
+    car = Car("tyre", speed=120 * KMH)
+    for i in range(180):
+        car.step(steer=steer * min(1, (i + 1) / 48))
+    f = car.fdm
+    phi, theta = f["attitude/phi-rad"], f["attitude/theta-rad"]
+    fx, fy, fz = [f[f"forces/fb{axis}-external-lbs"] * LBF for axis in "xyz"]
+    upward = fx * math.sin(theta) - math.cos(theta) * (fy * math.sin(phi) + fz * math.cos(phi))
+    assert abs(math.degrees(phi)) > 2.0 and abs(fy) > 14000
+    assert abs(upward) < 15.0
+    assert sum(f[f"tyre/{w}/load_n"] for w in WHEELS) == pytest.approx(f["inertia/weight-lbs"] * LBF, rel=0.015)
+
+
+@pytest.mark.parametrize("airborne", [None, "br", "fl"])
+def test_banked_plane_reconstructed_from_grounded_struts(airborne):
+    car = Car("tyre", speed=15)
+    f = car.fdm
+    # Synthetic bank and grade in body axes, independent of vehicle attitude.
+    wheels = generate.read_vehicle(generate.read_text(generate.STOCK_FDM)[0])[2]
+    for w in wheels:
+        compression = -w.z + 0.10 + 0.02 * (w.x - 2.0) - 0.06 * w.y
+        f[f"gear/unit[{w.unit}]/compression-ft"] = 0 if w.name == airborne else compression / FT
+    car.step(steer=0.1)
+    assert f["tyre/road/slope_x"] == pytest.approx(0.02)
+    assert f["tyre/road/slope_y"] == pytest.approx(0.06)
+    for w in WHEELS:
+        def value(key):
+            return f[f"tyre/{w}/{key}"]
+        fx, fy, fz = [value(f"f{axis}_body_lbs") for axis in "xyz"]
+        assert fz == pytest.approx(0.02*fx + 0.06*fy, abs=1e-8)
+        body_power = LBF * (fx*value("vx_mps") + fy*value("vy_mps") + fz*value("vz_mps"))
+        wheel_power = value("fx_n")*value("vx_wheel_mps") + value("fy_n")*value("vy_wheel_mps")
+        assert body_power == pytest.approx(wheel_power, rel=1e-6, abs=1e-7)
+
+
+@pytest.mark.parametrize("hz", [60, 120, 240])
+def test_wheel_and_chassis_use_the_same_contact_force(hz):
+    car = Car("tyre", speed=100 * KMH, dt=1/hz)
+    f = car.fdm
+    inertia, radius = f["tyre/par/wheel_inertia_kgm2"], f["tyre/par/radius_m"]
+    for i in range(3*hz):
+        previous = [f[f"tyre/{w}/omega_rad_sec"] for w in WHEELS]
+        braking = i >= hz//2
+        car.step(throttle=0 if braking else 1, brake_front=float(braking), brake_rear=float(braking))
+        for w, old in zip(WHEELS, previous):
+            def value(key):
+                return f[f"tyre/{w}/{key}"]
+            omega = value("omega_rad_sec")
+            required = value("drive_torque_nm") - radius * value("fx_n") - inertia * (omega - old) / car.dt
+            if abs(omega) < 1e-6:
+                assert abs(required) <= value("brake_torque_nm") + 1e-6
+            else:
+                assert required == pytest.approx(math.copysign(value("brake_torque_nm"), omega), abs=1e-6)
+            assert value("solved_slip") * value("slip_sign") == pytest.approx(value("slip_ratio"), abs=1e-4)
+            assert value("fx_n") * value("slip_ratio") >= -1e-6
+
+
+def test_pure_side_peak_and_slide_start_are_independent_of_longitudinal_branch():
+    rig = TyreRig()
+    for i, load in enumerate(generate.TEST_LOADS_N):
+        peak = generate.LOAD_CURVES["side_peak_slip"][i]
+        for k in (-1e-6, 1e-6):
+            row = rig.measure(load, k, math.degrees(math.atan(peak)))
+            assert row["load_n"] == pytest.approx(load, abs=0.1)
+            assert row["fy_n"] == pytest.approx(load * generate.LOAD_CURVES["side_peak_mu"][i], rel=1e-4)
+            assert rig.measure(load, k, math.degrees(math.atan(1.49 * peak)))["slide"] == 0
+            assert rig.measure(load, k, math.degrees(math.atan(1.51 * peak)))["slide"] > 0
+
+
+def test_kit_combined_slip_at_high_load():
+    # KIT TYDEX W, runs 23/24 (source and attribution in README). Compare
+    # components separately. The ellipse alone cannot catch an incorrect split.
+    rig = TyreRig()
+    for slip, fx, fy in [(-0.10, -4260, 3758), (0.10, 4185, 3387)]:
+        for side in (-1, 1):
+            row = rig.measure(6000, slip, side * 5.18)
+            assert row["fx_n"] == pytest.approx(fx, rel=0.04)
+            assert row["fy_n"] == pytest.approx(side * fy, rel=0.04)
+            assert row["fx_n"]**2 / row["mu_x"]**2 + row["fy_n"]**2 / row["mu_y"]**2 <= 6000**2 + 1
 
 
 def test_each_wheel_uses_its_own_surface_for_grip_and_rolling_resistance():
@@ -495,8 +581,8 @@ def test_abs_keeps_the_wheels_rolling_and_stops_shorter(surface):
     # concrete and wet asphalt (SAE 1999-01-1287, table 2); locking is worse still.
     assert with_abs["dist"] < locked["dist"] / 1.12
     if surface == 1.0:
-        # as short as the best split of the two pedals found by hand
-        threshold, _ = stop("tyre", pedal=0.83, rear_pedal=0.90, params=NO_ABS)
+        # Compare with a split that keeps both axles rolling.
+        threshold, _ = stop("tyre", pedal=0.80, rear_pedal=0.90, params=NO_ABS)
         assert with_abs["dist"] < threshold["dist"] + 0.5
 
 

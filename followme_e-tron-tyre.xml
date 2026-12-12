@@ -1125,6 +1125,18 @@
           <z>0</z>
         </direction>
       </force>
+      <force name="tyre_fl_z" frame="BODY">
+        <location unit="M">
+            <x> 0.68 </x>
+            <y> -0.66 </y>
+            <z> -0.02 </z>
+        </location>
+        <direction>
+          <x>0</x>
+          <y>0</y>
+          <z>1</z>
+        </direction>
+      </force>
       <force name="tyre_fr_x" frame="BODY">
         <location unit="M">
             <x> 0.68 </x>
@@ -1147,6 +1159,18 @@
           <x>0</x>
           <y>1</y>
           <z>0</z>
+        </direction>
+      </force>
+      <force name="tyre_fr_z" frame="BODY">
+        <location unit="M">
+            <x> 0.68 </x>
+            <y> 0.66 </y>
+            <z> -0.02 </z>
+        </location>
+        <direction>
+          <x>0</x>
+          <y>0</y>
+          <z>1</z>
         </direction>
       </force>
       <force name="tyre_bl_x" frame="BODY">
@@ -1173,6 +1197,18 @@
           <z>0</z>
         </direction>
       </force>
+      <force name="tyre_bl_z" frame="BODY">
+        <location unit="M">
+            <x> 3.17 </x>
+            <y> -0.66 </y>
+            <z> -0.03 </z>
+        </location>
+        <direction>
+          <x>0</x>
+          <y>0</y>
+          <z>1</z>
+        </direction>
+      </force>
       <force name="tyre_br_x" frame="BODY">
         <location unit="M">
             <x> 3.17 </x>
@@ -1195,6 +1231,18 @@
           <x>0</x>
           <y>1</y>
           <z>0</z>
+        </direction>
+      </force>
+      <force name="tyre_br_z" frame="BODY">
+        <location unit="M">
+            <x> 3.17 </x>
+            <y> 0.66 </y>
+            <z> -0.03 </z>
+        </location>
+        <direction>
+          <x>0</x>
+          <y>0</y>
+          <z>1</z>
         </direction>
       </force>
     </external_reactions>

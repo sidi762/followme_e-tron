@@ -65,6 +65,18 @@ LOAD_CURVES = {
     "drive_shape":     (1.322317, 1.192531, 1.282328),
     "brake_shape":     (1.247996, 1.267602, 1.285354),
     "side_shape":      (1.430374, 1.367815, 1.342919),
+    # KIT COMB attenuation at nonzero slip angle and longitudinal slip.
+    "comb_angle_deg": (6.06, 5.56, 5.18),
+    "brake_a": (2.00000, 6.50183, 6.94349),
+    "brake_b": (15.33502, 22.58464, 20.87686),
+    "brake_c": (15.71918, 19.84519, 18.82625),
+    "brake_d": (8.61238, 9.65537, 9.52576),
+    "brake_g": (29.73298, 17.36259, 15.95122),
+    "drive_a": (2.00000, 7.23465, 8.37226),
+    "drive_b": (12.60255, 28.12080, 27.01960),
+    "drive_c": (18.66329, 37.76671, 36.24411),
+    "drive_d": (9.81376, 11.39555, 12.37592),
+    "drive_g": (49.45620, 34.50464, 34.86346),
 }
 
 DRIVELINE_PARAMS = [
@@ -511,6 +523,9 @@ EXTERNAL = {
     "sim_time": "simulation/sim-time-sec",
     "u_fps": "velocities/u-fps",
     "v_fps": "velocities/v-fps",
+    "w_fps": "velocities/w-fps",
+    "roll_rad": "attitude/phi-rad",
+    "pitch_rad": "attitude/theta-rad",
     "p": "velocities/p-rad_sec",
     "q": "velocities/q-rad_sec",
     "r": "velocities/r-rad_sec",
@@ -561,84 +576,161 @@ DRIVELINE_EQS = [
     ("axle_torque_rear_nm", "motor_torque_nm * gear * (1.0 - front_torque_share)"),
 ]
 
-# {..} fields are filled in per wheel from the standard FDM.
-# Each entry: (name, expression) or (name, expression, [extra output properties]).
+# The FDM exposes strut travel but no terrain normals. Fit z = a*x + b*y + c
+# in body axes (forward, right, down) to the last grounded contact points.
+# With three contacts the two remaining chords give the exact plane. With
+# fewer contacts use local level for the missing gradient only.
+def road_plane(wheels):
+    corners = {w.name: w for w in wheels}
+    expressions, inputs = [], {}
+    for w in wheels:
+        inputs["travel_" + w.name] = f"gear/unit[{w.unit}]/compression-ft"
+        expressions.extend([
+            ("z_" + w.name, f"{-w.z} - travel_{w.name} * 0.3048"),
+            ("down_" + w.name, f"lt(0.0, travel_{w.name})"),
+        ])
+    for axis, pairs, fallback in (
+        ("x", (("fl", "bl"), ("fr", "br")), "sin(pitch_rad) / max(0.25, cos(pitch_rad)*cos(roll_rad))"),
+        ("y", (("fr", "fl"), ("br", "bl")), "-sin(roll_rad) / max(0.25, cos(roll_rad))"),
+    ):
+        terms, weights = [], []
+        for first, second in pairs:
+            p, q = corners[first], corners[second]
+            span = q.x - p.x if axis == "x" else p.y - q.y
+            assert span > 0 and (p.y == q.y if axis == "x" else p.x == q.x)
+            weight = f"down_{first} * down_{second}"
+            weights.append(weight)
+            terms.append(f"({weight}) * (z_{first} - z_{second}) / {span!r}")
+        expressions.extend([
+            ("count_" + axis, " + ".join(weights)),
+            ("slope_" + axis, f"ifthen(lt(0.0, count_{axis}), ({' + '.join(terms)}) / max(count_{axis}, 1.0), {fallback})"),
+        ])
+    expressions.append(("normal_scale", "sqrt(1.0 + slope_x*slope_x + slope_y*slope_y)"))
+    return expressions, inputs
+
+
+# Force law at a candidate *magnitude* of longitudinal slip. Return unsigned
+# longitudinal and signed lateral fractions of the corresponding peak forces.
+# Keep the two measured pure curves, attenuate each by the other slip, then
+# project into the ellipse before blending towards isotropic sliding friction.
+def contact_curve(tag, k):
+    return [
+        (tag + "x", f"sin(shape_x * atan(bx * {k})) / sqrt(gx_base + gx_drop / (1.0 + gx_rate * {k}*{k}))"),
+        (tag + "y", f"pure_y / sqrt(1.0 + gy_rate * {k}*{k})"),
+        (tag + "scale", f"max(1.0, sqrt({tag}x*{tag}x + {tag}y*{tag}y))"),
+        (tag + "sigma", f"sqrt({k}*{k} + tan_sq + 1e-18)"),
+        (tag + "norm", f"sqrt(pow({k} / slip_ratio_peak, 2.0) + side_norm_sq + 1e-18)"),
+        (tag + "onset", f"min(0.999, slide_start * {tag}sigma / {tag}norm)"),
+        (tag + "slide", f"max(0.0, min(1.0, ({tag}sigma - {tag}onset) / (1.0 - {tag}onset)))"),
+        (tag + "force", f"(1.0 - {tag}slide) * {tag}x / {tag}scale + {tag}slide * slide_x * {k} / {tag}sigma"),
+    ]
+
+
+def wheel_solver(iterations=7):
+    # Backward Euler in slip space. At zero wheel speed the disc can supply
+    # either sign up to the requested torque. Test that boundary first, then
+    # solve for the rolling branch with the corresponding brake sign.
+    eqs = contact_curve("lock_", "lock_slip") + [
+        ("at_rest_nm", "free_nm + travel_sign * radius_m * capacity_n * lock_force"),
+        ("hold_wheel", "1.0 - lt(brake_torque_nm, abs(at_rest_nm))"),
+        ("rolling_sign", "ifthen(lt(at_rest_nm, 0.0), -1.0, 1.0)"),
+        ("rolling_nm", "free_nm - rolling_sign * brake_torque_nm"),
+        ("free_slip", "abs((rolling_nm * radius_m / spin_rate - vx_wheel_mps) / v_ref_mps)"),
+        ("coupling", "capacity_n * radius_m * radius_m / (spin_rate * v_ref_mps)"),
+        ("lower", "max(0.0, free_slip - coupling)"),
+        ("s0", "0.0"),
+        ("r0", "-free_slip"),
+        ("s1", "max(lower, free_slip / (1.0 + coupling * shape_x * bx / sqrt(gx_base + gx_drop)))"),
+    ]
+    # Solve s + coupling * force(s) = free_slip. JSBSim expressions have
+    # no loops. Unroll bounded secant steps starting at the small-slip slope.
+    for i in range(1, iterations + 1):
+        prev = i - 1
+        eqs.extend(contact_curve(f"iter{i}_", f"s{i}"))
+        eqs.extend([
+            (f"r{i}", f"s{i} + coupling * iter{i}_force - free_slip"),
+            (f"s{i+1}", f"max(lower, min(free_slip, s{i} - r{i} * ifthen(lt(1e-12, abs(r{i} - r{prev})),"
+                        f" (s{i} - s{prev}) / (r{i} - r{prev}), 1.0)))"),
+        ])
+    eqs.append(("solved_slip", f"ifthen(lt(sim_time, 0.05), 0.0, ifthen(hold_wheel, lock_slip, s{iterations+1}))"))
+    return eqs
+
+
 WHEEL_EQS = [
-    # JSBSim's BOGEY strut function returns a negative force in compression.
-    ("load_n", "-4.4482216 * strut_force_lbs"),
-    # Contact point relative to the CG: forward, right and below it.
+    # JSBSim projects BOGEY force back onto the ground normal (FGLGear).
+    ("load_n", "-4.4482216 * strut_force_lbs * normal_scale"),
     ("x_body_m", "cg_x_in * 0.0254 - {x_struct}"),
     ("y_body_m", "{y_struct} - cg_y_in * 0.0254"),
     ("cg_height_m", "cg_z_in * 0.0254 - {z_struct} - comp_ft * 0.3048"),
-    # Velocity of the contact patch: body axes, then the wheel's own axes.
     ("vx_mps", "u_mps + q * cg_height_m - r * y_body_m"),
     ("vy_mps", "v_mps + r * x_body_m - p * cg_height_m"),
+    ("vz_mps", "w_fps * 0.3048 + p * y_body_m - q * x_body_m - comp_rate_fps * 0.3048"),
+    # Wheel plane intersected with the road, then road normal cross forward.
     ("steer_rad", "{steer}"),
-    ("vx_wheel_mps", "vx_mps * cos(steer_rad) + vy_mps * sin(steer_rad)"),
-    ("vy_wheel_mps", "vy_mps * cos(steer_rad) - vx_mps * sin(steer_rad)"),
-    ("v_ref_mps", "max(abs(vx_wheel_mps), low_speed_mps)"),
-    # Slip with the wheel speed left over from the previous frame.
+    ("grade", "slope_x * cos(steer_rad) + slope_y * sin(steer_rad)"),
+    ("tangent_len", "sqrt(1.0 + grade * grade)"),
+    ("tx", "cos(steer_rad) / tangent_len"),
+    ("ty", "sin(steer_rad) / tangent_len"),
+    ("tz", "grade / tangent_len"),
+    ("lx", "(-slope_y * tz - ty) / normal_scale"),
+    ("ly", "(tx + slope_x * tz) / normal_scale"),
+    ("lz", "(slope_y * tx - slope_x * ty) / normal_scale"),
+    ("vx_wheel_mps", "vx_mps*tx + vy_mps*ty + vz_mps*tz"),
+    ("vy_wheel_mps", "vx_mps*lx + vy_mps*ly + vz_mps*lz"),
+    # Bound the nominal slip change per contact step for a light wheel or
+    # a coarse timestep. The 3 m/s floor wins at stock inertia and 120 Hz.
+    ("v_ref_mps", "max(abs(vx_wheel_mps), low_speed_mps,"
+                  " dt_s * radius_m * radius_m * max(load_nominal_n / 0.55, load_n) / wheel_inertia_kgm2)"),
     ("slip_ratio_prev", "(omega_rad_sec * radius_m - vx_wheel_mps) / v_ref_mps"),
-    ("slip_tan", "-1.0 * vy_wheel_mps / v_ref_mps"),
-    # A locked wheel in reverse has positive slip. Select the braking curve by
-    # whether the slip opposes travel, independent of the selected drive gear.
-    ("braking", "lt(slip_ratio_prev * vx_wheel_mps, 0.0)"),
+    ("slip_tan", "-vy_wheel_mps / v_ref_mps"),
+    ("drive_torque_nm", "{axle_torque} / {wheels_on_axle}"),
+    ("park_torque_nm", "(1.0 - motor_on) * park_lock_nm * max(0.0, min(1.0, 1.5 - abs(vx_wheel_mps)))"),
+    ("brake_torque_nm", "service_brake_nm + {mechanical} + park_torque_nm"
+                        " + rolling_resistance * roll_factor * load_n * radius_m"),
+    ("spin_rate", "wheel_inertia_kgm2 / dt_s"),
+    ("free_nm", "spin_rate * omega_rad_sec + drive_torque_nm"),
+    ("travel_sign", "ifthen(lt(vx_wheel_mps, 0.0), -1.0, 1.0)"),
+    ("lock_slip", "abs(vx_wheel_mps) / v_ref_mps"),
+    # The tyre reaction opposes slip. Choose the branch using net torque
+    # relative to free rolling, including this step's driver inputs.
+    ("free_omega", "(max(0.0, free_nm - brake_torque_nm) + min(0.0, free_nm + brake_torque_nm)) / spin_rate"),
+    ("slip_sign", "ifthen(lt(free_omega * radius_m, vx_wheel_mps), -1.0, 1.0)"),
+    ("braking", "lt(slip_sign * vx_wheel_mps, 0.0)"),
     ("slip_ratio_peak", "ifthen(braking, brake_peak_slip, drive_peak_slip)"),
     ("slip_tan_peak", "side_peak_slip"),
     ("shape_x", "ifthen(braking, brake_shape, drive_shape)"),
     ("grip_scale", "mu0 / {reference_mu}"),
-    ("mu_x", "surface * grip_scale * ifthen(braking, brake_peak_mu, drive_peak_mu)"),
+    ("peak_x", "ifthen(braking, brake_peak_mu, drive_peak_mu)"),
+    ("mu_x", "surface * grip_scale * peak_x"),
     ("mu_y", "surface * grip_scale * side_peak_mu"),
     ("mu", "max(mu_x, mu_y)"),
-    ("slip_norm_prev", "sqrt(pow(slip_ratio_prev / slip_ratio_peak, 2.0)"
-                       " + pow(slip_tan / slip_tan_peak, 2.0) + 0.00000001)"),
-    # For a normalised slip of 1, C * atan(B) = pi/2 for each fitted shape.
-    ("curve_x_prev", "sin(shape_x * atan(tan(1.5707963267948966 / shape_x) * slip_norm_prev)) / slip_norm_prev"),
-    # Far past the peak the tread is sliding. The fitted curves keep about 94 %
-    # of their peak there, a measured production tyre 75 %, and sliding rubber
-    # pulls straight against its sliding direction whatever the wheel's heading.
-    # So from slide_start times the peak slip to full sliding (a locked wheel,
-    # or 45 degrees sideways) the force blends into that sliding friction.
-    ("mu_slide", "slide_ratio * mu_x"),
-    ("sigma_prev", "sqrt(pow(slip_ratio_prev, 2.0) + pow(slip_tan, 2.0) + 0.00000001)"),
-    ("slide_prev", "max(0.0, min(1.0, (sigma_prev - slide_start * slip_ratio_peak)"
-                   " / (1.0 - slide_start * slip_ratio_peak)))"),
-    ("stiffness_x_n", "load_n * ((1.0 - slide_prev) * mu_x * curve_x_prev / slip_ratio_peak"
-                      " + slide_prev * mu_slide / sigma_prev)"),
-    # Wheel spin. A free-rolling wheel is far too stiff to integrate explicitly
-    # at 120 Hz, so the tyre force enters implicitly through its secant
-    # stiffness, and brake plus rolling resistance act as Coulomb friction that
-    # can hold the wheel at exactly zero (a locked wheel).
-    ("drive_torque_nm", "{axle_torque} / {wheels_on_axle}"),
-    # The park lock only bites below walking pace, so switching the motor off
-    # at speed does not lock the wheels.
-    ("park_torque_nm", "(1.0 - motor_on) * park_lock_nm * max(0.0, min(1.0, 1.5 - abs(vx_wheel_mps)))"),
-    # This wheel's own brake: the hydraulic torque the ABS channel let through,
-    # handbrake or parking clamp, park lock and rolling resistance.
-    ("brake_torque_nm", "service_brake_nm + {mechanical} + park_torque_nm"
-                        " + rolling_resistance * roll_factor * load_n * radius_m"),
-    ("implicit_gain", "radius_m * radius_m * stiffness_x_n / v_ref_mps"),
-    ("numerator", "wheel_inertia_kgm2 * omega_rad_sec / dt_s + drive_torque_nm"
-                  " + implicit_gain * vx_wheel_mps / radius_m"),
-    # A fresh FDM (FlightGear builds one on every reposition) must not inherit a
-    # wheel speed that does not match the road, so for its first frames the
-    # wheel is simply set rolling with the road.
+    ("capacity_n", "load_n * mu_x"),
+    ("bx", "tan(1.5707963267948966 / shape_x) / slip_ratio_peak"),
+    ("tan_sq", "slip_tan * slip_tan"),
+    ("side_norm_sq", "tan_sq / (slip_tan_peak * slip_tan_peak)"),
+    ("pure_y", "sin(side_shape * atan(tan(1.5707963267948966 / side_shape) * slip_tan / slip_tan_peak))"),
+    # Hold the attenuation at the last measured angle. The pure lateral
+    # curve, ellipse and slide direction still use the true slip angle.
+    ("comb_sq", "min(tan_sq, pow(tan(comb_angle_deg * 0.017453293), 2.0))"),
+    ("gx_base", "1.0 + comb_sq * (pow(ifthen(braking, brake_a, drive_a), 2.0)"
+                " + pow(ifthen(braking, brake_g, drive_g), 2.0) / (1.0 + 57.296*57.296*comb_sq))"),
+    ("gx_drop", "comb_sq * pow(ifthen(braking, brake_b, drive_b), 2.0)"),
+    ("gx_rate", "pow(ifthen(braking, brake_c, drive_c), 2.0)"),
+    ("gy_rate", "pow(ifthen(braking, brake_d, drive_d), 2.0)"),
+    ("mu_slide", "slide_ratio * surface * grip_scale * brake_peak_mu"),
+    ("slide_x", "slide_ratio * brake_peak_mu / peak_x"),
+] + wheel_solver() + contact_curve("patch_", "solved_slip") + [
+    ("fx_n", "slip_sign * capacity_n * patch_force"),
+    ("fy_n", "load_n * ((1.0 - patch_slide) * mu_y * patch_y / patch_scale"
+             " + patch_slide * mu_slide * slip_tan / patch_sigma)"),
+    # Apply the very same force to the wheel and the body. Coulomb braking
+    # stops at zero and only the road or motor can start it in reverse.
+    ("after_tyre_nm", "free_nm - radius_m * fx_n"),
     ("omega_rad_sec", "ifthen(lt(sim_time, 0.05), vx_wheel_mps / radius_m,"
-                      " numerator * max(abs(numerator) - brake_torque_nm, 0.0)"
-                      " / (max(abs(numerator), 0.000001) * (wheel_inertia_kgm2 / dt_s + implicit_gain)))"),
-    # Keep the implicit longitudinal stiffness unless the new slip would take
-    # the resultant outside the friction ellipse. Lateral force uses the new slip.
+                      " (max(0.0, after_tyre_nm - brake_torque_nm) + min(0.0, after_tyre_nm + brake_torque_nm)) / spin_rate)"),
     ("slip_ratio", "(omega_rad_sec * radius_m - vx_wheel_mps) / v_ref_mps"),
-    ("slip_norm", "sqrt(pow(slip_ratio / slip_ratio_peak, 2.0)"
-                  " + pow(slip_tan / slip_tan_peak, 2.0) + 0.00000001)"),
-    ("curve_x", "min(curve_x_prev, 1.0 / slip_norm)"),
-    ("curve_y", "sin(side_shape * atan(tan(1.5707963267948966 / side_shape) * slip_norm)) / slip_norm"),
-    ("sigma", "sqrt(pow(slip_ratio, 2.0) + pow(slip_tan, 2.0) + 0.00000001)"),
-    ("slide", "max(0.0, min(1.0, (sigma - slide_start * slip_ratio_peak) / (1.0 - slide_start * slip_ratio_peak)))"),
-    ("fx_n", "load_n * ((1.0 - slide) * mu_x * curve_x * slip_ratio / slip_ratio_peak"
-             " + slide * mu_slide * slip_ratio / sigma)"),
-    ("fy_n", "load_n * ((1.0 - slide) * mu_y * curve_y * slip_tan / slip_tan_peak"
-             " + slide * mu_slide * slip_tan / sigma)"),
+    ("slip_norm", "sqrt(pow(slip_ratio / slip_ratio_peak, 2.0) + side_norm_sq)"),
+    ("slide", "patch_slide"),
     # Standstill. A slip-based tyre cannot hold a parked car: it creeps. So a
     # wheel that is nearly stationary over the ground and not turning (held by
     # the brake, or just by its rolling resistance) is handed to JSBSim's own
@@ -653,14 +745,17 @@ WHEEL_EQS = [
     ("jsb_rolling_mu", "stick * min(surface * grip_scale * brake_peak_mu, brake_torque_nm / (radius_m * max(load_n, 1.0)))"
                        " / max(roll_factor, 0.05)",
      ["gear/unit[{unit}]/rolling_friction_coeff"]),
-    # Back to body axes and pounds, applied at the contact patch.
-    ("fx_body_lbs", "(1.0 - stick) * (fx_n * cos(steer_rad) - fy_n * sin(steer_rad)) * 0.22480894",
+    # The dual transform preserves power and keeps friction tangent to the road.
+    ("fx_body_lbs", "(1.0 - stick) * (fx_n * tx + fy_n * lx) * 0.22480894",
      ["external_reactions/tyre_{wheel}_x/magnitude"]),
-    ("fy_body_lbs", "(1.0 - stick) * (fx_n * sin(steer_rad) + fy_n * cos(steer_rad)) * 0.22480894",
+    ("fy_body_lbs", "(1.0 - stick) * (fx_n * ty + fy_n * ly) * 0.22480894",
      ["external_reactions/tyre_{wheel}_y/magnitude"]),
+    ("fz_body_lbs", "(1.0 - stick) * (fx_n * tz + fy_n * lz) * 0.22480894",
+     ["external_reactions/tyre_{wheel}_z/magnitude"]),
     ("contact_z_in", "({z_struct} + comp_ft * 0.3048) / 0.0254",
      ["external_reactions/tyre_{wheel}_x/location-z-in",
-      "external_reactions/tyre_{wheel}_y/location-z-in"]),
+      "external_reactions/tyre_{wheel}_y/location-z-in",
+      "external_reactions/tyre_{wheel}_z/location-z-in"]),
     # Contact-patch dissipation: longitudinal force times tread slip speed,
     # plus lateral force opposing sideslip. No sliding work in static contact.
     ("slip_power_w", "(1.0 - stick) * max(0.0, fx_n * (omega_rad_sec * radius_m - vx_wheel_mps)"
@@ -827,7 +922,10 @@ def build_system(stock_text):
     front_brake = dict((name, value) for name, value, _ in DRIVELINE_PARAMS)["brake_front_nm"]
     driveline_params = [(name, rear_brake_nm(front_brake, cg, mass_kg, wheels) if value is None else value, note)
                         for name, value, note in DRIVELINE_PARAMS]
+    road, plane_inputs = road_plane(wheels)
     shared = dict(EXTERNAL)
+    shared.update(plane_inputs)
+    shared.update((name, "tyre/road/" + name) for name, _ in road)
     shared.update(OCCUPANT_INPUTS)
     shared.update(BRAKE_INPUTS)
     shared.update((name, "tyre/par/" + name) for name, _, _ in tyre_params)
@@ -885,6 +983,7 @@ def build_system(stock_text):
     def wheel_resolver(w):
         local = {
             "comp_ft": "gear/unit[%d]/compression-ft" % w.unit,
+            "comp_rate_fps": "gear/unit[%d]/compression-velocity-fps" % w.unit,
             "strut_force_lbs": "gear/unit[%d]/strut-force-lbs" % w.unit,
             "steer_deg": "fcs/steer-pos-deg[%d]" % w.unit,
             "surface": "gear/unit[%d]/static-friction-factor" % w.unit,
@@ -1017,6 +1116,11 @@ def build_system(stock_text):
     out.append(fcs_function("abs/active", "max(%s)" % ", ".join(actives), actives.__getitem__))
     out.append("%s</channel>\n" % INDENT)
 
+    out.append('\n%s<channel name="Road plane">\n' % INDENT)
+    for name, expr in road:
+        out.append(fcs_function("tyre/road/" + name, expr, shared.__getitem__))
+    out.append("%s</channel>\n" % INDENT)
+
     for w in wheels:
         fields, resolve_wheel = wheel_fields(w), wheel_resolver(w)
         out.append('\n%s<channel name="Tyre %s">\n' % (INDENT, w.name))
@@ -1052,6 +1156,7 @@ def _external_reactions(stock_text, test_forces):
     for w in wheels:
         force("tyre_%s_x" % w.name, (w.x, w.y, w.z), (1, 0, 0))
         force("tyre_%s_y" % w.name, (w.x, w.y, w.z), (0, 1, 0))
+        force("tyre_%s_z" % w.name, (w.x, w.y, w.z), (0, 0, 1))
     if test_forces:
         # Not in the shipped FDM. A push at the CG stands in for the pull of a
         # slope, which standalone JSBSim (flat ground only) cannot provide.
@@ -1109,6 +1214,7 @@ def build_fdm(stock_text, test_forces=False):
 def check_equations():
     """Catch a typo in an equation before JSBSim does, with a clearer message."""
     known = set(EXTERNAL) | set(LOAD_CURVES) | set(PEDAL_MAPS) | {"comp_ft", "strut_force_lbs", "steer_deg", "surface", "roll_factor"}
+    known |= {"comp_rate_fps", "slope_x", "slope_y", "normal_scale"}
     known |= {n for n, _, _ in TYRE_PARAMS + DRIVELINE_PARAMS + DRIVELINE_INPUTS} | {"load_nominal_n"}
     known |= {"omega_fl", "omega_fr", "omega_bl", "omega_br"} | set(OCCUPANT_INPUTS) | set(BRAKE_INPUTS)
     known |= {n for n, _ in DRIVELINE_EQS + BRAKE_EQS + ABS_WHEEL_EQS + ABS_VALVE_EQS} | {eq[0] for eq in WHEEL_EQS}

@@ -48,6 +48,11 @@ def traction_control(dt):
         print(line)
 
 
+def corner_values(row):
+    return "%5.1f %5.2f %7.1f %5.1f %5.1f" % (
+        row["speed_kmh"], row["lat_g"], row["radius"], row["front_slip_deg"], row["rear_slip_deg"])
+
+
 def main():
     dt = 1.0 / float(sys.argv[1]) if len(sys.argv) > 1 else 1.0 / 120.0
     print("FDM rate %.0f Hz\n" % (1.0 / dt))
@@ -72,8 +77,8 @@ def main():
                                 "rear locked" if b["rear_locked"] else "rear rolling")
             print("  grip x%.1f   tyre model, pedal %.1f %s %6.1f m  %.2f g  (%s)"
                   % (surface, pedal, "no ABS" if params else "      ", b["dist"], b["decel_g"], state))
-    threshold, _ = stop("tyre", pedal=0.83, rear_pedal=0.90, dt=dt, params=NO_ABS)
-    print("  grip x1.0   tyre model, no ABS, front .83 rear .90   %.1f m  %.2f g"
+    threshold, _ = stop("tyre", pedal=0.80, rear_pedal=0.90, dt=dt, params=NO_ABS)
+    print("  grip x1.0   tyre model, no ABS, front .80 rear .90   %.1f m  %.2f g"
           % (threshold["dist"], threshold["decel_g"]))
 
     print("\nBraking from 100 km/h with 6.75 deg of steering")
@@ -83,15 +88,14 @@ def main():
         b, _ = stop("tyre", pedal=pedal, steer=0.15, dt=dt, params=params)
         print("  tyre model, pedal %.1f %s yaw %4.1f deg/s" % (pedal, "no ABS" if params else "      ", b["yaw_dps"]))
 
-    print("\nSteady cornering, speed held (radius in m, slip angles in deg)")
-    print("  km/h steer  geometric |  standard: g  radius front  rear |  tyre model: g  radius front  rear")
+    print("\nCornering, final 1.5 s (target and actual km/h, radius in m, slip angles in deg)")
+    print("target steer  geometric |  standard: km/h    g  radius front  rear | tyre model: km/h    g  radius front  rear")
     for kmh in (30, 60, 90):
         for steer in (0.05, 0.1, 0.2, 0.4):
             a, _ = corner("stock", kmh, steer, dt=dt)
             b, _ = corner("tyre", kmh, steer, dt=dt)
-            print("  %4d %5.2f  %9.1f |        %5.2f %7.1f %5.1f %5.1f |          %5.2f %7.1f %5.1f %5.1f"
-                  % (kmh, steer, a["geometric_radius"], a["lat_g"], a["radius"], a["front_slip_deg"],
-                     a["rear_slip_deg"], b["lat_g"], b["radius"], b["front_slip_deg"], b["rear_slip_deg"]))
+            print(f"  {kmh:4d} {steer:5.2f}  {a['geometric_radius']:9.1f} |"
+                  f"           {corner_values(a)} |            {corner_values(b)}")
 
 
 if __name__ == "__main__":
