@@ -7,6 +7,7 @@
     <model>
         <path>Aircraft/followme_e-tron/Models/Interior/airbags.xml</path>
     </model>
+	<overhead include="Interior/Instruments/Sunroof/overhead.xml" omit-node="y"/>
     <!-- Interior -->
     <model>
         <condition>
@@ -840,6 +841,23 @@
             <z>1.0</z>
         </axis>
     </animation>
+	<!-- Body-mounted front arms. Travel is in thousandths of a sweep. -->
+	<animation>
+		<type>rotate</type>
+		<object-name>frontwiper1</object-name>
+		<property>sim/multiplay/generic/int[18]</property>
+		<factor>0.104</factor>
+		<center><x-m>0.896118</x-m><y-m>0.081927</y-m><z-m>1.033249</z-m></center>
+		<axis><x>0.665237</x><y>-0.034499</y><z>-0.745835</z></axis>
+	</animation>
+	<animation>
+		<type>rotate</type>
+		<object-name>frontwiper2</object-name>
+		<property>sim/multiplay/generic/int[18]</property>
+		<factor>0.088</factor>
+		<center><x-m>0.945527</x-m><y-m>-0.475489</y-m><z-m>1.035548</z-m></center>
+		<axis><x>0.652768</x><y>0.080002</y><z>-0.753321</z></axis>
+	</animation>
     <!--LEFT REAR DOOR -->
     <animation>
         <type>pick</type>
@@ -860,11 +878,10 @@
 		<name>rear-wiper-sweep</name>
 		<object-name>rearwiper</object-name>
 		<property>sim/multiplay/generic/int[19]</property>
-		<!-- Zero motor travel parks the rubber along the lower edge of the left pane. -->
-		<offset-deg>77</offset-deg>
+		<!-- The new arm is modelled at rest. Axis from rearwiper_zhou. -->
 		<factor>-0.070</factor>
-		<center><x-m>3.774257</x-m><y-m>-0.077783</y-m><z-m>0.985567</z-m></center>
-		<axis><x>1.000000</x><y>-0.039800</y><z>0.135895</z></axis>
+		<center><x-m>3.774554</x-m><y-m>-0.029804</y-m><z-m>1.038048</z-m></center>
+		<axis><x>0.998573</x><y>-0.008099</y><z>0.052780</z></axis>
 	</animation>
 <animation>
         <type>rotate</type>
@@ -873,6 +890,7 @@
         <object-name>glass_rl_in</object-name>
         <object-name>rear-wiper-sweep</object-name>
 		<object-name>rear-washer-nozzle</object-name>
+		<object-name>high_brake_housing</object-name>
         <object-name>back_plate</object-name>
         <object-name>back_plate_back</object-name>
         <object-name>high_braking_lights</object-name>
@@ -893,6 +911,7 @@
     <animation>
         <type>pick</type>
         <object-name>door.rr</object-name>
+		<object-name>door.rr_logo</object-name>
         <object-name>glass_rr_out</object-name>
         <object-name>glass_rr_in</object-name>
         <action>
@@ -907,6 +926,7 @@
     <animation>
         <type>rotate</type>
         <object-name>door.rr</object-name>
+		<object-name>door.rr_logo</object-name>
         <object-name>glass_rr_out</object-name>
         <object-name>glass_rr_in</object-name>
         <property>sim/multiplay/generic/float[0]</property>
@@ -1263,6 +1283,25 @@
         <range-m>20</range-m>
     </light>
     <!-- LIGHTS -->
+	<!-- The front strip uses all channels for DRL, blue alone for AutoCrash. -->
+	<animation>
+		<type>material</type>
+		<object-name>autocrash_light_front</object-name>
+		<emission>
+			<red-prop>sim/multiplay/generic/bool[18]</red-prop>
+			<green-prop>sim/multiplay/generic/bool[18]</green-prop>
+			<blue-prop>sim/multiplay/generic/bool[17]</blue-prop>
+		</emission>
+	</animation>
+	<animation>
+		<type>material</type>
+		<object-name>autocrash_light_side</object-name>
+		<object-name>autocrash_light_rear</object-name>
+		<emission>
+			<red>0</red><green>0</green><blue>1</blue>
+			<factor-prop>sim/multiplay/generic/bool[19]</factor-prop>
+		</emission>
+	</animation>
     <effect>
         <inherits-from>front-light</inherits-from>
         <object-name>Cone</object-name>

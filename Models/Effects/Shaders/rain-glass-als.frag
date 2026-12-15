@@ -6,7 +6,7 @@
 uniform int pane_type;        // 0:windshield, 1:side_l, 2:side_r, 3:rear_l(wiper), 4:rear_r, 5:sunroof
 uniform int is_exterior;      // 0:cabin inward shell, 1:exterior outward shell
 uniform float tint_alpha;     // Base dry glass opacity (0.06 clear .. 0.56 Limo privacy tint)
-uniform float rear_pivot_x;   // 3.774257 (EV) or 5.293658 (Limo)
+uniform float rear_pivot_x;   // 3.774554 (EV) or 5.293658 (Limo)
 
 uniform sampler2D windshield_scene;
 uniform sampler2D film_slopes;
@@ -174,20 +174,39 @@ float timeSinceWipe(float phiU, vec4 wState)
     return (phase - phiU) / rate;
 }
 
-float rearSectorMask(vec3 posFG, float pivotX)
+// Use the same swept sector for the blade, beads and running water.
+// The long wheelbase model retains the offset, dog-legged arm.
+void rearSweep(vec3 posFG, float pivotX, out float r, out float angDeg,
+               out float uTheta, out float rMin, out float rMax)
 {
-    vec3 center = vec3(pivotX, -0.077783, 0.985567);
-    vec3 axisUnit = vec3(0.99012, -0.03941, 0.13455);
-    vec3 e0 = vec3(-0.13008, 0.09982, 0.98647);
-    vec3 e1 = vec3(-0.05230, -0.99423, 0.09370);
+    bool limo = pivotX > 4.5;
+    vec3 center = limo ? vec3(pivotX, -0.077783, 0.985567) : vec3(pivotX, -0.029804, 1.038048);
+    vec3 axisUnit = limo ? vec3(0.99012, -0.03941, 0.13455) : vec3(0.998573, -0.008099, 0.052780);
+    vec3 e0 = limo ? vec3(-0.13008, 0.09982, 0.98647) : vec3(-0.016676, -0.986293, 0.164156);
+    vec3 e1 = limo ? vec3(-0.05230, -0.99423, 0.09370) : vec3(-0.050727, 0.164802, 0.985021);
     vec3 d = posFG - center;
     vec3 dPerp = d - axisUnit * dot(d, axisUnit);
-    float r = length(dPerp);
-    float angDeg = degrees(atan(dot(dPerp, e1), dot(dPerp, e0)));
-    float tInner = clamp((0.463 - r) / (0.463 - 0.154), 0.0, 1.0);
-    float dogLegDeg = -42.4 * pow(tInner, 2.42);
-    float uTheta = (77.0 + dogLegDeg - angDeg) / 70.0;
-    float rMask = smoothstep(0.136, 0.164, r) * (1.0 - smoothstep(0.450, 0.478, r));
+    r = length(dPerp);
+    angDeg = degrees(atan(dot(dPerp, e1), dot(dPerp, e0)));
+    if (limo) {
+        rMin = 0.150;
+        rMax = 0.464;
+        float tInner = clamp((0.463 - r) / (0.463 - 0.154), 0.0, 1.0);
+        uTheta = (77.0 - 42.4 * pow(tInner, 2.42) - angDeg) / 70.0;
+    } else {
+        rMin = 0.17312;
+        rMax = 0.47560;
+        float offset = asin(0.07697 / clamp(r, rMin, rMax)) - asin(0.07697 / rMax);
+        uTheta = (angDeg - degrees(offset)) / 70.0;
+    }
+}
+
+float rearSectorMask(vec3 posFG, float pivotX)
+{
+    float r, angDeg, uTheta, rMin, rMax;
+    rearSweep(posFG, pivotX, r, angDeg, uTheta, rMin, rMax);
+    float rMask = smoothstep(rMin - 0.014, rMin + 0.014, r)
+                * (1.0 - smoothstep(rMax - 0.014, rMax + 0.014, r));
     float aMask = smoothstep(-0.022, 0.022, uTheta) * (1.0 - smoothstep(0.978, 1.022, uTheta));
     return rMask * aMask;
 }
@@ -273,23 +292,8 @@ vec4 evalFrontArm(
 
 vec4 evalRearArm(vec3 posFG, float pivotX, vec4 wState)
 {
-    vec3 center = vec3(pivotX, -0.077783, 0.985567);
-    vec3 axisUnit = vec3(0.99012, -0.03941, 0.13455);
-    vec3 e0 = vec3(-0.13008, 0.09982, 0.98647);
-    vec3 e1 = vec3(-0.05230, -0.99423, 0.09370);
-
-    vec3 d = posFG - center;
-    vec3 dPerp = d - axisUnit * dot(d, axisUnit);
-    float r = length(dPerp);
-    float angDeg = degrees(atan(dot(dPerp, e1), dot(dPerp, e0)));
-
-    float rMin = 0.150;
-    float rMax = 0.464;
-    float tInner = clamp((0.463 - r) / (0.463 - 0.154), 0.0, 1.0);
-    float dogLegDeg = -42.4 * pow(tInner, 2.42);
-
-    float uTheta = (77.0 + dogLegDeg - angDeg) / 70.0;
-
+    float r, angDeg, uTheta, rMin, rMax;
+    rearSweep(posFG, pivotX, r, angDeg, uTheta, rMin, rMax);
     float rMask = smoothstep(rMin - 0.004, rMin + 0.005, r)
                 * (1.0 - smoothstep(rMax - 0.004, rMax + 0.003, r));
     float aMask = smoothstep(-0.018, 0.004, uTheta)
@@ -894,22 +898,43 @@ void main()
     if (pane_type == 0 && unwipedWet > 0.003 && (front_wiper.x >= 0.0 || front_wiper.z < 900.0)) {
         float edgeGrain = clamp(0.5 + 0.5 * snoise2D(v_uv * vec2(85.0, 31.0)), 0.0, 1.0);
         float wet1, wet2;
-        vec4 w1 = evalFrontArm(
-            v_posFG,
-            vec3(0.890, 0.021, 1.002),
-            vec3(0.7071068, 0.0, -0.7071068),
-            vec3(0.15291, 0.97634, 0.15291),
-            vec3(0.69038, -0.21625, 0.69038),
-            0.166, 0.631, 0.0965, 1.81514, front_wiper, unwipedWet, incomingFlux, edgeGrain, wet1
-        );
-        vec4 w2 = evalFrontArm(
-            v_posFG,
-            vec3(0.947, -0.527, 0.997),
-            vec3(0.6097108, 0.0, -0.7926240),
-            vec3(0.07019, 0.99607, 0.05399),
-            vec3(0.78951, -0.08855, 0.60732),
-            0.201, 0.667, 0.0865, 1.53589, front_wiper, unwipedWet, incomingFlux, edgeGrain, wet2
-        );
+        vec4 w1, w2;
+        if (rear_pivot_x > 4.5) {
+            w1 = evalFrontArm(
+                v_posFG,
+                vec3(0.890, 0.021, 1.002),
+                vec3(0.7071068, 0.0, -0.7071068),
+                vec3(0.15291, 0.97634, 0.15291),
+                vec3(0.69038, -0.21625, 0.69038),
+                0.166, 0.631, 0.0965, 1.81514, front_wiper, unwipedWet, incomingFlux, edgeGrain, wet1
+            );
+            w2 = evalFrontArm(
+                v_posFG,
+                vec3(0.947, -0.527, 0.997),
+                vec3(0.6097108, 0.0, -0.7926240),
+                vec3(0.07019, 0.99607, 0.05399),
+                vec3(0.78951, -0.08855, 0.60732),
+                0.201, 0.667, 0.0865, 1.53589, front_wiper, unwipedWet, incomingFlux, edgeGrain, wet2
+            );
+        } else {
+            // Follow the body-mounted arm axes and parked rubber endpoints.
+            w1 = evalFrontArm(
+                v_posFG,
+                vec3(0.896118, 0.081927, 1.033249),
+                vec3(0.665237, -0.034499, -0.745835),
+                vec3(0.199797, 0.970727, 0.133304),
+                vec3(0.719403, -0.237694, 0.652656),
+                0.13401, 0.54454, 0.06782, 1.81514, front_wiper, unwipedWet, incomingFlux, edgeGrain, wet1
+            );
+            w2 = evalFrontArm(
+                v_posFG,
+                vec3(0.945527, -0.475489, 1.035548),
+                vec3(0.652768, 0.080002, -0.753321),
+                vec3(-0.008522, 0.995121, 0.098296),
+                vec3(0.757510, -0.057745, 0.650265),
+                0.14794, 0.60663, 0.06611, 1.53589, front_wiper, unwipedWet, incomingFlux, edgeGrain, wet2
+            );
+        }
         localWet = min(wet1, wet2);
         impactWipes = vec4(w1.w, w1.x, w2.w, w2.x);
         bladeSheen = max(w1.y, w2.y);

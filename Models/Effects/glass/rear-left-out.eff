@@ -6,6 +6,6 @@
         <pane-type type="int">3</pane-type>
         <is-exterior type="int">1</is-exterior>
         <tint-alpha type="float">0.17</tint-alpha>
-        <rear-pivot-x type="float">3.774257</rear-pivot-x>
+        <rear-pivot-x type="float">3.774554</rear-pivot-x>
     </parameters>
 </PropertyList>

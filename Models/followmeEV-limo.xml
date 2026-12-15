@@ -895,10 +895,12 @@
 </animation>
 <effect>
     <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/windshield-in</inherits-from>
+	<parameters><rear-pivot-x type="float">5.293658</rear-pivot-x></parameters>
     <object-name>glass_windshield_in</object-name>
 </effect>
 <effect>
     <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/windshield-out</inherits-from>
+	<parameters><rear-pivot-x type="float">5.293658</rear-pivot-x></parameters>
     <object-name>glass_windshield_out</object-name>
 </effect>
 <effect>

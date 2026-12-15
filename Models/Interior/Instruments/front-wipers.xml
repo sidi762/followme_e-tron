@@ -1,4 +1,16 @@
 <PropertyList>
+	<!-- Only the Limo still uses the arms supplied by the cabin. -->
+	<animation>
+		<type>select</type>
+		<object-name>frontwiper1</object-name>
+		<object-name>frontwiper2</object-name>
+		<condition>
+			<equals>
+				<property>sim/model/path</property>
+				<value>Aircraft/followme_e-tron/Models/followmeEV-limo.xml</value>
+			</equals>
+		</condition>
+	</animation>
 	<animation>
 		<type>rotate</type>
 		<object-name>frontwiper1</object-name>

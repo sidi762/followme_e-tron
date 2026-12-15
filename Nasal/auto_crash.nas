@@ -91,16 +91,23 @@ var road_check_func = func(){
 };
 
 var road_check_timer = maketimer(0.01,road_check_func);
+# Publish both normal and emergency disengagement for the exterior lamps.
+var autoCrashActive = props.globals.initNode("/systems/autocrash/active", 0, "BOOL");
+var stopAutoPilot = func {
+	road_check_timer.stop();
+	autoCrashActive.setBoolValue(0);
+};
 var toggle_auto_pilot = func(){
     if(!road_check_timer.isRunning)
     {
         intergral=0;
-        road_check_timer.start();
+		road_check_timer.start();
+		autoCrashActive.setBoolValue(1);
         props.getNode("/sim/messages/copilot",1).setValue("ze dong sheng teaan see tong yee tse yung. Auto Sheng Teaan System Activated!");
     }
     else
     {
-        road_check_timer.stop();
+		stopAutoPilot();
         props.getNode("/sim/messages/copilot",1).setValue("ze dong sheng teaan see tong yee guan bee. Auto Sheng Teaan System is off.");
     }
 }

@@ -49,6 +49,34 @@ var charging_cap = aircraft.door.new("/controls/doors/charging_cap", 1);
 charging_cap.doorNum = 0;
 charging_cap.informationNode = vInfo.controls.doors.charging_cap;
 
+# Overhead console. Each latch keeps its target so a second click can
+# reverse the motion without jumping to an endpoint.
+var overheadLid = func(name, travelSec) {
+	var position = props.globals.initNode("/controls/interior/" ~ name ~ "/position-norm", 0, "DOUBLE");
+	var target = 0;
+	return {
+		toggle: func {
+			target = 1 - target;
+			interpolate(position, target, travelSec * math.abs(target - position.getDoubleValue()));
+		},
+		isOpen: func { return target and position.getDoubleValue() >= 0.999; },
+	};
+};
+var glassesCase = overheadLid("glasses-case", 0.45);
+var sosCover = overheadLid("sos-cover", 0.28);
+var sosButton = props.globals.initNode("/controls/interior/sos/position-norm", 0, "DOUBLE");
+
+# Momentary button. Display the simulated position locally only.
+var pressSOS = func {
+	if (!sosCover.isOpen() or sosButton.getDoubleValue() > 0) return;
+	sosButton.setDoubleValue(1);
+	settimer(func { interpolate(sosButton, 0, 0.10); }, 0.18);
+	var lat = getprop("/position/latitude-deg");
+	var lon = getprop("/position/longitude-deg");
+	gui.popupTip(sprintf("ELT  |  MANUAL SOS\n%.4f %s   %.4f %s",
+		math.abs(lat), lat < 0 ? "S" : "N", math.abs(lon), lon < 0 ? "W" : "E"), 5);
+};
+
 aircraft.door.toggle = func(){
     var pos = me.getpos();
     me.informationNode.setValue(1 - me.getpos());

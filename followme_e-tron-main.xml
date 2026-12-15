@@ -123,6 +123,9 @@
             <bool n="12" alias="/systems/isParkingRadarActive"/>
             <bool n="14" alias="/controls/lighting/front-fog/powered"/>
             <bool n="15" alias="/controls/lighting/rear-fog/powered"/>
+			<bool n="17" alias="/controls/lighting/front-strip"/>
+			<bool n="18" alias="/controls/lighting/daytime-running"/>
+			<bool n="19" alias="/controls/lighting/autocrash"/>
 
 
             <int n="0" alias="/sim/model/lights/indicator-left/state"/>

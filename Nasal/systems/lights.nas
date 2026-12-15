@@ -60,6 +60,24 @@ setlistener(vInfo.lighting.headlight, func(n) {
 var frontFogPowered = poweredAuxSwitch("/controls/lighting/front-fog");
 var rearFogPowered = poweredAuxSwitch("/controls/lighting/rear-fog");
 
+# The front strip shares its blue channel with the white daytime lights.
+# AutoCrash takes priority, including when the dipped beams are on.
+var autoCrashActive = props.globals.initNode("/systems/autocrash/active", 0, "BOOL");
+var drivePower = vInfo.electrical.getNode("power-state", 1);
+var lightingBus = vInfo.electrical.getNode("aux-bus-powered", 1);
+var updateRunningLights = func {
+	var ready = drivePower.getValue() == "ready" and lightingBus.getBoolValue();
+	var blue = ready and autoCrashActive.getBoolValue();
+	var white = ready and !blue and vInfo.lighting.headlight.getIntValue() < 2
+		and !vInfo.lighting.highBeam.getBoolValue();
+	vInfo.lighting.setBoolValue("front-strip", white or blue);
+	vInfo.lighting.setBoolValue("daytime-running", white);
+	vInfo.lighting.setBoolValue("autocrash", blue);
+};
+foreach (var input; [drivePower, lightingBus, autoCrashActive, vInfo.lighting.headlight, vInfo.lighting.highBeam])
+	setlistener(input, updateRunningLights, 0, 0);
+updateRunningLights();
+
 var Indicator = {
 
     #     Usage:                                        #

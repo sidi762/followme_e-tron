@@ -210,7 +210,7 @@ var Safety = {
         indicatorController.setMode(3); #Active malfunction light
         indicatorController.falseLight = 1;
         if(autospeed.autoSpeedTimer.isRunning) autospeed.stopAutoSpeed();
-        if(autopilot.road_check_timer.isRunning) autopilot.road_check_timer.stop();
+        if (autopilot.road_check_timer.isRunning) autopilot.stopAutoPilot();
     },
     disableEmergencyMode: func(){
         print("Safety system emergency mode disabled!");

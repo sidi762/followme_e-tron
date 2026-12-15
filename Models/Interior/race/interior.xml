@@ -280,6 +280,17 @@
 </animation>
 <!-- Brake pedal -->
 <animation include="../Instruments/brake-pedal.xml"/>
+	<!-- Only the Limo still uses the arms supplied by the cabin. -->
+	<animation>
+		<type>select</type>
+		<object-name>frontwiper2</object-name>
+		<condition>
+			<equals>
+				<property>sim/model/path</property>
+				<value>Aircraft/followme_e-tron/Models/followmeEV-limo.xml</value>
+			</equals>
+		</condition>
+	</animation>
 	<animation>
 		<type>rotate</type>
 		<object-name>frontwiper2</object-name>
