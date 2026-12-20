@@ -35,8 +35,9 @@
 		<type>rotate</type>
 		<object-name>sos_switch_gai</object-name>
 		<property>controls/interior/sos-cover/position-norm</property>
-		<factor>-140</factor>
-		<center><x-m>1.55976</x-m><y-m>0</y-m><z-m>1.51295</z-m></center>
+		<!-- Hinge at the windshield edge. The pull tab faces the sunroof switches. -->
+		<factor>140</factor>
+		<center><x-m>1.536225</x-m><y-m>0</y-m><z-m>1.503968</z-m></center>
 		<axis><x>0</x><y>1</y><z>0</z></axis>
 	</animation>
 	<animation>
