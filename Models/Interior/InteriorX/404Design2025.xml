@@ -2,6 +2,34 @@
 	<path>404Design2025.ac</path>
 	<controls include="404Design-driving-controls.xml" omit-node="y"/>
 
+	<!-- The disc travels out of the centre stack towards the occupants. -->
+	<animation>
+		<type>pick</type>
+		<object-name>cd_switch</object-name>
+		<object-name>CD</object-name>
+		<action>
+			<button>0</button>
+			<repeatable>false</repeatable>
+			<binding>
+				<command>property-toggle</command>
+				<property>/controls/interior/cd/ejected</property>
+			</binding>
+			<binding>
+				<command>property-interpolate</command>
+				<property>/controls/interior/cd/position-norm</property>
+				<property>/controls/interior/cd/ejected</property>
+				<time>0.65</time>
+			</binding>
+		</action>
+	</animation>
+	<animation>
+		<type>translate</type>
+		<object-name>CD</object-name>
+		<property>controls/interior/cd/position-norm</property>
+		<factor>0.06</factor>
+		<axis><x>1</x><y>0</y><z>0</z></axis>
+	</animation>
+
 	<animation>
 		<type>pick</type>
 		<object-name>leftlower_box</object-name>

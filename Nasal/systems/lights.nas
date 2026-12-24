@@ -78,6 +78,27 @@ foreach (var input; [drivePower, lightingBus, autoCrashActive, vInfo.lighting.he
 	setlistener(input, updateRunningLights, 0, 0);
 updateRunningLights();
 
+# Only the EV body has the three-position roof lamp. In Door mode, use
+# actual hinge positions so the light stays on until the last door shuts.
+if (getprop("/sim/model/path") == "Aircraft/followme_e-tron/Models/followmeEV.xml") {
+	var lampMode = props.globals.initNode("/controls/lighting/interior/mode", 1, "INT");
+	var lampPowered = props.globals.initNode("/controls/lighting/interior/powered", 0, "BOOL");
+	var cabinDoors = [frontleft_door, frontright_door, rearleft_door, rearright_door];
+	var updateInteriorLight = func {
+		var mode = lampMode.getIntValue();
+		var requested = mode == 2;
+		if (mode == 1) {
+			foreach (var door; cabinDoors)
+				if (door.getpos() > 0) requested = 1;
+		}
+		lampPowered.setBoolValue(requested and lightingBus.getBoolValue());
+	};
+	foreach (var door; cabinDoors)
+		setlistener(door.positionN, updateInteriorLight);
+	setlistener(lampMode, updateInteriorLight);
+	setlistener(lightingBus, updateInteriorLight, 1);
+}
+
 var Indicator = {
 
     #     Usage:                                        #

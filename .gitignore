@@ -16,6 +16,9 @@ tmp/
 Splash/Removed
 ͼͼ
 
+# Private passenger model used by the EV and Limo
+/Models/people/people2.ac
+
 # SAE papers are copyrighted by SAE: keep local copies out of the repository
 Docs/**/sae*.pdf
 # Copyrighted manufacturer and publisher material behind Docs/ESC/tc-esc-engineering-manual.md

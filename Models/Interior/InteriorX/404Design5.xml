@@ -11,22 +11,6 @@
 </effect>
 
 
-<!-- Decoration -->
-<animation>
- <type>select</type>
- <object-name>baowenbei</object-name>
- <condition>
-
-     <equals>
-         <property>sim/multiplay/generic/bool[0]</property>
-         <value>1</value>
-     </equals>
-
- </condition>
-</animation>
-
-
-
 <!-- STEERINGWHEEL -->
 
 	<model>

@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<PropertyList>
+<sim>
+	<model>
+		<livery>
+			<name type="string">Offroad-Gold</name>
+			<texture-fuse>Liveries/FollowmeEV/Offroad_gold.png</texture-fuse>
+		</livery>
+	</model>
+</sim>
+</PropertyList>

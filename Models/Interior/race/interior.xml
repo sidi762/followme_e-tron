@@ -55,77 +55,6 @@
 </animation>
 
 
-<!-- GEAR HANDLE -->
-<animation>
-    <type>pick</type>
-    <object-name>gearbox</object-name>
-    <action>
-      <button>0</button>
-      <binding>
-          <command>nasal</command>
-          <script>engine.engine_1.toggleDirection();</script>
-      </binding>
-    </action>
-</animation>
-<animation>
-		<type>pick</type>
-		<object-name>autohold_switch</object-name>
-		<action>
-			<button>0</button>
-			<repeatable>false</repeatable>
-			<binding>
-				<command>nasal</command>
-				<script>autohold.toggleAutoHold()</script>
-			</binding>
-		</action>
-</animation>
-<animation>
-    <type>material</type>
-    <object-name>autohold_switch</object-name>
-    <condition>
-	       <equals>
-		             <property>sim/multiplay/generic/bool[2]</property>
-	                 <value>1</value>
-	       </equals>
-    </condition>
-    <texture>autohold_switch_LIT.png</texture>
-</animation>
-<animation>
-     <type>material</type>
-     <object-name>autohold_switch</object-name>
-     <condition>
-         <equals>
-	 	     <property>sim/multiplay/generic/bool[2]</property>
-	 	     <value>0</value>
-	     </equals>
-     </condition>
-     <texture>autohold_switch.png</texture>
-</animation>
-
-<animation>
-     <type>material</type>
-     <object-name>autohold_LIT</object-name>
-     <condition>
-         <equals>
-	 	     <property>sim/multiplay/generic/bool[3]</property>
-	 	     <value>1</value>
-	     </equals>
-     </condition>
-     <texture>autohold_LIT.png</texture>
-</animation>
-<animation>
-     <type>material</type>
-     <object-name>autohold_LIT</object-name>
-     <condition>
-         <equals>
-	 	     <property>sim/multiplay/generic/bool[3]</property>
-	 	     <value>0</value>
-	     </equals>
-     </condition>
-     <texture>panel_black.png</texture>
-</animation>
-
-
 <!-- Hand brake -->
 <animation>
 		<type>pick</type>
@@ -161,54 +90,6 @@
 </animation>
 
 
-
-<!-- Headlight -->
-<animation>
-     <type>material</type>
-     <object-name>headlight_LIT</object-name>
-     <condition>
-         <equals>
-	 	     <property>sim/multiplay/generic/int[3]</property>
-	 	     <value>1</value>
-	     </equals>
-     </condition>
-     <texture>headlight_LIT.png</texture>
-</animation>
-<animation>
-     <type>material</type>
-     <object-name>headlight_LIT</object-name>
-     <condition>
-         <equals>
-	 	     <property>sim/multiplay/generic/int[3]</property>
-	 	     <value>0</value>
-	     </equals>
-     </condition>
-     <texture>panel_black.png</texture>
-</animation>
-
-<!-- HighBeam -->
-<animation>
-     <type>material</type>
-     <object-name>longheadlight_LIT</object-name>
-     <condition>
-         <equals>
-	 	     <property>sim/multiplay/generic/bool[5]</property>
-	 	     <value>1</value>
-	     </equals>
-     </condition>
-     <texture>longheadlight_LIT.png</texture>
-</animation>
-<animation>
-     <type>material</type>
-     <object-name>longheadlight_LIT</object-name>
-     <condition>
-         <equals>
-	 	     <property>sim/multiplay/generic/bool[5]</property>
-	 	     <value>0</value>
-	     </equals>
-     </condition>
-     <texture>panel_black.png</texture>
-</animation>
 
 <!-- Indicator -->
 <animation>

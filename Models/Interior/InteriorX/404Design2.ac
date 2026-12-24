@@ -104508,7 +104508,7 @@ refs 4
 68 0 0
 kids 0
 OBJECT poly
-name "cylinder"
+name "baowenbei"
 loc 1.59354 0.871051 0.0366809
 texture "Sharing is caring.png"
 crease 45.000000
@@ -107014,7 +107014,7 @@ refs 4
 67 0.668207 0.11589
 kids 0
 OBJECT poly
-name "cylinder"
+name "baowenbei"
 loc 1.59354 0.790082 0.0366809
 texture "Sharing is caring.png"
 crease 45.000000

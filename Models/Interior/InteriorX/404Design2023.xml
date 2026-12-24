@@ -11,20 +11,6 @@
 </effect>
 
 
-<!-- Decoration -->
-<animation>
- <type>select</type>
- <object-name>baowenbei</object-name>
- <condition>
-
-     <equals>
-         <property>sim/multiplay/generic/bool[0]</property>
-         <value>1</value>
-     </equals>
-
- </condition>
-</animation>
-
 <!-- Armrest Box -->
 <animation>
     <type>pick</type>
@@ -62,6 +48,20 @@
 	<controls include="headlight-controls.xml" omit-node="y"/>
 	<animation include="front-fog-pick.xml"/>
 	<animation include="rear-fog-pick.xml"/>
+	<animation>
+		<type>translate</type>
+		<object-name>front_foglight_switch</object-name>
+		<property>sim/multiplay/generic/bool[14]</property>
+		<factor>-0.0012</factor>
+		<axis><x>0.7755673</x><y>0</y><z>0.6312648</z></axis>
+	</animation>
+	<animation>
+		<type>translate</type>
+		<object-name>rear_foglight_switch</object-name>
+		<property>sim/multiplay/generic/bool[15]</property>
+		<factor>-0.0012</factor>
+		<axis><x>0.7755673</x><y>0</y><z>0.6312648</z></axis>
+	</animation>
 	<animation>
 		<type>rotate</type><object-name>headlight_switch</object-name><object-name>headlight_index</object-name>
 		<property>sim/multiplay/generic/int[17]</property>

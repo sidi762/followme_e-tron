@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<PropertyList>
+<sim>
+	<model>
+		<livery>
+			<name type="string">Offroad-Lava Orange</name>
+			<texture-fuse>Liveries/FollowmeEV/Offroad_lava_orange.png</texture-fuse>
+		</livery>
+	</model>
+</sim>
+</PropertyList>

@@ -1,4 +1,51 @@
 <PropertyList>
+	<!-- The rocker pivots along interior_light_switch_zhou. Door is the centre detent. -->
+	<animation>
+		<type>pick</type>
+		<object-name>interior_light_switch</object-name>
+		<action>
+			<button>0</button>
+			<repeatable>false</repeatable>
+			<binding>
+				<command>property-cycle</command>
+				<property>/controls/lighting/interior/mode</property>
+				<value type="int">0</value>
+				<value type="int">1</value>
+				<value type="int">2</value>
+			</binding>
+		</action>
+	</animation>
+	<animation>
+		<type>rotate</type>
+		<object-name>interior_light_switch</object-name>
+		<property>controls/lighting/interior/mode</property>
+		<factor>8</factor>
+		<offset-deg>-8</offset-deg>
+		<center><x-m>1.61625</x-m><y-m>0</y-m><z-m>1.547285</z-m></center>
+		<axis><x>0.8902</x><y>0</y><z>0.4555</z></axis>
+	</animation>
+	<animation>
+		<type>material</type>
+		<object-name>interior_light</object-name>
+		<emission>
+			<red>1</red><green>0.94</green><blue>0.79</blue>
+			<factor-prop>controls/lighting/interior/powered</factor-prop>
+		</emission>
+	</animation>
+	<light>
+		<name>interior-light-source</name>
+		<type>point</type>
+		<position><x-m>1.58</x-m><y-m>0</y-m><z-m>1.49</z-m></position>
+		<diffuse><r>0.86</r><g>0.78</g><b>0.61</b><a>1</a></diffuse>
+		<specular><r>0.18</r><g>0.16</g><b>0.12</b><a>1</a></specular>
+		<attenuation><c>1</c><l>0.6</l><q>1.8</q></attenuation>
+		<range-m>1.6</range-m>
+	</light>
+	<animation>
+		<type>select</type>
+		<object-name>interior-light-source</object-name>
+		<condition><property>controls/lighting/interior/powered</property></condition>
+	</animation>
 	<animation>
 		<type>pick</type>
 		<object-name>glasses_case</object-name>

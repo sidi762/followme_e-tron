@@ -520,7 +520,7 @@ kids 0
 OBJECT poly
 name "button"
 loc -5.97079e-05 -0.00014951 0.000623429
-texture "D:/E/FlightGear 2018.3.2/data/Aircraft/followme_e-tron/Models/Interior/Instruments/Starter/luxury_start.png"
+texture "luxury_start.png"
 crease 100.000000
 numvert 50
 -0.00191958 0.00301021 -0.0120285
