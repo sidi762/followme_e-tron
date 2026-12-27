@@ -16,6 +16,9 @@ tmp/
 Splash/Removed
 ͼͼ
 
+# Where this machine keeps the G318 scenery
+/dev/g318/scenery.local
+
 # Private passenger model used by the EV and Limo
 /Models/people/people2.ac
 
