@@ -2,8 +2,6 @@
 # The controller owns the state and the pilot. The presentation layer only
 # reads /sim/followme/swap/* and sends start, abort and reset.
 io.include("g318_pilot.nas");
-io.include("g318_canvas.nas");
-io.include("g318_map.nas");
 
 var g318SwapRoot="/sim/followme/swap/";
 var g318Publish=func(k,v) { setprop(g318SwapRoot~k,v); };
@@ -12,8 +10,8 @@ var g318Read=func(k) { return getprop(g318SwapRoot~k); };
 var G318Swap = {
     new: func {
         var s={parents:[G318Swap], state:"absent", pilot:G318Pilot.new(),
-               screen:nil, station:nil, x:0, y:0, yaw:0, v:0, d:1e9,
-               last:nil, lastView:0, stateTime:0, stable:0, seconds:0, showing:0,
+               station:nil, x:0, y:0, yaw:0, v:0, d:1e9,
+               last:nil, lastView:0, stateTime:0, stable:0, seconds:0,
                notifiedAt:"", locked:nil, committed:0, holdEnergy:0, sequence:0,
                ready:0, active:0, marker:"", slotReady:0, ended:0,
                startX:-8.5, startY:-10.5, startYaw:-90};
@@ -105,7 +103,6 @@ var G318Swap = {
         g318Publish("cycle",me.sequence);
         g318Publish("pack-before-kwh",me.holdEnergy);
         g318Publish("pack-changed",0);
-        g318Publish("visible",1);
         var gen=me.station.generation;
         me.seconds=gen==4?144:(gen==2?240:180);
         # Optional shortened scene for repeatable QA. The normal installation
@@ -167,15 +164,6 @@ var G318Swap = {
         g318Publish("distance-m",me.station==nil?-1:me.d);
         g318Publish("x-m",me.x);g318Publish("y-m",me.y);
         g318Publish("yaw-deg",me.yaw);g318Publish("speed-kmh",me.v*3.6);
-        if (g318Read("visible")) {
-            if (me.screen==nil) me.screen=G318Canvas.new(modelManager.g318Models);
-            if (!me.screen.is_open()) me.screen.open();
-            me.showing=1;
-            me.screen.update();
-        } elsif (me.showing and me.screen!=nil) {
-            me.screen.close();
-            me.showing=0;
-        }
     },
     run: func {
         var now=me.pilot.clock();
@@ -184,7 +172,7 @@ var G318Swap = {
         var dt=now-me.last;
         var cmd=g318Read("command");
         if (cmd!=nil and cmd!="") g318Publish("command","");
-        var draw=now<me.lastView or now-me.lastView>=.18 or cmd!="" or g318Read("visible")!=me.showing;
+        var draw=now<me.lastView or now-me.lastView>=.18 or cmd!="";
         if (me.active and (dt<0 or dt>1.5)) me.stop("Simulation time discontinuity");
         if (cmd=="abort" and me.active)me.stop("Driver stopped the operation",1);
         if (getprop("/sim/freeze/master") or !getprop("/sim/signals/fdm-initialized")) {
@@ -217,18 +205,19 @@ var G318Swap = {
     },
 };
 var g318Swap=G318Swap.new();
-var showG318Swap=func { g318Publish("visible",1); };
-# A swap can only be started from the window, so the controller sleeps until
-# the window opens and again once it is closed and the car has been released.
+# A swap can only be started from a page that shows it, so the controller
+# sleeps until one is on screen, and again once it is gone and the car has
+# been released.
 var g318ControllerTick=maketimer(.025,func {
     g318Swap.run();
-    if (!g318Swap.active and !g318Swap.showing and !g318Read("visible")) g318ControllerTick.stop();
+    if (!g318Swap.active and !g318Read("visible")) g318ControllerTick.stop();
 });
 g318ControllerTick.simulatedTime=0;
 setlistener(g318SwapRoot~"visible",func(n) {
     if (!n.getBoolValue() or g318ControllerTick.isRunning) return;
     g318Swap.last=nil;
     g318ControllerTick.start();
+    g318Swap.run();
 },1,0);
 setlistener("/sim/signals/fdm-initialized",func(n) {
     if (!n.getBoolValue() and g318Swap.active) g318Swap.stop("Vehicle reinitialised");

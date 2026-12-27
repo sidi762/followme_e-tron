@@ -1,0 +1,79 @@
+# Drawing helpers for pages of a vehicle window. A page draws into any group,
+# so a display in the car can hold it as well as a dialog. Whoever shows it
+# calls update() while it is visible; a hidden page does no work.
+# FlightGear ships Latin glyphs only. This installation may add CJK glyphs to
+# the extended Liberation font, and other installations use the English texts.
+var hanFont = "LiberationFonts/LiberationSans-BoldItalic.ttf";
+var hasHanFont = func {
+	var file = resolvepath("Fonts/" ~ hanFont);
+	if (file == nil or file == "") return 0;
+	var info = io.stat(file);
+	return info != nil and info[7] > 4000000;
+}();
+
+var VehiclePage = {
+	_ink: "#16283a", _muted: "#515d6e", _blue: "#005bc4", _green: "#027b65", _red: "#be2838",
+	_bg: "#f5f5f7", _gray: "#d7dce3",
+	# Resting, hovered and pressed.
+	_buttonColors: {
+		blue: ["#005bc4", "#004fa9", "#003d86"],
+		red: ["#be2838", "#a91d2c", "#851427"],
+	},
+	_t: func(zh, en) { return hasHanFont ? zh : en; },
+	_box: func(g, x, y, w, h, fill, r=0) {
+		return g.createChild("path").rect(x, y, w, h, r > 0 ? {"border-radius": r} : nil).set("fill", fill);
+	},
+	_line: func(g, x, y, u, v, color, width=1) {
+		return g.createChild("path").moveTo(x, y).lineTo(u, v).set("fill", "none")
+			.set("stroke", color).set("stroke-width", width);
+	},
+	# latin: the text never holds Chinese, so use the upright face for it.
+	_label: func(g, x, y, text, px, color, bold=0, align="left-center", latin=0) {
+		var font = hasHanFont and !latin ? hanFont
+			: "LiberationFonts/LiberationSans-" ~ (bold ? "Bold" : "Regular") ~ ".ttf";
+		return g.createChild("text").setText(text).setFont(font).setAlignment(align)
+			.set("character-size", px).set("font-resolution", 2*px)
+			.set("fill", color).setTranslation(x, y).setBool("capture-events", 0);
+	},
+	# Named texts live in _nodes and are only written when they change.
+	_put: func(name, text) {
+		if (me._cache[name] == text) return;
+		me._nodes[name].setText(text);
+		me._cache[name] = text;
+	},
+	# instant: act on the press instead of the release, for a stop button.
+	_button: func(parent, x, y, w, id, color, run, instant=0) {
+		var page = me;
+		var g = parent.createChild("group", id).setTranslation(x, y);
+		var b = {_down: 0, _hover: 0, _enabled: 0, _color: color};
+		var face = me._box(g, 0, 0, w, 43, me._gray, 9);
+		var title = me._label(g, w/2 + (instant ? 9 : 0), 21.5, "", 16, "#ffffff", 1, "center-center");
+		if (instant) me._box(g, 20, 16, 11, 11, "#ffffff", 2).setBool("capture-events", 0);
+		var paint = func {
+			face.set("fill", b._enabled ? page._buttonColors[b._color][b._down ? 2 : b._hover] : "#dfe4ea");
+			title.set("fill", b._enabled ? "#ffffff" : "#687584");
+		};
+		b.configure = func(label, enabled, color=nil) {
+			if (color != nil) b._color = color;
+			b._enabled = enabled;
+			b._down = 0;
+			title.setText(label);
+			paint();
+		};
+		g.addEventListener("mouseenter", func { b._hover = 1; paint(); });
+		g.addEventListener("mouseleave", func { b._hover = b._down = 0; paint(); });
+		g.addEventListener("mouseup", func { b._down = 0; paint(); });
+		g.addEventListener("mousedown", func(e) {
+			if (e.button != 0 or !b._enabled) return;
+			b._down = 1;
+			paint();
+			if (instant) run();
+		});
+		g.addEventListener("click", func(e) {
+			if (e.button == 0 and b._enabled and !instant) run();
+		});
+		return b;
+	},
+	setVisible: func(on) { me._group.setVisible(on); },
+	update: func {},
+};

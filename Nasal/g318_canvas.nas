@@ -1,37 +1,10 @@
-# FollowMe G318 battery exchange. GPL-2.0-or-later.
-# This view has no FDM inputs or background timers. The swap controller owns
-# visibility and dispatches update() at 5 Hz while a view is attached. The
-# window opens from the menu only and has two pages: the station map and the
-# operations panel, which always concerns the nearest station.
-io.include("../gui/dialogs/base/window.nas");
+# Battery swap page of the battery window. GPL-2.0-or-later.
+# It always concerns the nearest station. The page only reads the swap
+# properties and sends commands: it has no FDM inputs and no timer.
+io.include("../gui/dialogs/base/page.nas");
 
-var G318Canvas = {
+var G318SwapPage = {
     _base: "/sim/followme/swap/",
-    _regular: "LiberationFonts/LiberationSans-Regular.ttf",
-    _bold: "LiberationFonts/LiberationSans-Bold.ttf",
-    _han: "LiberationFonts/LiberationSans-BoldItalic.ttf",
-    _width: 364, _height: 470,
-    _ink: "#16283a", _muted: "#515d6e", _blue: "#005bc4",
-    _bg: "#f5f5f7", _gray: "#d7dce3", _green: "#027b65",
-    _names: {
-        mengding:"Ya'an / Mengdingshan, Xinxing Road",
-        panda:"Ya'an / Panda Avenue",
-        tianquanbus:"Tianquan / Coach station",
-        tianquan:"G4218 / Tianquan service area",
-        xinduqiao:"G318 / Xinduqiao, Anliangba",
-        litang:"G318 / Litang, Sky City",
-        batang:"G318 / Batang, Zhubalong",
-        rumei:"Mangkang / Rumei Hot Spring Hotel",
-        zuogong:"Zuogong / Yuexi Resort Hotel",
-        basu:"Basu / Duola Mountain Hot Spring Hotel",
-        bomi:"Bomi / Geladandong Hotel",
-        nyingchi:"Nyingchi / Sinopec, Nanyue Avenue",
-        bangjietang:"Bangjietang / Towards Lhasa",
-        jiaoyucheng:"Lhasa / Education City",
-        cijuelin:"Lhasa / Cijuelin Avenue",
-        sangzhuzi:"Shigatse / Samzhubze Ring Road",
-        dingri:"Tingri / Everest",
-    },
     _alerts: {
         "tyre model unavailable":"请使用带轮胎模型的 FollowMe",
         "disconnect service, release manual handbrake or cancel cruise":"请断开服务车、解除手刹并关闭巡航",
@@ -69,135 +42,22 @@ var G318Canvas = {
         fault:     ["换电中断", "Check vehicle",           "检查对位和车辆状态后复位", "Check the alignment and reset when ready."],
     },
 
-    new: func(stations) {
-        var v = {parents:[G318Canvas], _stations:stations, _ranking:nil, _ranked:0, _window:nil, _canvas:nil, _root:nil,
-                 _position:nil, _zh:0, _cache:{}, _state:"absent", _page:nil, _near:nil, _active:0};
-        # This FG build provides CJK glyphs in the extended Liberation font.
-        # A stock FG installation has only Latin in that file. No new font or
-        # system path is needed, and such installations use the English UI.
-        var file = resolvepath("Fonts/" ~ v._han);
-        if (file != nil and file != "") {
-            var info = io.stat(file);
-            v._zh = info != nil and info[7] > 4000000;
-        }
+    new: func(page) {
+        var v = {parents:[G318SwapPage,VehiclePage], _group:page, _nodes:{}, _cache:{}, _state:"", _layout:nil, _command:nil};
+        v._build();
         return v;
     },
 
-    _t: func(zh,en) { return me._zh ? zh : en; },
     _read: func(name, fallback=nil) {
         var v = getprop(me._base ~ name);
         return v == nil ? fallback : v;
-    },
-    is_open: func { return me._root != nil; },
-
-    open: func {
-        if (me._window != nil) { me._window.raise(); return; }
-        if (me._root != nil) return;
-        var v=me;
-        # The driver may open this while still moving. Keep the mouse targets live without taking FG's steering/brake keys.
-        var win=canvas.Window.new([me._width,me._height],"dialog","followme-g318-swap",0);
-        me._window=win;
-        win.setTitle("G318   /   Battery Swap");
-        win.onClose=func v.close();
-        var (x,y)=win.getPosition();
-        # centerOnScreen() has already measured the logical desktop. Keep
-        # the driving view clear, including on narrow or short displays.
-        var w=2*x+me._width+2;
-        var h=2*y+me._height+24;
-        var k=math.min(1,math.min((w-12)/me._width,(h-62)/me._height));
-        var cw=int(k*me._width);
-        var ch=int(k*me._height);
-        var start=me._position == nil ? [w-cw-20,54] : me._position;
-        win.setSize(cw,ch);
-        win.setPosition(math.clamp(start[0],4,w-cw-4),math.clamp(start[1],34,h-ch-10));
-        var display=win.createCanvas();
-        me._canvas=display;
-        display.set("background",me._bg)
-            .setInt("size[0]",2*cw).setInt("size[1]",2*ch)
-            .setInt("view[0]",me._width).setInt("view[1]",me._height)
-            .setBool("mipmapping",1);
-        styleVehicleWindow(win);
-        me.mount(display.createGroup());
-        me._disconnectWheel=bindVehicleScroll(win,me._map._panel,
-            {_max_scroll:[0,1], _size:[k*me._map._w,k*me._map._h], scrollBy:func(x,y) v._map.wheel(y<0?1:-1)},
-            1,func v._page=="map");
-        display.update();
-    },
-    close: func {
-        var win=me._window;
-        me._window=nil;
-        if (win != nil) {
-            me._position=win.getPosition();
-            me._disconnectWheel();
-        }
-        me.unmount();
-        if (win != nil) win.del();
-        if (me._read("visible",0)) setprop(me._base~"visible",0);
-    },
-
-    _box: func(g,x,y,w,h,fill,r=0) {
-        return g.createChild("path").rect(x,y,w,h,r>0?{"border-radius":r}:nil).set("fill",fill);
-    },
-    _line: func(g,x,y,u,v,color,width=1) {
-        return g.createChild("path").moveTo(x,y).lineTo(u,v).set("fill","none")
-            .set("stroke",color).set("stroke-width",width);
-    },
-    _label: func(g,x,y,text,px,color,bold=0,align="left-center",latin=0) {
-        var font=me._zh and !latin ? me._han : (bold ? me._bold : me._regular);
-        return g.createChild("text").setText(text).setFont(font).setAlignment(align)
-            .set("character-size",px).set("font-resolution",2*px)
-            .set("fill",color).setTranslation(x,y).setBool("capture-events",0);
-    },
-    _put: func(name,text) {
-        if (me._cache[name] != text) {
-            me._nodes[name].setText(text);
-            me._cache[name]=text;
-        }
     },
     _send: func(command) {
         var s=me._read("state","absent");
         if (command=="start" and (s!="ready" or !me._read("can-start",1))) return;
         if (command=="reset" and s!="fault" and s!="aborted" and s!="done") return;
-        if (me._root != nil) setprop(me._base~"command",command);
+        setprop(me._base~"command",command);
     },
-    _button: func(x,w,stop) {
-        var v=me;
-        var g=me._swap.createChild("group",stop?"swap-stop":"swap-action").setTranslation(x,375);
-        var b={down:0,hover:0,enabled:stop,sent:0,command:stop?"abort":"start"};
-        var face=me._box(g,0,0,w,43,"#e2e6eb",9);
-        var title=me._label(g,w/2+(stop?9:0),21.5,stop?me._t("紧急停止","Stop"):"",16,"#ffffff",1,"center-center");
-        if (stop) me._box(g,20,16,11,11,"#ffffff",2).setBool("capture-events",0);
-        b.paint=func {
-            var c=stop ? ["#be2838","#a91d2c","#851427"] : [v._blue,"#004fa9","#003d86"];
-            face.set("fill",b.enabled ? c[b.down?2:(b.hover?1:0)] : "#dfe4ea");
-            title.set("fill",b.enabled?"#ffffff":"#687584");
-        };
-        b.configure=func(command,label) {
-            b.command=command;
-            b.enabled=command!=nil;
-            b.down=0;
-            title.setText(label);
-            b.paint();
-        };
-        g.addEventListener("mouseenter",func {b.hover=1;b.paint();});
-        g.addEventListener("mouseleave",func {b.down=0;b.hover=0;b.sent=0;b.paint();});
-        b.press=func(e) {
-            if (e.button!=0 or !b.enabled) return;
-            b.down=1;b.paint();
-            if (stop) { b.sent=1; v._send("abort"); }
-        };
-        b.release=func {b.down=0;b.paint();};
-        b.click=func(e) {
-            if (!b.sent and b.enabled and e.button==0) v._send(b.command);
-            b.sent=0;
-        };
-        g.addEventListener("mousedown",b.press);
-        g.addEventListener("mouseup",b.release);
-        g.addEventListener("click",b.click);
-        b.paint();
-        return b;
-    },
-
     # Coordinates are a fixed plan view looking into the building. +X is
     # screen-left. +Y is up. A car at yaw=0 faces down and -90 faces right.
     # Never mirror the plan when drive direction changes.
@@ -242,7 +102,7 @@ var G318Canvas = {
         var ppm=math.min(10,math.min(97/math.max(1,math.abs(sx)),117/math.max(1,math.abs(sy))));
         var tx=ox-sx*ppm;
         var ty=oy-sy*ppm;
-        var g=me._swap.createChild("group","swap-plan").setTranslation(16,76);
+        var g=me._group.createChild("group","swap-plan").setTranslation(16,76);
         n.plan=g;
         me._layout={sx:sx,sy:sy,sa:sa,ox:ox,oy:oy,ppm:ppm,side:side,
                     straightExit:straightExit,entryX:entryX};
@@ -325,65 +185,9 @@ var G318Canvas = {
         me._cache["car"]=me._cache["x"]=me._cache["y"]=me._cache["headingDeg"]=nil;
         me._state="";
     },
-    # Distances to every station, worked out when the page on screen asks for
-    # them and at most once a second. A closed window or another page costs nothing.
-    _nearby: func {
-        if (me._ranking==nil or systime()-me._ranked>=1) {
-            me._ranking=g318Ranking(me._stations);
-            me._ranked=systime();
-        }
-        return me._ranking;
-    },
-    stationName: func(key,name) {
-        if (!me._zh or name=="") return me._names[key]==nil?key:me._names[key];
-        # Every catalogue name ends in the same five characters.
-        var cut=size(name)-size("蔚来换电站");
-        return cut>0 and substr(name,cut)=="蔚来换电站" ? substr(name,0,cut) : name;
-    },
-
-    # Two equal tabs above the pages.
-    _tabs: func {
+    _build: func {
         var v=me;
-        me._box(me._root,16,8,332,30,"#e2e6eb",8);
-        me._tab={};
-        foreach (var t; [["map",18,"地图","Map"],["swap",182,"换电","Swap"]]) (func {
-            var page=t[0];
-            var g=me._root.createChild("group","swap-tab-"~page).setTranslation(t[1],10);
-            var tab={face:me._box(g,0,0,164,26,"#ffffff",7)};
-            tab.title=me._label(g,82,13,me._t(t[2],t[3]),14,me._ink,1,"center-center");
-            # The Stop button is on the swap page, so stay there while the car moves itself.
-            g.addEventListener("click",func(e) {
-                if (e.button!=0 or v._active) return;
-                v.select(page);
-                v.update();
-            });
-            me._tab[page]=tab;
-        })();
-    },
-    select: func(page) {
-        if (page==me._page) return;
-        me._page=page;
-        me._swap.setVisible(page=="swap");
-        me._map.setVisible(page=="map");
-        foreach (var name; keys(me._tab)) {
-            me._tab[name].face.set("fill-opacity",name==page?1:0);
-            me._tab[name].title.set("fill",name==page?me._ink:me._muted);
-        }
-    },
-
-    # A future in-car display can supply a scaled parent instead of a Window.
-    mount: func(parent) {
-        if (me._root!=nil) return;
-        me._root=parent.createChild("group","g318-exchange");
-        me._box(me._root,0,0,me._width,me._height,me._bg);
-        me._swap=me._root.createChild("group","swap-page").setTranslation(0,36);
-        me._map=G318Map.new(me,me._root.createChild("group","map-page").setTranslation(16,46));
-        me._tabs();
-        me._page=me._near=nil;
-        var g=me._swap;
-        me._nodes={};
-        me._cache={};
-        me._state="";
+        var g=me._group;
         var n=me._nodes;
         n.signal=g.createChild("path").circle(5,22,24).set("fill",me._blue);
         n.phase=me._label(g,36,24,"",21,me._ink,1);
@@ -392,7 +196,6 @@ var G318Canvas = {
         me._box(g,311,16,33,16,"none",4).set("stroke","#657589").set("stroke-width",1.4);
         me._box(g,345,21,3,6,"#657589",1);
         n.battery=g.createChild("path").set("fill",me._green);
-        me._layout=nil;
         var labels=[["lat","横向偏差","Lateral offset"],["long","距待命位","To staging box"],
                     ["yaw","车头角度","Heading error"],["speed","当前车速","Vehicle speed"]];
         forindex (var i;labels) {
@@ -406,18 +209,11 @@ var G318Canvas = {
         n.info=me._label(g,16,339,"",13,me._muted);
         me._box(g,16,355,332,5,"#dce2e9",2);
         n.fill=g.createChild("path").set("fill",me._blue);
-        me._action=me._button(16,189,0);
-        me._stop=me._button(215,133,1);
-        me.update();
-    },
-    unmount: func {
-        if (me._root==nil) return;
-        me._root.del();
-        me._root=me._canvas=me._nodes=me._action=me._stop=me._swap=me._map=me._tab=me._ranking=nil;
-        me._cache={};
+        me._action=me._button(g,16,375,189,"swap-action","blue",func v._send(v._command));
+        me._button(g,215,375,133,"swap-stop","red",func v._send("abort"),1)
+            .configure(me._t("紧急停止","Stop"),1);
     },
     update: func {
-        if (me._root==nil) return;
         var n=me._nodes;
         var state=me._read("state","absent");
         var phase=me._phases[state];
@@ -427,16 +223,6 @@ var G318Canvas = {
         var swapping=state=="swapping";
         var reset=state=="done" or state=="fault" or state=="aborted";
         var active=state=="reversing" or state=="aligning" or swapping or state=="exiting";
-        me._active=active;
-        # Arriving at a station or leaving it turns the page; the driver can turn it back.
-        if (me._near!=!absent) {
-            me._near=!absent;
-            me.select(absent?"map":"swap");
-        }
-        if (me._page=="map") {
-            me._map.update(me._nearby());
-            return;
-        }
         var wait=absent or state=="approach" or state=="ready" or state=="exiting" or reset;
         var sx=me._read("start-x-m",-8.5);
         var sy=me._read("start-y-m",-10.5);
@@ -458,8 +244,8 @@ var G318Canvas = {
             n.signal.set("fill",color);
             n.fill.set("fill",color);
             n.target.set("stroke",ready?"#56e6bc":"#64c5ff");
-            me._put("phase",phase[me._zh?0:1]);
-            var hint=phase[me._zh?2:3];
+            me._put("phase",phase[hasHanFont?0:1]);
+            var hint=phase[hasHanFont?2:3];
             if (state=="approach" and layout.side)
                 hint=me._t("停入侧方蓝框，车身与站房平行","Park parallel to the station in the blue box.");
             if (state=="reversing" and layout.side)
@@ -473,21 +259,23 @@ var G318Canvas = {
             me._put("hint",hint);
             n.arrows.setRotation(state=="exiting" or state=="done"?math.pi:0);
             var label=reset?me._t("复位","Reset"):(active?me._t("自动控制中","In progress"):me._t("开始换电","Start swap"));
-            me._action.configure(ready?"start":(reset?"reset":nil),label);
+            me._command=ready?"start":(reset?"reset":nil);
+            me._action.configure(label,me._command!=nil);
         }
         var name=me._read("station-name","");
         var key=me._read("station-key","");
         var dist=me._read("distance-m");
         # No building is loaded within range: name the nearest one in the catalogue.
-        if (key=="" and size(me._nearby())) {
-            key=me._ranking[0].station.key;
-            name=me._ranking[0].station.name;
-            dist=me._ranking[0].metres;
+        if (key=="") {
+            var nearest=g318Stations.nearby()[0];
+            key=nearest.station.key;
+            name=nearest.station.name;
+            dist=nearest.metres;
         }
-        name=me.stationName(key,name);
+        name=g318Stations.name(key,name);
         if (name=="") name=me._t("G318 川藏线","G318   /   Sichuan to Tibet");
         if (me._cache["place"]!=name) {
-            var width=me._zh ? size(name)/3 : size(name)*0.58;
+            var width=hasHanFont ? size(name)/3 : size(name)*0.58;
             n.place.set("character-size",math.min(14,325/math.max(1,width)));
             me._put("place",name);
         }
@@ -559,13 +347,13 @@ var G318Canvas = {
         var progress=math.clamp(me._read("progress",0),0,1);
         var sec=math.max(0,math.ceil(me._read("remaining-sec",0)));
         var msg=me._read("message","");
-        if (absent) me._put("phase",dist!=nil and dist>=0?me._t("前往换电站","Drive to station"):phase[me._zh?0:1]);
+        if (absent) me._put("phase",dist!=nil and dist>=0?me._t("前往换电站","Drive to station"):phase[hasHanFont?0:1]);
         if (swapping)
             msg=sprintf(me._t("换电进度  %.0f%%        剩余  %02d:%02d","Exchange   %.0f%%      Remaining   %02d:%02d"),
                         100*progress,int(sec/60),sec-60*int(sec/60));
-        elsif (active and msg!="") msg=me._zh and me._alerts[msg]!=nil?me._alerts[msg]:msg;
+        elsif (active and msg!="") msg=hasHanFont and me._alerts[msg]!=nil?me._alerts[msg]:msg;
         elsif (state=="fault" or state=="aborted") {
-            if (me._zh and me._alerts[msg]!=nil) msg=me._alerts[msg];
+            if (hasHanFont and me._alerts[msg]!=nil) msg=me._alerts[msg];
             elsif (size(msg)>48) msg=substr(msg,0,45)~"...";
             if (msg=="") msg=me._t("请确认车辆已停稳","Make sure the vehicle has stopped.");
         } elsif (state=="approach" and known and math.abs(da)>6)

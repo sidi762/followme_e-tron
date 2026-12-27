@@ -138,10 +138,7 @@ ModelManager.loadG318 = func() {
     print("G318_BUILDING|catalogue|",size(entries));
 };
 modelManager.loadG318();
-if (contains(modelManager,"g318Models") and getprop("/sim/aero")=="followme_e-tron-tyre")
-    io.include("g318_swap.nas");
-else {
-    var showG318Swap=func {
-        setprop("/sim/messages/copilot","Battery Swap requires followme_e-tron-tyre and the G318 building catalogue.");
-    };
-}
+# Every variant can show the map. Only the tyre model can be parked in a bay.
+io.include("g318_map.nas");
+io.include("g318_canvas.nas");
+if (getprop("/sim/aero")=="followme_e-tron-tyre") io.include("g318_swap.nas");

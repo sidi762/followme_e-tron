@@ -64,13 +64,13 @@ var rearFogPowered = poweredAuxSwitch("/controls/lighting/rear-fog");
 # Automatic driving takes priority, including when the dipped beams are on.
 var autoCrashActive = props.globals.initNode("/systems/autocrash/active", 0, "BOOL");
 var swapState = props.globals.getNode("/sim/followme/swap/state", 1);
-# AutoCrash, or the parking pilot from the start of a battery swap to its handoff.
-# The cluster telltale uses the same test.
-var automaticDriving = func {
-	if (autoCrashActive.getBoolValue()) return 1;
+# From the start of a battery swap to its handoff the parking pilot has the car.
+var swapUnderWay = func {
 	var state = swapState.getValue();
 	return state == "reversing" or state == "aligning" or state == "swapping" or state == "exiting";
 };
+# The cluster telltale uses the same test.
+var automaticDriving = func { return autoCrashActive.getBoolValue() or swapUnderWay(); };
 var drivePower = vInfo.electrical.getNode("power-state", 1);
 var lightingBus = vInfo.electrical.getNode("aux-bus-powered", 1);
 var updateRunningLights = func {

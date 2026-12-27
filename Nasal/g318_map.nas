@@ -1,9 +1,11 @@
-# Station map for the battery swap window. GPL-2.0-or-later.
+# Station map page of the battery window. GPL-2.0-or-later.
 # A schematic: the line joins the stations in route order and does not follow
 # the road. Nothing is downloaded, and nothing runs while the page is hidden:
-# the owner calls update() with a ranking (see g318Ranking) while it is shown.
+# distances are worked out when a page on screen asks, at most once a second.
 # Groups are kept shallow because FlightGear doubles its notifications with
 # every level when elements are deleted.
+
+io.include("../gui/dialogs/base/page.nas");
 
 # Every catalogue station, nearest first, with the straight-line distance.
 var g318Ranking = func(stations) {
@@ -12,6 +14,43 @@ var g318Ranking = func(stations) {
     foreach (var s; stations)
         append(ranking, {station:s, metres:here.distance_to(s.coord), course:here.course_to(s.coord)});
     return sort(ranking, func(a,b) a.metres < b.metres ? -1 : a.metres > b.metres);
+};
+
+# The catalogue as the pages see it.
+var g318Stations = {
+    _ranking: nil, _ranked: 0,
+    _names: {
+        mengding:"Ya'an / Mengdingshan, Xinxing Road",
+        panda:"Ya'an / Panda Avenue",
+        tianquanbus:"Tianquan / Coach station",
+        tianquan:"G4218 / Tianquan service area",
+        xinduqiao:"G318 / Xinduqiao, Anliangba",
+        litang:"G318 / Litang, Sky City",
+        batang:"G318 / Batang, Zhubalong",
+        rumei:"Mangkang / Rumei Hot Spring Hotel",
+        zuogong:"Zuogong / Yuexi Resort Hotel",
+        basu:"Basu / Duola Mountain Hot Spring Hotel",
+        bomi:"Bomi / Geladandong Hotel",
+        nyingchi:"Nyingchi / Sinopec, Nanyue Avenue",
+        bangjietang:"Bangjietang / Towards Lhasa",
+        jiaoyucheng:"Lhasa / Education City",
+        cijuelin:"Lhasa / Cijuelin Avenue",
+        sangzhuzi:"Shigatse / Samzhubze Ring Road",
+        dingri:"Tingri / Everest",
+    },
+    nearby: func {
+        if (me._ranking==nil or systime()-me._ranked>=1) {
+            me._ranking=g318Ranking(modelManager.g318Models);
+            me._ranked=systime();
+        }
+        return me._ranking;
+    },
+    name: func(key,name) {
+        if (!hasHanFont or name=="") return me._names[key]==nil?key:me._names[key];
+        # Every catalogue name ends in the same five characters.
+        var cut=size(name)-size("蔚来换电站");
+        return cut>0 and substr(name,cut)=="蔚来换电站" ? substr(name,0,cut) : name;
+    },
 };
 
 var G318Map = {
@@ -27,13 +66,12 @@ var G318Map = {
     },
     _compass: [["北","N"],["东北","NE"],["东","E"],["东南","SE"],["南","S"],["西南","SW"],["西","W"],["西北","NW"]],
 
-    # ui is the owning G318Canvas, for its fonts, colours and language.
-    new: func(ui, page) {
-        var m = {parents:[G318Map], _ui:ui, _zoom:0, _follow:1, _centre:nil, _stations:nil,
+    new: func(page) {
+        var m = {parents:[G318Map,VehiclePage], _zoom:0, _follow:1, _centre:nil, _stations:nil,
                  _nearest:nil, _cache:{}, _nextWheel:0, _shown:nil, _car:nil, _listed:nil};
         m._group = page;
         m._panel = page.createChild("group");
-        ui._box(m._panel,0,0,m._w,m._h,"#142538",12);
+        m._box(m._panel,0,0,m._w,m._h,"#142538",12);
         # Everything that moves is one layer, clipped to the panel around it.
         m._layer = m._panel.createChild("group");
         m._layer.setClipByBoundingBox([3,3,m._w-3,m._h-3]);
@@ -45,7 +83,7 @@ var G318Map = {
         m._heading = m._arrow.createChild("path").moveTo(0,-7).lineTo(5.5,5.5).lineTo(0,3)
             .lineTo(-5.5,5.5).close().set("fill","#0078f1");
         m._scale = m._panel.createChild("path").set("fill","none").set("stroke","#bed2e2").set("stroke-width",1.5);
-        m._scaleText = ui._label(m._panel,14,m._h-24,"",11,"#bed2e2",0,"left-center",1);
+        m._scaleText = m._label(m._panel,14,m._h-24,"",11,"#bed2e2",0,"left-center",1);
 
         m._panel.addEventListener("drag",func(e) m.pan(e.deltaX,e.deltaY));
         m._panel.addEventListener("wheel",func(e) { if (e.deltaY != 0) m.wheel(e.deltaY > 0 ? 1 : -1); });
@@ -56,7 +94,7 @@ var G318Map = {
             .moveTo(5,14).horiz(4).moveTo(19,14).horiz(4)
             .set("fill","none").set("stroke","#ffffff").set("stroke-width",1.5).setBool("capture-events",0);
 
-        ui._label(m._group,0,240,ui._t("最近的换电站（直线距离）","Nearest stations (straight line)"),13,ui._muted);
+        m._label(m._group,0,240,m._t("最近的换电站（直线距离）","Nearest stations (straight line)"),13,m._muted);
         m._list = [];
         for (var i=0; i<m._rows; i+=1) m._row(i);
         return m;
@@ -64,8 +102,8 @@ var G318Map = {
 
     _key: func(y, text, action) {
         var g = me._panel.createChild("group").setTranslation(me._w-36,y);
-        var face = me._ui._box(g,0,0,28,28,"#30485e",7);
-        me._ui._label(g,14,13.5,text,18,"#ffffff",1,"center-center",1);
+        var face = me._box(g,0,0,28,28,"#30485e",7);
+        me._label(g,14,13.5,text,18,"#ffffff",1,"center-center",1);
         g.addEventListener("mouseenter",func face.set("fill","#40607c"));
         g.addEventListener("mouseleave",func face.set("fill","#30485e"));
         g.addEventListener("drag",func(e) e.stopPropagation());
@@ -76,16 +114,15 @@ var G318Map = {
     # Clicking a row shows that station on the map.
     _row: func(i) {
         var m = me;
-        var ui = me._ui;
         var g = me._group.createChild("group").setTranslation(0,254+39*i);
-        var row = {entry:nil, face:ui._box(g,-6,1,me._w+12,37,ui._bg,7)};
-        if (i > 0) ui._line(g,0,0,me._w,0,ui._gray);
-        g.createChild("path").circle(4,5,19.5).set("fill",i == 0 ? ui._blue : "#9aa7b5");
-        row.name = ui._label(g,18,19.5,"",14,ui._ink,1);
-        row.direction = ui._label(g,me._w-76,19.5,"",13,ui._muted,0,"right-center");
-        row.distance = ui._label(g,me._w,19.5,"",14,ui._ink,1,"right-center",1);
+        var row = {entry:nil, face:m._box(g,-6,1,me._w+12,37,m._bg,7)};
+        if (i > 0) m._line(g,0,0,me._w,0,m._gray);
+        g.createChild("path").circle(4,5,19.5).set("fill",i == 0 ? m._blue : "#9aa7b5");
+        row.name = m._label(g,18,19.5,"",14,m._ink,1);
+        row.direction = m._label(g,me._w-76,19.5,"",13,m._muted,0,"right-center");
+        row.distance = m._label(g,me._w,19.5,"",14,m._ink,1,"right-center",1);
         g.addEventListener("mouseenter",func row.face.set("fill","#e8ecf1"));
-        g.addEventListener("mouseleave",func row.face.set("fill",ui._bg));
+        g.addEventListener("mouseleave",func row.face.set("fill",m._bg));
         g.addEventListener("click",func(e) {
             if (e.button == 0 and row.entry != nil) m.show(row.entry.station.coord);
         });
@@ -114,9 +151,9 @@ var G318Map = {
             var pin = {station:r.station, dot:me._layer.createChild("path").circle(5)
                 .set("fill","#6ad8c3").set("stroke","#142538").set("stroke-width",1.5)};
             var names = contains(me._labels,r.station.key) ? me._labels[r.station.key] : [r.station.key,r.station.key];
-            pin.text = me._ui._t(names[0],names[1]);
-            pin.width = me._ui._zh ? size(pin.text)/3*11 : size(pin.text)*5.8;
-            pin.label = me._ui._label(me._layer,0,0,pin.text,11,"#dcebf6",0,"center-center");
+            pin.text = me._t(names[0],names[1]);
+            pin.width = hasHanFont ? size(pin.text)/3*11 : size(pin.text)*5.8;
+            pin.label = me._label(me._layer,0,0,pin.text,11,"#dcebf6",0,"center-center");
             append(me._stations,pin);
         }
     },
@@ -234,8 +271,8 @@ var G318Map = {
         if (metres < 1000) return sprintf("%.0f m",metres);
         return sprintf(metres < 100000 ? "%.1f km" : "%.0f km",metres/1000);
     },
-    update: func(ranking) {
-        if (ranking == nil or !size(ranking)) return;
+    update: func {
+        var ranking = g318Stations.nearby();
         me._car = [getprop("/position/latitude-deg"),getprop("/position/longitude-deg"),
                    getprop("/orientation/heading-deg")];
         if (me._car[0] == nil or me._car[1] == nil or me._car[2] == nil) return;
@@ -252,8 +289,8 @@ var G318Map = {
             row.entry = i < size(ranking) ? ranking[i] : nil;
             if (row.entry == nil) continue;
             var compass = me._compass[math.mod(int((row.entry.course+22.5)/45),8)];
-            var name = me._ui.stationName(row.entry.station.key,row.entry.station.name);
-            var shown = [name,me._ui._t(compass[0],compass[1]),me.distanceText(row.entry.metres)];
+            var name = g318Stations.name(row.entry.station.key,row.entry.station.name);
+            var shown = [name,me._t(compass[0],compass[1]),me.distanceText(row.entry.metres)];
             forindex (var j; shown) {
                 if (row["shown"] != nil and row.shown[j] == shown[j]) continue;
                 [row.name,row.direction,row.distance][j].setText(shown[j]);
@@ -261,5 +298,4 @@ var G318Map = {
             row.shown = shown;
         }
     },
-    setVisible: func(on) { me._group.setVisible(on); },
 };

@@ -180,6 +180,26 @@ var chargeBatteryStart = func {
     setprop("/sim/sound/voices/pilot", message);
 };
 
+# Call the service truck or send it away, which also unplugs the cable.
+var callServiceTruck = func(wanted) {
+    if (!wanted) connectChargeCable(0);
+    setprop("/services/service-truck/enable", wanted);
+    if (wanted) {
+        setprop("/sim/sound/voices/pilot", "Hey there! How can I help?");
+    } else {
+        setprop("/sim/sound/voices/pilot", "Goodbye, drive safe!");
+        settimer(func { setprop("/sim/sound/voices/copilot", "Thanks comrade!"); }, 2);
+    }
+};
+# The connector itself refuses while the drive is on (electrical.nas).
+var connectChargeCable = func(wanted) {
+    var cable = "/services/service-truck/connect";
+    if (wanted == getprop(cable)) return;
+    setprop(cable, wanted);
+    if (getprop(cable)) charging_cap.open();
+    else charging_cap.close();
+};
+
 # Parking Radar
 #//Rear: covers the 1.5 m bumper and widens to 3 m at the 3 m range
 var parkingRadar = Radar.new(height: 0.3, installCoordX: 0, installCoordY: 3.8, maxRange: 3, maxWidth: 3,

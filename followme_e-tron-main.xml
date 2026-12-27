@@ -28,14 +28,6 @@
     			<menu n="10">
     				<label>Follow Me EV</label>
     				<enabled type="bool">true</enabled>
-                <!-- FollowMe G318 swap -->
-                <item>
-                    <label>Battery Swap</label>
-                    <binding>
-                        <command>nasal</command>
-                        <script>followme.showG318Swap()</script>
-                    </binding>
-                </item>
     				<item>
     					<label>Show Options</label>
     					<binding>
@@ -46,8 +38,8 @@
     				<item>
     					<label>Battery Management</label>
     					<binding>
-    						<command>dialog-show</command>
-    						<dialog-name>battery-management</dialog-name>
+    						<command>nasal</command>
+    						<script>dialogs.batteryWindow.open()</script>
     					</binding>
     				</item>
                     <item>
@@ -610,6 +602,7 @@
             <file>Aircraft/followme_e-tron/gui/dialogs/config.nas</file>
             <file>Aircraft/followme_e-tron/gui/dialogs/vehicle-dialog.nas</file>
             <file>Aircraft/followme_e-tron/gui/dialogs/config-dialog.nas</file>
+            <file>Aircraft/followme_e-tron/gui/dialogs/battery-window.nas</file>
         </dialogs>
         <save>
     	<file>Aircraft/followme_e-tron/Nasal/save.nas</file>
