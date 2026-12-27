@@ -375,7 +375,8 @@ var outputForce = func(force){
 props.getNode("systems/welcome-message", 1).setValue(3);
 var mainSwitchStarted = 0;
 var startEngine = func(my_engine){
-    if(!getprop("/services/service-truck/connect") and !getprop("/controls/is-recharging")){
+    var lockReason = followme.driveLockReason();
+    if(lockReason == nil){
         smartInstruments.smartInstruments.startUp();
         var signal = my_engine.startEngine();
         if(signal){
@@ -396,8 +397,7 @@ var startEngine = func(my_engine){
         }
 
     }else{
-        #screen.log.write("Disconnect the charge cable before starting.", 0, 0.584, 1);
-        setprop("/sim/sound/voices/pilot", "Disconnect the charge cable before starting.");
+        setprop("/sim/sound/voices/pilot", lockReason);
     }
 }
 

@@ -61,20 +61,28 @@ var frontFogPowered = poweredAuxSwitch("/controls/lighting/front-fog");
 var rearFogPowered = poweredAuxSwitch("/controls/lighting/rear-fog");
 
 # The front strip shares its blue channel with the white daytime lights.
-# AutoCrash takes priority, including when the dipped beams are on.
+# Automatic driving takes priority, including when the dipped beams are on.
 var autoCrashActive = props.globals.initNode("/systems/autocrash/active", 0, "BOOL");
+var swapState = props.globals.getNode("/sim/followme/swap/state", 1);
+# AutoCrash, or the parking pilot from the start of a battery swap to its handoff.
+# The cluster telltale uses the same test.
+var automaticDriving = func {
+	if (autoCrashActive.getBoolValue()) return 1;
+	var state = swapState.getValue();
+	return state == "reversing" or state == "aligning" or state == "swapping" or state == "exiting";
+};
 var drivePower = vInfo.electrical.getNode("power-state", 1);
 var lightingBus = vInfo.electrical.getNode("aux-bus-powered", 1);
 var updateRunningLights = func {
 	var ready = drivePower.getValue() == "ready" and lightingBus.getBoolValue();
-	var blue = ready and autoCrashActive.getBoolValue();
+	var blue = ready and automaticDriving();
 	var white = ready and !blue and vInfo.lighting.headlight.getIntValue() < 2
 		and !vInfo.lighting.highBeam.getBoolValue();
 	vInfo.lighting.setBoolValue("front-strip", white or blue);
 	vInfo.lighting.setBoolValue("daytime-running", white);
 	vInfo.lighting.setBoolValue("autocrash", blue);
 };
-foreach (var input; [drivePower, lightingBus, autoCrashActive, vInfo.lighting.headlight, vInfo.lighting.highBeam])
+foreach (var input; [drivePower, lightingBus, autoCrashActive, swapState, vInfo.lighting.headlight, vInfo.lighting.highBeam])
 	setlistener(input, updateRunningLights, 0, 0);
 updateRunningLights();
 

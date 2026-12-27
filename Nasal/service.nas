@@ -205,3 +205,6 @@ var modelManager = ModelManager.new(path);
 
 #//modelManager.addModel(serviceStationModel);
 modelManager.start();
+
+# FollowMe G318 buildings (read-only catalogue)
+io.include("g318_buildings.nas");

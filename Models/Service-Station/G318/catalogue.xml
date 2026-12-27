@@ -1,0 +1,241 @@
+<?xml version='1.0' encoding='utf-8'?>
+<PropertyList>
+  <models>
+    <key>mengding</key>
+    <name>雅安蒙顶山新兴路蔚来换电站</name>
+    <info>雅安市名山区新兴路，王老吉雅安产业园以西</info>
+    <path>Models/Service-Station/G318/pss-mengding.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">30.064508300000</lat>
+    <lon type="double">103.102130800000</lon>
+    <alt type="double">602.44548317</alt>
+    <forward-e type="double">-0.0549212605</forward-e>
+    <forward-n type="double">-0.9984906886</forward-n>
+    <outward-deg type="double">3.1343216773</outward-deg>
+    <generation type="int">2</generation>
+  </models>
+  <models>
+    <key>panda</key>
+    <name>雅安雨城区熊猫大道蔚来换电站</name>
+    <info>雅安市雨城区熊猫大道正黄金域首府附近</info>
+    <path>Models/Service-Station/G318/pss-panda.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">30.016832700000</lat>
+    <lon type="double">103.051159100000</lon>
+    <alt type="double">555.01957956</alt>
+    <forward-e type="double">-0.5223618476</forward-e>
+    <forward-n type="double">0.8527239296</forward-n>
+    <outward-deg type="double">148.6109361654</outward-deg>
+    <generation type="int">4</generation>
+  </models>
+  <models>
+    <key>tianquanbus</key>
+    <name>雅安天全县客运站蔚来换电站</name>
+    <info>雅安市天全县城厢镇天全汽车客运站，下村路附近</info>
+    <path>Models/Service-Station/G318/pss-tianquanbus.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">30.055763600000</lat>
+    <lon type="double">102.755877100000</lon>
+    <alt type="double">754.09481999</alt>
+    <forward-e type="double">0.1507280072</forward-e>
+    <forward-n type="double">-0.9885752717</forward-n>
+    <outward-deg type="double">351.3682261982</outward-deg>
+    <generation type="int">0</generation>
+  </models>
+  <models>
+    <key>tianquan</key>
+    <name>G4218 雅叶高速天全服务区蔚来换电站</name>
+    <info>雅安市天全县思经镇，G4218 天全服务区叶城方向</info>
+    <path>Models/Service-Station/G318/pss-tianquan.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">30.032847100000</lat>
+    <lon type="double">102.735160000000</lon>
+    <alt type="double">852.42166405</alt>
+    <forward-e type="double">-0.9291571843</forward-e>
+    <forward-n type="double">-0.3696849020</forward-n>
+    <outward-deg type="double">68.2219761022</outward-deg>
+    <generation type="int">3</generation>
+  </models>
+  <models>
+    <key>xinduqiao</key>
+    <name>G318 新都桥安良坝服务区蔚来换电站</name>
+    <info>甘孜州康定市新都桥镇，G318 安良坝服务区</info>
+    <path>Models/Service-Station/G318/pss-xinduqiao.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">30.075006500000</lat>
+    <lon type="double">101.612716600000</lon>
+    <alt type="double">3596.37842028</alt>
+    <forward-e type="double">0.1690371058</forward-e>
+    <forward-n type="double">-0.9856096879</forward-n>
+    <outward-deg type="double">350.3117647562</outward-deg>
+    <generation type="int">4</generation>
+  </models>
+  <models>
+    <key>litang</key>
+    <name>G318 理塘天空之城蔚来换电站</name>
+    <info>甘孜州理塘县高城镇，理亚公路旁天空之城主题服务区</info>
+    <path>Models/Service-Station/G318/pss-litang.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">29.992339100000</lat>
+    <lon type="double">100.293188200000</lon>
+    <alt type="double">3984.20084927</alt>
+    <forward-e type="double">-0.4669681458</forward-e>
+    <forward-n type="double">-0.8842741378</forward-n>
+    <outward-deg type="double">27.7491949668</outward-deg>
+    <generation type="int">4</generation>
+  </models>
+  <models>
+    <key>batang</key>
+    <name>G318 巴塘竹巴龙服务区蔚来换电站</name>
+    <info>甘孜州巴塘县竹巴龙乡 G318 服务区，405 工班附近</info>
+    <path>Models/Service-Station/G318/pss-batang.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">29.874543400000</lat>
+    <lon type="double">99.039921700000</lon>
+    <alt type="double">2493.11823959</alt>
+    <forward-e type="double">-0.4137348729</forward-e>
+    <forward-n type="double">-0.9103974160</forward-n>
+    <outward-deg type="double">24.3844734338</outward-deg>
+    <generation type="int">4</generation>
+  </models>
+  <models>
+    <key>rumei</key>
+    <name>芒康如美温泉大酒店蔚来换电站</name>
+    <info>昌都市芒康县如美镇竹卡村，G318 如美温泉大酒店</info>
+    <path>Models/Service-Station/G318/pss-rumei.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">29.623862318240</lat>
+    <lon type="double">98.354089263652</lon>
+    <alt type="double">2654.10061796</alt>
+    <forward-e type="double">0.9999992326</forward-e>
+    <forward-n type="double">0.0012388983</forward-n>
+    <outward-deg type="double">269.9290121355</outward-deg>
+    <generation type="int">0</generation>
+  </models>
+  <models>
+    <key>zuogong</key>
+    <name>左贡悦溪度假酒店蔚来换电站</name>
+    <info>昌都市左贡县旺达镇新区，悦溪度假酒店（红旗广场店）</info>
+    <path>Models/Service-Station/G318/pss-zuogong.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">29.670489800000</lat>
+    <lon type="double">97.845755900000</lon>
+    <alt type="double">3796.57338685</alt>
+    <forward-e type="double">-0.9262999102</forward-e>
+    <forward-n type="double">-0.3767870438</forward-n>
+    <outward-deg type="double">67.8547446139</outward-deg>
+    <generation type="int">4</generation>
+  </models>
+  <models>
+    <key>basu</key>
+    <name>八宿多拉神山温泉宾馆蔚来换电站</name>
+    <info>昌都市八宿县白玛镇东，G318 多拉神山游客接待中心对面</info>
+    <path>Models/Service-Station/G318/pss-basu.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">30.066321600000</lat>
+    <lon type="double">96.946591700000</lon>
+    <alt type="double">3212.83871709</alt>
+    <forward-e type="double">-0.5910036207</forward-e>
+    <forward-n type="double">0.8066689038</forward-n>
+    <outward-deg type="double">143.8943021506</outward-deg>
+    <generation type="int">4</generation>
+  </models>
+  <models>
+    <key>bomi</key>
+    <name>波密格拉丹东酒店蔚来换电站</name>
+    <info>林芝市波密县扎木镇，G318 波密格拉丹东酒店</info>
+    <path>Models/Service-Station/G318/pss-bomi.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">29.876783900000</lat>
+    <lon type="double">95.743815700000</lon>
+    <alt type="double">2726.40022616</alt>
+    <forward-e type="double">0.2386948931</forward-e>
+    <forward-n type="double">0.9710946133</forward-n>
+    <outward-deg type="double">193.7752690669</outward-deg>
+    <generation type="int">4</generation>
+  </models>
+  <models>
+    <key>nyingchi</key>
+    <name>林芝中国石化南粤大道蔚来换电站</name>
+    <info>林芝市巴宜区南粤大道，中国石化加油站</info>
+    <path>Models/Service-Station/G318/pss-nyingchi.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">29.605674900000</lat>
+    <lon type="double">94.362978600000</lon>
+    <alt type="double">2978.95892717</alt>
+    <forward-e type="double">0.8553673052</forward-e>
+    <forward-n type="double">-0.5180219813</forward-n>
+    <outward-deg type="double">301.1965865440</outward-deg>
+    <generation type="int">3</generation>
+  </models>
+  <models>
+    <key>bangjietang</key>
+    <name>工布江达邦杰塘服务区（拉萨方向）蔚来换电站</name>
+    <info>林芝市工布江达县，G4218 林拉公路邦杰塘服务区往拉萨侧</info>
+    <path>Models/Service-Station/G318/pss-bangjietang.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">29.912957800000</lat>
+    <lon type="double">92.356559000000</lon>
+    <alt type="double">4492.31374586</alt>
+    <forward-e type="double">0.6232500858</forward-e>
+    <forward-n type="double">-0.7820225895</forward-n>
+    <outward-deg type="double">321.5283574378</outward-deg>
+    <generation type="int">4</generation>
+  </models>
+  <models>
+    <key>jiaoyucheng</key>
+    <name>拉萨城关区教育城蔚来换电站</name>
+    <info>拉萨市城关区勤学路，琅赛 11 区北侧</info>
+    <path>Models/Service-Station/G318/pss-jiaoyucheng.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">29.644114900000</lat>
+    <lon type="double">91.211637700000</lon>
+    <alt type="double">3667.89222342</alt>
+    <forward-e type="double">-0.9949011359</forward-e>
+    <forward-n type="double">-0.1008549939</forward-n>
+    <outward-deg type="double">84.2100962466</outward-deg>
+    <generation type="int">4</generation>
+  </models>
+  <models>
+    <key>cijuelin</key>
+    <name>拉萨慈觉林大道蔚来换电站</name>
+    <info>拉萨市堆龙德庆区，红星美凯龙临路侧</info>
+    <path>Models/Service-Station/G318/pss-cijuelin.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">29.638848000000</lat>
+    <lon type="double">91.090354000000</lon>
+    <alt type="double">3653.65182652</alt>
+    <forward-e type="double">0.1712562790</forward-e>
+    <forward-n type="double">-0.9852265155</forward-n>
+    <outward-deg type="double">350.1411409157</outward-deg>
+    <generation type="int">2</generation>
+  </models>
+  <models>
+    <key>sangzhuzi</key>
+    <name>日喀则桑珠孜区环城路蔚来换电站</name>
+    <info>日喀则市桑珠孜区环城路，加孜拉</info>
+    <path>Models/Service-Station/G318/pss-sangzhuzi.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">29.181353600000</lat>
+    <lon type="double">88.912233300000</lon>
+    <alt type="double">3867.01436568</alt>
+    <forward-e type="double">0.4436336485</forward-e>
+    <forward-n type="double">-0.8962082269</forward-n>
+    <outward-deg type="double">333.5661230860</outward-deg>
+    <generation type="int">4</generation>
+  </models>
+  <models>
+    <key>dingri</key>
+    <name>定日珠峰蔚来换电站</name>
+    <info>日喀则市定日县协格尔镇，云上四季酒店（珠峰大本营店）西北侧</info>
+    <path>Models/Service-Station/G318/pss-dingri.osgb</path>
+    <hdg type="double">0</hdg>
+    <lat type="double">28.642203300000</lat>
+    <lon type="double">87.174252300000</lon>
+    <alt type="double">4323.28417253</alt>
+    <forward-e type="double">0.5399920021</forward-e>
+    <forward-n type="double">-0.8416701478</forward-n>
+    <outward-deg type="double">327.0692878977</outward-deg>
+    <generation type="int">4</generation>
+  </models>
+</PropertyList>

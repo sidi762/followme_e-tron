@@ -317,7 +317,7 @@ var SmartInstruments = {
             }
         } elsif (page == "assist") {
             var speed = autospeed.active ? sprintf("%.0f km/h", autospeed.targetSpeed*1.852) : "";
-            var label = autopilot.road_check_timer.isRunning ? "AUTO" : (autospeed.active ? "CRUISE" : "STANDBY");
+            var label = followme.automaticDriving() ? "AUTO" : (autospeed.active ? "CRUISE" : "STANDBY");
             me.assistState.setText(label ~ (speed == "" ? "" : "   " ~ speed));
         } elsif (page == "radar") {
 			me.frontRadarDisplay.update();
@@ -401,7 +401,7 @@ var SmartInstruments = {
         me.highbeamSign.setVisible(me.information.lighting.highBeam.getBoolValue());
 		# Allow for the small groundspeed fluctuations at a standstill.
 		me.readySign.setVisible(engine.engine_1.isRunning() and math.abs(me.information.getSpeedKMH()) <= 0.5);
-        me.autopilotSign.setVisible(autopilot.road_check_timer.isRunning);
+        me.autopilotSign.setVisible(followme.automaticDriving());
         me.cruiseSign.setVisible(autospeed.active);
     },
     selfTest: func(){

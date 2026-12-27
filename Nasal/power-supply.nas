@@ -29,9 +29,19 @@ var setPowerState = func(state) {
 };
 setPowerState("off");
 
+# Why the drive must stay off, or nil. The start button announces the reason
+# and the contactor request below enforces it for every other caller.
+var driveLockReason = func {
+    if (getprop("/services/service-truck/connect") or getprop("/controls/is-recharging"))
+        return "Disconnect the charge cable before starting.";
+    if (getprop("/sim/followme/swap/state") == "swapping")
+        return "Battery swap in progress. Wait until it finishes before starting.";
+    return nil;
+};
+
 var requestDrivePower = func {
     updateElectrical();
-    if (supplyCableConnected or cSource.remaining <= 0 or cSource_small.remaining <= 0)
+    if (driveLockReason() != nil or cSource.remaining <= 0 or cSource_small.remaining <= 0)
         return 0;
     if (powerState == "off") setPowerState("precharge");
     return 1;
