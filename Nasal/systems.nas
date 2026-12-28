@@ -272,21 +272,40 @@ var testingProgram_2 = func(){
 #setlistener("/controls/gear/brake-left", brakeWithABS);
 
 # Others
-var resetOnPosition = func(){
-    var lat = props.getNode("/position/latitude-deg").getValue();
-    var lon = props.getNode("/position/longitude-deg").getValue();
+#// Without a heading the car takes the one it had at startup. Without an altitude, in
+#// metres above sea level, FlightGear puts it on the ground.
+var repositionCar = func(lat, lon, heading=nil, altitude=nil){
+    if(heading == nil) heading = getprop("/sim/presets/heading-deg");
+    #// The presets place the center of gravity, while /position is a point further forward.
+    var cgLat = getprop("/fdm/jsbsim/position/lat-geod-deg");
+    var cgLon = getprop("/fdm/jsbsim/position/long-gc-deg");
+    if(cgLat != nil and cgLon != nil and heading != nil){
+        var cg = geo.Coord.new().set_latlon(cgLat, cgLon);
+        var place = geo.Coord.new().set_latlon(lat, lon);
+        place.apply_course_distance(heading + 180, cg.distance_to(geo.aircraft_position()));
+        lat = place.lat();
+        lon = place.lon();
+    }
     #// Clear the other presets to prevent issues
     props.getNode("/sim/presets/carrier", 1).setValue("");
     props.getNode("/sim/presets/parkpos", 1).setValue("");
     props.getNode("/sim/presets/airport-id", 1).setValue("");
     props.getNode("/sim/presets/runway", 1).setValue("");
     props.getNode("/sim/presets/runway-requested", 1).setValue(0);
-    props.getNode("/sim/presets/altitude-ft", 1).setValue("-9999");
+    props.getNode("/sim/presets/altitude-ft", 1).setValue(altitude == nil ? -9999 : altitude * M2FT);
+    props.getNode("/sim/presets/onground", 1).setValue(altitude == nil);
     props.getNode("/sim/presets/airspeed-kt", 1).setValue(0);
+    if(heading != nil) props.getNode("/sim/presets/heading-deg", 1).setValue(heading);
     #// Set the latlon in the presets
     props.getNode("/sim/presets/latitude-deg", 1).setValue(lat);
     props.getNode("/sim/presets/longitude-deg", 1).setValue(lon);
     fgcommand("reposition");
+}
+
+var resetOnPosition = func(){
+    var lat = props.getNode("/position/latitude-deg").getValue();
+    var lon = props.getNode("/position/longitude-deg").getValue();
+    repositionCar(lat, lon);
 
     #//The old method, kept for educational purposes
     #//var groundAlt = props.getNode("/position/ground-elev-ft").getValue();

@@ -109,9 +109,11 @@ var vehicleDialog = {
 		me._button(right, y, half, "Quick Recharge", func followme.quickRecharge());
 		me._button(0, y + 29, half, "Reset Airbag", func followme.safety.reset());
 		me._button(right, y + 29, half, "Reset Here", func followme.resetOnPosition());
-		me._text(me._body, 0, y + 65, "Airbag reset disables the safety system.", 12, me._secondary);
+		me._button(0, y + 58, w, "Reset Nearby", func followme.teleport.goNearby());
+		me._text(me._body, 0, y + 94, "Reset Nearby finds the closest road or dry ground.", 12, me._secondary);
+		me._text(me._body, 0, y + 111, "Airbag reset disables the safety system.", 12, me._secondary);
 
-		y = me._heading(y + 83, "Engine");
+		y = me._heading(y + 129, "Engine");
 		var running = me._text(me._body, w, y - 12, "", 12, me._secondary, 0, "right-center");
 		me._watch("/controls/engines/engine/started", func(v) running.setText(v == 1 ? "Running" : "Stopped"));
 		me._button(0, y, half, "Start Engine", func engine.startEngine(engine.engine_1));

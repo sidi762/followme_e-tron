@@ -50,6 +50,13 @@
     					</binding>
     				</item>
                     <item>
+    					<label>Teleport</label>
+    					<binding>
+    						<command>nasal</command>
+    						<script>dialogs.teleportWindow.open()</script>
+    					</binding>
+    				</item>
+                    <item>
     					<label>Select Livery</label>
     					<binding>
     						<command>nasal</command>
@@ -563,6 +570,7 @@
             <file>Aircraft/followme_e-tron/Nasal/steering.nas</file>
     	    <file>Aircraft/followme_e-tron/Nasal/save.nas</file>
 			<file>Aircraft/followme_e-tron/Nasal/settings.nas</file>
+			<file>Aircraft/followme_e-tron/Nasal/teleport.nas</file>
     	</followme>
     	<!--<screen>
     		<file>Aircraft/followme_e-tron/Nasal/SmartScreen.nas</file>
@@ -605,6 +613,7 @@
             <file>Aircraft/followme_e-tron/gui/dialogs/vehicle-dialog.nas</file>
             <file>Aircraft/followme_e-tron/gui/dialogs/config-dialog.nas</file>
             <file>Aircraft/followme_e-tron/gui/dialogs/battery-window.nas</file>
+			<file>Aircraft/followme_e-tron/gui/dialogs/teleport-window.nas</file>
         </dialogs>
         <save>
     	<file>Aircraft/followme_e-tron/Nasal/save.nas</file>

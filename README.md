@@ -31,6 +31,7 @@ Being the very first electric car in FlightGear, the Follow me e-tron features a
 * Different interior styles to choose from.  
 * Save / Resume function.  
 * Remembers the vehicle configuration between sessions.  
+* Teleport to multiplayer pilots.  
 
 Authors:     
 Sidi Liang(FGPRC-0762, sidi.liang@gmail.com): FDM, Engine, Nasal, Systems, Instruments, Models, Textures, Effects  
