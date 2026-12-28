@@ -40,4 +40,9 @@
 		<emission><red-prop>sim/multiplay/generic/bool[15]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[15]</blue-prop><factor>-0.424</factor><offset>0.482</offset></emission>
 	</animation>
 	<controls include="panel-brightness.xml" omit-node="y"/>
+	<animation include="../display-power.xml">
+		<object-name>center_display</object-name><object-name>second_screen</object-name><object-name>climate_panel</object-name>
+		<ambient><red>0.647</red><green>0.647</green><blue>0.647</blue></ambient>
+		<emission><red>0.482</red><green>0.482</green><blue>0.482</blue></emission>
+	</animation>
 </PropertyList>

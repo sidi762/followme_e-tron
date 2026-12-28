@@ -53631,7 +53631,7 @@ refs 4
 0 0.127876 0.638264
 kids 0
 OBJECT poly
-name "box"
+name "climate_panel"
 loc 1.31731 0.858658 0.0437756
 texture "airconditioning0.png"
 crease 45.000000
@@ -53706,7 +53706,7 @@ refs 32
 23 0.221471 0.253592
 kids 0
 OBJECT poly
-name "box"
+name "climate_panel"
 loc 1.32623 0.85953 -0.0696749
 texture "airconditioning0.png"
 crease 45.000000
@@ -79098,7 +79098,7 @@ refs 32
 16 0.547527 0.904017
 kids 0
 OBJECT poly
-name "box"
+name "climate_panel"
 loc -0.0278038 0.38209 0.00569297
 texture "airconditioning0.png"
 crease 45.000000

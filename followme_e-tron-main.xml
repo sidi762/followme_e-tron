@@ -126,6 +126,7 @@
 			<bool n="17" alias="/controls/lighting/front-strip"/>
 			<bool n="18" alias="/controls/lighting/daytime-running"/>
 			<bool n="19" alias="/controls/lighting/autocrash"/>
+			<bool n="20" alias="/systems/displays/powered"/>
 
 
             <int n="0" alias="/sim/model/lights/indicator-left/state"/>

@@ -246,4 +246,9 @@
 		<center><x-m>1.933</x-m><y-m>0</y-m><z-m>0.773</z-m></center>
 		<axis><x>0</x><y>1</y><z>0</z></axis>
 	</animation>
+	<animation include="../display-power.xml">
+		<object-name>screen</object-name>
+		<ambient><red>1</red><green>1</green><blue>1</blue></ambient>
+		<emission><red>0.6</red><green>0.6</green><blue>0.6</blue></emission>
+	</animation>
 </PropertyList>

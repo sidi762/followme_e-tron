@@ -11496,7 +11496,7 @@ refs 4
 3 0.891906 0.0287141
 kids 0
 OBJECT poly
-name "box"
+name "climate_panel"
 loc 0.254292 0.175369 -0.0556746
 texture "airconditioning1.png"
 crease 45.000000
@@ -11565,7 +11565,7 @@ refs 4
 4 0 1
 kids 0
 OBJECT poly
-name "box"
+name "rear_display"
 loc 2.10964 1.10502 -0.325317
 texture "rearscreen1.png"
 crease 45.000000
@@ -11584,7 +11584,7 @@ refs 4
 0 1 0.767169
 kids 0
 OBJECT poly
-name "box"
+name "rear_display"
 loc 2.10964 1.10502 0.317777
 texture "rearscreen2.png"
 crease 45.000000
@@ -19102,7 +19102,7 @@ refs 3
 2 0.036337 1.34933
 kids 0
 OBJECT poly
-name "cylinder"
+name "climate_panel"
 loc 1.33981 0.805417 -0.0048782
 texture "airconditioning2.png"
 crease 45.000000

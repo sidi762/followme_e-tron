@@ -524,4 +524,9 @@
 <!-- Brake pedal -->
 <animation include="../Instruments/brake-pedal.xml"/>
 	<controls include="panel-brightness.xml" omit-node="y"/>
+	<animation include="../display-power.xml">
+		<object-name>screen</object-name><object-name>climate_panel</object-name>
+		<ambient><red>0.659</red><green>0.659</green><blue>0.659</blue></ambient>
+		<emission><red>0.757</red><green>0.757</green><blue>0.757</blue></emission>
+	</animation>
 </PropertyList>

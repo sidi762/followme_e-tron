@@ -425,4 +425,9 @@
 		<action><button>3</button><binding><command>nasal</command><script>followme.adjustHeadlightLevel(-1)</script></binding></action>
 		<action><button>4</button><binding><command>nasal</command><script>followme.adjustHeadlightLevel(1)</script></binding></action>
 	</animation>
+	<animation include="../display-power.xml">
+		<object-name>center_screen</object-name><object-name>rear_display</object-name><object-name>climate_panel</object-name>
+		<ambient><red>0.647</red><green>0.647</green><blue>0.647</blue></ambient>
+		<emission><red>0.651</red><green>0.651</green><blue>0.651</blue></emission>
+	</animation>
 </PropertyList>

@@ -112506,7 +112506,7 @@ refs 4
 13 0.0382599 0.0358686
 kids 0
 OBJECT poly
-name "box"
+name "climate_panel"
 loc 1.35084 0.893313 -0.263497
 texture "airconditioning1.png"
 crease 45.000000
@@ -113058,7 +113058,7 @@ refs 4
 32 0.286567 0.71454
 kids 0
 OBJECT poly
-name "box"
+name "climate_panel"
 loc 1.36238 0.867073 0
 texture "airconditioning1.png"
 crease 45.000000
@@ -113289,7 +113289,7 @@ refs 4
 43 0.703247 0.241148
 kids 0
 OBJECT poly
-name "box"
+name "climate_panel"
 loc 1.36238 0.867073 0
 texture "airconditioning1.png"
 crease 45.000000
@@ -114086,7 +114086,7 @@ refs 10
 9 0 0
 kids 0
 OBJECT poly
-name "box"
+name "climate_panel"
 loc 1.35422 0.887366 -5.77699e-06
 texture "airconditioning1.png"
 crease 45.000000
@@ -122228,7 +122228,7 @@ refs 4
 95 0.756707 0.778697
 kids 0
 OBJECT poly
-name "box"
+name "climate_panel"
 loc 1.3704 0.874201 1.22426e-06
 texture "airconditioning1.png"
 crease 45.000000
@@ -136289,7 +136289,7 @@ refs 4
 24 0 0
 kids 0
 OBJECT poly
-name "box"
+name "climate_panel"
 loc 1.37267 0.876857 0.0697292
 texture "airconditioning1.png"
 crease 45.000000
@@ -140157,7 +140157,7 @@ refs 32
 293 0 0
 kids 0
 OBJECT poly
-name "box"
+name "center_display"
 texture "screen_10inch.png"
 crease 45.000000
 numvert 8
@@ -151890,7 +151890,7 @@ refs 4
 100 0.0212454 0.980739
 kids 0
 OBJECT poly
-name "box"
+name "climate_panel"
 loc 1.36238 0.867073 0
 texture "airconditioning1.png"
 crease 45.000000
@@ -152122,7 +152122,7 @@ refs 4
 11 0.356531 0.0697871
 kids 0
 OBJECT poly
-name "box"
+name "climate_panel"
 loc 1.36238 0.867073 0
 texture "airconditioning1.png"
 crease 45.000000

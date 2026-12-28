@@ -125,4 +125,9 @@
 		<type>select</type><object-name>headlight_lit_3</object-name>
 		<condition><equals><property>sim/multiplay/generic/int[17]</property><value>3</value></equals></condition>
 	</animation>
+	<animation include="../display-power.xml">
+		<object-name>center_display</object-name>
+		<ambient><red>0.647</red><green>0.647</green><blue>0.647</blue></ambient>
+		<emission><red>0.682</red><green>0.682</green><blue>0.682</blue></emission>
+	</animation>
 </PropertyList>

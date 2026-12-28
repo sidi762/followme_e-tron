@@ -86,6 +86,14 @@ foreach (var input; [drivePower, lightingBus, autoCrashActive, swapState, vInfo.
 	setlistener(input, updateRunningLights, 0, 0);
 updateRunningLights();
 
+# The center, rear and climate displays are lit while the drive is on.
+var displaysPowered = props.globals.initNode("/systems/displays/powered", 0, "BOOL");
+var updateDisplays = func {
+	displaysPowered.setBoolValue(drivePower.getValue() != "off" and lightingBus.getBoolValue());
+};
+setlistener(drivePower, updateDisplays, 0, 0);
+setlistener(lightingBus, updateDisplays, 1, 0);
+
 # Only the EV body has the three-position roof lamp. In Door mode, use
 # actual hinge positions so the light stays on until the last door shuts.
 if (getprop("/sim/model/path") == "Aircraft/followme_e-tron/Models/followmeEV.xml") {
