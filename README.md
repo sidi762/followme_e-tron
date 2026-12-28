@@ -30,6 +30,7 @@ Being the very first electric car in FlightGear, the Follow me e-tron features a
 * Tutorials support in different languages.  
 * Different interior styles to choose from.  
 * Save / Resume function.  
+* Remembers the vehicle configuration between sessions.  
 
 Authors:     
 Sidi Liang(FGPRC-0762, sidi.liang@gmail.com): FDM, Engine, Nasal, Systems, Instruments, Models, Textures, Effects  

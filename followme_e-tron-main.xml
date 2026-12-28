@@ -562,6 +562,7 @@
             <file>Aircraft/followme_e-tron/Nasal/plate.nas</file>
             <file>Aircraft/followme_e-tron/Nasal/steering.nas</file>
     	    <file>Aircraft/followme_e-tron/Nasal/save.nas</file>
+			<file>Aircraft/followme_e-tron/Nasal/settings.nas</file>
     	</followme>
     	<!--<screen>
     		<file>Aircraft/followme_e-tron/Nasal/SmartScreen.nas</file>

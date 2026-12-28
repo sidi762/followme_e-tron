@@ -296,19 +296,20 @@ var disableAdvancedSteering = func() {
     steeringAssistance.mode = 0;
     print("Advanced Steering Disabled");
 };
+var setSteeringTravel = func(limitRad) {
+    steeringAssistance.steeringLimit = limitRad;
+    props.getNode("/controls/steering_wheel/steering_limit-deg", 1).setValue(limitRad * R2D);
+};
 var setSteeringTravelToMin = func() {
-    steeringAssistance.steeringLimit = 0.78359815;
-    props.getNode("/controls/steering_wheel/steering_limit-deg", 1).setValue(steeringAssistance.steeringLimit * R2D);
+    setSteeringTravel(0.78359815);
     print("Steering Travel Set To 1 : 1");
 };
 var setSteeringTravelToNormal = func() {
-    steeringAssistance.steeringLimit = 7.8539815;
-    props.getNode("/controls/steering_wheel/steering_limit-deg", 1).setValue(steeringAssistance.steeringLimit * R2D);
+    setSteeringTravel(7.8539815);
     print("Steering Travel Set To Normal");
 };
 var setSteeringTravelToMax = func() {
-    steeringAssistance.steeringLimit = 15.707963;
-    props.getNode("/controls/steering_wheel/steering_limit-deg", 1).setValue(steeringAssistance.steeringLimit * R2D);
+    setSteeringTravel(15.707963);
     print("Steering Travel Set To Max");
 };
 
