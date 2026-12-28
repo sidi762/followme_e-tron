@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PropertyList>
+    <name>Aircraft/followme_e-tron/Models/Effects/windshield-backdrop</name>
+    <technique>
+        <pass>
+            <lighting>false</lighting>
+            <blend><active>false</active></blend>
+            <cull-face>off</cull-face>
+            <depth><enabled>false</enabled><write-mask>false</write-mask></depth>
+            <render-bin><bin-number>-1000</bin-number><bin-name>RenderBin</bin-name></render-bin>
+            <program>
+                <vertex-shader>Aircraft/followme_e-tron/Models/Effects/Shaders/windshield-backdrop.vert</vertex-shader>
+                <fragment-shader>Aircraft/followme_e-tron/Models/Effects/Shaders/windshield-backdrop.frag</fragment-shader>
+            </program>
+            <uniform><name>far_scene</name><type>sampler-2d</type><value type="int">9</value></uniform>
+        </pass>
+    </technique>
+</PropertyList>

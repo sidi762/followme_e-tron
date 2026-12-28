@@ -1,5 +1,9 @@
 <PropertyList>
     <path>followme.ac</path>
+    <!-- Backdrop for the multisampled windshield compositor -->
+    <model>
+        <path>Aircraft/followme_e-tron/Models/Effects/windshield-backdrop.xml</path>
+    </model>
     <sound>
         <path>Aircraft/followme_e-tron/Sounds/followme-sound_mp.xml</path>
     </sound>

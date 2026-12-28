@@ -397,6 +397,11 @@ var installWindshieldCapture = func {
 		if (file == "" or find("Classic/classic.xml", io.readfile(file)) < 0) return;
 	}
 
+	# FlightGear draws trees with alpha-to-coverage when the window has MSAA. That
+	# needs a multisampled target, otherwise they become opaque rectangles.
+	if (getprop("/sim/rendering/window-has-multi-sample-buffers"))
+		windshieldPipeline = "Aircraft/followme_e-tron/Models/Effects/windshield-classic-msaa";
+
 	previousCompositor = (selected == nil or selected == "") ? "Compositor/default" : selected;
 	setprop(compositorProperty, windshieldPipeline);
 	if (!fgcommand("reload-compositor")) setprop(compositorProperty, previousCompositor);

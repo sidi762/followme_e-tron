@@ -25,6 +25,10 @@ if you contacted me before making any changes to this software.
 <PropertyList>
 
  <path>followme-pax.ac</path>
+    <!-- Backdrop for the multisampled windshield compositor -->
+    <model>
+        <path>Aircraft/followme_e-tron/Models/Effects/windshield-backdrop.xml</path>
+    </model>
 
 
 </PropertyList>
