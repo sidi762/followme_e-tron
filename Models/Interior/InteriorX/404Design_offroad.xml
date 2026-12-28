@@ -26,17 +26,18 @@
 		<center><x-m>1.3424402</x-m><y-m>-0.5068606</y-m><z-m>1.0156718</z-m></center>
 		<axis><x>0.9866948</x><y>-0.0000005</y><z>0.1625832</z></axis>
 	</animation>
+	<!-- White at rest, green while the lamp is on: both properties take red and blue away. -->
 	<animation>
-		<type>translate</type><object-name>front_foglight_switch</object-name>
-		<property>sim/multiplay/generic/bool[14]</property>
-		<factor>-0.0012</factor>
-		<axis><x>0.9866948</x><y>-0.0000031</y><z>0.1625832</z></axis>
+		<type>material</type><object-name>front_foglight_switch</object-name>
+		<ambient><red-prop>sim/multiplay/generic/bool[14]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[14]</blue-prop><factor>-0.57</factor><offset>0.647</offset></ambient>
+		<diffuse><red-prop>sim/multiplay/generic/bool[14]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[14]</blue-prop><factor>-0.88</factor><offset>1</offset></diffuse>
+		<emission><red-prop>sim/multiplay/generic/bool[14]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[14]</blue-prop><factor>-0.424</factor><offset>0.482</offset></emission>
 	</animation>
 	<animation>
-		<type>translate</type><object-name>rear_foglight_switch</object-name>
-		<property>sim/multiplay/generic/bool[15]</property>
-		<factor>-0.0012</factor>
-		<axis><x>0.9866948</x><y>-0.0000031</y><z>0.1625832</z></axis>
+		<type>material</type><object-name>rear_foglight_switch</object-name>
+		<ambient><red-prop>sim/multiplay/generic/bool[15]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[15]</blue-prop><factor>-0.57</factor><offset>0.647</offset></ambient>
+		<diffuse><red-prop>sim/multiplay/generic/bool[15]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[15]</blue-prop><factor>-0.88</factor><offset>1</offset></diffuse>
+		<emission><red-prop>sim/multiplay/generic/bool[15]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[15]</blue-prop><factor>-0.424</factor><offset>0.482</offset></emission>
 	</animation>
 	<controls include="panel-brightness.xml" omit-node="y"/>
 </PropertyList>

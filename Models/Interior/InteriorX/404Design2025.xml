@@ -77,33 +77,18 @@
 	<controls include="headlight-controls.xml" omit-node="y"/>
 	<animation include="front-fog-pick.xml"/>
 	<animation include="rear-fog-pick.xml"/>
+	<!-- White at rest, green while the lamp is on: both properties take red and blue away. -->
 	<animation>
-		<type>select</type><object-name>headlight_detent_0</object-name>
-		<condition><equals><property>sim/multiplay/generic/int[17]</property><value>0</value></equals></condition>
+		<type>material</type><object-name>front_foglight_switch</object-name>
+		<ambient><red-prop>sim/multiplay/generic/bool[14]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[14]</blue-prop><factor>-0.57</factor><offset>0.647</offset></ambient>
+		<diffuse><red-prop>sim/multiplay/generic/bool[14]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[14]</blue-prop><factor>-0.88</factor><offset>1</offset></diffuse>
+		<emission><red-prop>sim/multiplay/generic/bool[14]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[14]</blue-prop><factor>-0.6</factor><offset>0.682</offset></emission>
 	</animation>
 	<animation>
-		<type>select</type><object-name>headlight_detent_1</object-name>
-		<condition><equals><property>sim/multiplay/generic/int[17]</property><value>1</value></equals></condition>
-	</animation>
-	<animation>
-		<type>select</type><object-name>headlight_detent_2</object-name>
-		<condition><equals><property>sim/multiplay/generic/int[17]</property><value>2</value></equals></condition>
-	</animation>
-	<animation>
-		<type>select</type><object-name>headlight_detent_3</object-name>
-		<condition><equals><property>sim/multiplay/generic/int[17]</property><value>3</value></equals></condition>
-	</animation>
-	<animation>
-		<type>translate</type><object-name>front_foglight_switch</object-name>
-		<property>sim/multiplay/generic/bool[14]</property>
-		<factor>-0.0012</factor>
-		<axis><x>0.6343096</x><y>0.0000081</y><z>0.7730791</z></axis>
-	</animation>
-	<animation>
-		<type>translate</type><object-name>rear_foglight_switch</object-name>
-		<property>sim/multiplay/generic/bool[15]</property>
-		<factor>-0.0012</factor>
-		<axis><x>0.6343096</x><y>0.0000081</y><z>0.7730791</z></axis>
+		<type>material</type><object-name>rear_foglight_switch</object-name>
+		<ambient><red-prop>sim/multiplay/generic/bool[15]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[15]</blue-prop><factor>-0.57</factor><offset>0.647</offset></ambient>
+		<diffuse><red-prop>sim/multiplay/generic/bool[15]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[15]</blue-prop><factor>-0.88</factor><offset>1</offset></diffuse>
+		<emission><red-prop>sim/multiplay/generic/bool[15]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[15]</blue-prop><factor>-0.6</factor><offset>0.682</offset></emission>
 	</animation>
 	<controls include="esc-switch.xml" omit-node="y"/>
 	<controls include="panel-brightness.xml" omit-node="y"/>
@@ -123,20 +108,21 @@
 		<property>controls/lighting/selector-pressed</property><factor>-0.0015</factor>
 		<axis><x>0</x><y>0</y><z>1</z></axis>
 	</animation>
+	<!-- The legends are printed in white. A green copy covers the selected one. -->
 	<animation>
-		<type>select</type><object-name>headlight_unlit_0</object-name>
-		<condition><not><equals><property>sim/multiplay/generic/int[17]</property><value>0</value></equals></not></condition>
+		<type>select</type><object-name>headlight_lit_0</object-name>
+		<condition><equals><property>sim/multiplay/generic/int[17]</property><value>0</value></equals></condition>
 	</animation>
 	<animation>
-		<type>select</type><object-name>headlight_unlit_1</object-name>
-		<condition><not><equals><property>sim/multiplay/generic/int[17]</property><value>1</value></equals></not></condition>
+		<type>select</type><object-name>headlight_lit_1</object-name>
+		<condition><equals><property>sim/multiplay/generic/int[17]</property><value>1</value></equals></condition>
 	</animation>
 	<animation>
-		<type>select</type><object-name>headlight_unlit_2</object-name>
-		<condition><not><equals><property>sim/multiplay/generic/int[17]</property><value>2</value></equals></not></condition>
+		<type>select</type><object-name>headlight_lit_2</object-name>
+		<condition><equals><property>sim/multiplay/generic/int[17]</property><value>2</value></equals></condition>
 	</animation>
 	<animation>
-		<type>select</type><object-name>headlight_unlit_3</object-name>
-		<condition><not><equals><property>sim/multiplay/generic/int[17]</property><value>3</value></equals></not></condition>
+		<type>select</type><object-name>headlight_lit_3</object-name>
+		<condition><equals><property>sim/multiplay/generic/int[17]</property><value>3</value></equals></condition>
 	</animation>
 </PropertyList>

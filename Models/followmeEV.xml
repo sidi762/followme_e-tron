@@ -1300,13 +1300,14 @@
         <range-m>20</range-m>
     </light>
     <!-- LIGHTS -->
-	<!-- The front strip uses all channels for DRL, blue alone for AutoCrash. -->
+	<!-- Automatic driving shows the blue-green that standards reserve for it, here cyan.
+	     The front strip adds red to turn it into the white daytime light. -->
 	<animation>
 		<type>material</type>
 		<object-name>autocrash_light_front</object-name>
 		<emission>
 			<red-prop>sim/multiplay/generic/bool[18]</red-prop>
-			<green-prop>sim/multiplay/generic/bool[18]</green-prop>
+			<green-prop>sim/multiplay/generic/bool[17]</green-prop>
 			<blue-prop>sim/multiplay/generic/bool[17]</blue-prop>
 		</emission>
 	</animation>
@@ -1315,7 +1316,7 @@
 		<object-name>autocrash_light_side</object-name>
 		<object-name>autocrash_light_rear</object-name>
 		<emission>
-			<red>0</red><green>0</green><blue>1</blue>
+			<red>0</red><green>1</green><blue>1</blue>
 			<factor-prop>sim/multiplay/generic/bool[19]</factor-prop>
 		</emission>
 	</animation>

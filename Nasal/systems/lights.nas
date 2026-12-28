@@ -60,7 +60,7 @@ setlistener(vInfo.lighting.headlight, func(n) {
 var frontFogPowered = poweredAuxSwitch("/controls/lighting/front-fog");
 var rearFogPowered = poweredAuxSwitch("/controls/lighting/rear-fog");
 
-# The front strip shares its blue channel with the white daytime lights.
+# The front strip is blue-green, or white when the daytime lights add red to it.
 # Automatic driving takes priority, including when the dipped beams are on.
 var autoCrashActive = props.globals.initNode("/systems/autocrash/active", 0, "BOOL");
 var swapState = props.globals.getNode("/sim/followme/swap/state", 1);
