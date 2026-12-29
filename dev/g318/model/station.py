@@ -10,6 +10,7 @@ from skimage.measure import find_contours
 
 import power_house as h
 import finishes as mat
+from site_style import SITES
 
 
 @lru_cache(maxsize=2)
@@ -27,30 +28,12 @@ def profiles(emblem):
     return [shapely.orient_polygons(t) for t in tris.geoms], shapely.get_rings(shapely.get_parts(profile))
 
 
-class Building(h._Parts):
-    def __init__(self, site):
-        super().__init__(site["center"], site["forward"])
-        self.triangles = []
-        self.xinduqiao = site["key"] == "xinduqiao"
-        self.gen = site.get("gen") or 0
-        self.name = mat.nameplate(site["power_slot"])
+class MeshParts(h._Parts):
+    """Collect arbitrary convex faces alongside the station writer's quads."""
 
-    def quad(self, points, rect, lod, face=0):
-        # The sign projects light over the switch boxes and the immediate
-        # threshold. Keep unlit roof fixtures on the daylight material.
-        if max(abs(c[0]) for c in points) <= 2.42 and max(c[2] for c in points) < 2.81:
-            if rect[0] == mat.FINISH:
-                rect = (mat.BOUNCE, *rect[1:])
-            elif rect[0] == h.SHELL:
-                rect = (mat.FITTINGS, *rect[1:])
-        if self.xinduqiao:
-            if rect[0] == mat.BOUNCE:
-                rect = (mat.LINER, *rect[1:])
-            elif rect[0] == mat.FITTINGS and min(c[2] for c in points) > 0.1:
-                rect = (mat.MECHANICS, *rect[1:])
-            elif rect == h._LAMP or rect == h.STATUS_STRIP:
-                rect = (mat.DIFFUSER, *rect[1:])
-        super().quad(points, rect, lod, face)
+    def __init__(self, center, forward):
+        super().__init__(center, forward)
+        self.triangles = []
 
     def face(self, coords, rect, lod, uv=None):
         vertices = np.array(coords)
@@ -66,6 +49,41 @@ class Building(h._Parts):
             mesh.add(mat_id, level, faces)
             total += len(faces)
         return total
+
+
+class Building(MeshParts):
+    def __init__(self, site):
+        super().__init__(site["center"], site["forward"])
+        self.key = site["key"]
+        self.style = SITES[self.key]
+        self.xinduqiao = self.key == "xinduqiao"
+        self.wide = self.style.display != "screen"
+        self.tint = {
+            "smoke": mat.SMOKE,
+            "carbon": mat.CARBON,
+            "slate": mat.SLATE,
+            "warm": mat.PORCELAIN,
+            "silver": mat.FACADE,
+        }[self.style.skin]
+        self.gen = site.get("gen") or 0
+        self.name = mat.nameplate(site["power_slot"])
+
+    def quad(self, points, rect, lod, face=0):
+        # The sign projects light over the switch boxes and the immediate
+        # threshold. Keep unlit roof fixtures on the daylight material.
+        if max(abs(c[0]) for c in points) <= 2.42 and max(c[2] for c in points) < 2.81:
+            if rect[0] == mat.FINISH:
+                rect = (mat.BOUNCE, *rect[1:])
+            elif rect[0] == h.SHELL:
+                rect = (mat.FITTINGS, *rect[1:])
+        if self.wide:
+            if rect[0] == mat.BOUNCE:
+                rect = (mat.LINER, *rect[1:])
+            elif rect[0] == mat.FITTINGS and min(c[2] for c in points) > 0.1:
+                rect = (mat.MECHANICS, *rect[1:])
+            elif rect == h._LAMP or rect == h.STATUS_STRIP:
+                rect = (mat.DIFFUSER, *rect[1:])
+        super().quad(points, rect, lod, face)
 
     def mark(self, x, y, z, width, emblem=True):
         # Positive winding in X/Z points out of the facade. The sides
@@ -103,7 +121,7 @@ class Building(h._Parts):
             )
 
         y = -3.020
-        finish = mat.PORCELAIN if self.gen in (2, 3) else mat.FACADE
+        finish = self.tint
         self.face([(x, y, z) for x, z in path], (finish, *tex[1:]), 2, [uv(*v) for v in path])
         for (a, b), (c, d) in zip(path, path[1:] + path[:1]):
             self.quad([(a, y, b), (a, y + 0.084, b), (c, y + 0.084, d), (c, y, d)], h._STEEL, 2)
@@ -139,7 +157,7 @@ class Building(h._Parts):
 
 def architecture(p):
     box = p.box
-    wrap = mat.CASING if p.xinduqiao else mat.BLACK
+    wrap = mat.CASING if p.wide else mat.BLACK
     # Left battery vault and black reveal. Shift the equipment, never the
     # surveyed origin or the approach. Stay on the 8.4 m left half-apron.
     box((-7.55, -2.08), (-2.9, 2.99), (-0.08, 0.26), mat.SILL, 2, omit=("bottom",))
@@ -149,7 +167,7 @@ def architecture(p):
         (0.216, 3.105),
         wrap,
         2,
-        left=h.REAR,
+        left=(p.tint, *mat.CLADDING[1][1:]) if p.wide else h.REAR,
         back=h.REAR,
         omit=("top",),
     )
@@ -160,15 +178,17 @@ def architecture(p):
     p.lip((-7.575, 2.495), (-3.032, 3.034), (3.172, 3.20), 0.06, h._ALU, 3)
 
     # Three dressed panels. Keep thin gasket gaps without grooves through the emblem.
-    skins = mat.CLADDING if p.gen == 4 else mat.SATIN
+    skins = mat.SATIN if p.style.skin == "warm" else mat.CLADDING
     for i in range(3):
         xa = -7.516 + i * 1.676
-        p.fascia(
-            xa, xa + 1.664, 0.318 if p.xinduqiao else 0.251, 3.078, skins[i], 0.018 if i != 2 else 0.125
-        )
-    if p.xinduqiao:
+        p.fascia(xa, xa + 1.664, 0.318 if p.wide else 0.251, 3.078, skins[i], 0.018 if i != 2 else 0.125)
+    if p.style.twin:
+        p.transfer(-5.02, -3.03, 2.47, 1.21, 0.683, mat.DUAL)
+    if p.key in ("rumei", "dingri"):
+        p.transfer(-3.35, -3.03, 2.44, 1.21, 0.685, mat.TRAVEL)
+    elif p.key in ("basu", "xinduqiao"):
         p.transfer(-3.35, -3.027, 2.10, 1.305, 1.50, mat.FACADE_LETTERS)
-    else:
+    elif not p.wide:
         p.transfer(-3.338, -3.027, 2.441, 1.395, 0.186, (mat.LETTERING, 1024, 1152, 1024, 144))
 
     p.mark(-6.56, -3.056, 2.48, 0.586)
@@ -177,7 +197,7 @@ def architecture(p):
     # the vault, the horizontal logo faces the approach on the side cabinet.
     box((-2.505, 2.447), (-2.984, -2.71), (2.482, 3.099), wrap, 2, omit=("back",))
     box((-2.49, -2.109), (-2.992, -2.89), (0.13, 2.49), wrap, 2, omit=("back",))
-    if p.xinduqiao:
+    if p.wide:
         box(
             (-7.636, -2.075),
             (-3.242, -2.89),
@@ -273,7 +293,7 @@ def roof(p):
                 top=h.VENT,
                 omit=("bottom",),
             )
-    if p.xinduqiao:
+    if p.wide:
         # Two upright masts and offset pods, as seen from the forecourt.
         for x, sign in ((-7.17, -1), (2.09, 1)):
             y = -2.953
@@ -379,7 +399,7 @@ def interior(p):
             front=h.SENSOR,
             omit=("top",),
         )
-        if p.xinduqiao:
+        if p.wide:
             p.transfer(s * 2.049, -2.729, 1.16, 0.246, 0.12, h.STOP_PLATE, s)
         else:
             box(
@@ -414,12 +434,12 @@ def interior(p):
             top=mat.EDGE,
             omit=("bottom",),
         )
-        if not p.xinduqiao:
+        if not p.wide:
             box(side(1.923, 1.993), (-3.359, 2.705), (0.135, 0.161), mat.STRIPE, 4)
         l, r = side(1.904, 2.156)
         p.quad(
             [(l, -4.08, 0.018), (r, -4.08, 0.018), (r, -3.415, 0.143), (l, -3.415, 0.143)],
-            mat.SILL if p.xinduqiao else h.WARNING,
+            mat.SILL if p.wide else h.WARNING,
             3,
         )
         for x in (l, r):
@@ -528,7 +548,14 @@ def pallet(p):
 
 
 def plant(p):
-    if p.xinduqiao:
+    if p.style.plant == "rear":
+        # No exposed front condenser in the photographed views.
+        for x in (-6.42, -5.32):
+            p.box(
+                (x - 0.51, x + 0.51), (3.21, 4.006), (-0.05, 1.94), h._STEEL, 3, back=h.DOOR, top=h.VENT
+            )
+        return
+    if p.style.plant == "covered":
         # The site has a plain cover, a narrow red emergency cabinet and
         # exposed vents only on the end, with no yellow bollards at the door.
         p.box(
@@ -538,6 +565,8 @@ def plant(p):
         p.box((2.739, 3.882), (-2.513, -2.431), (0.187, 2.155), h._STEEL, 3, front=mat.HOUSING)
         p.box((2.667, 3.937), (-2.531, 2.471), (2.16, 2.21), mat.EDGE, 3, top=h._ALU)
         p.box((2.824, 3.79), (-2.278, -1.25), (2.203, 2.246), mat.EDGE, 3, top=h.VENT)
+        if not p.xinduqiao:
+            return
         p.box((2.566, 3.021), (-3.092, -2.594), (0.032, 0.864), mat.VERMILION, 3)
         p.box((2.549, 3.042), (-3.118, -2.566), (0.861, 0.893), mat.VERMILION, 3)
         p.box((2.578, 3.009), (-3.096, -3.086), (0.067, 0.836), mat.RUBBER, 3)
@@ -623,6 +652,18 @@ def surroundings(p, key):
     for j in range(8):
         x = -7.493 + j * 1.543
         p.plate(x, x + 1.535, 3.218, 3.412, 0.014, mat.DRAIN, 3)
+    if p.style.chevrons:
+        for x in (-4.16, -3.18):
+            # Twin vehicle alignment chevrons on the public forecourt.
+            for flip in (-1, 1):
+                u = x + 0.025 * flip
+                a, b = sorted((u, u + 0.425 * flip))
+                ya, yb = (-5.6, -6.01) if flip == 1 else (-6.01, -5.6)
+                p.quad(
+                    [(a, ya - 0.132, 0.022), (b, yb - 0.132, 0.022), (b, yb, 0.022), (a, ya, 0.022)],
+                    mat.PAINT,
+                    3,
+                )
     if key == "xinduqiao":
         embankment(p)
         # Keep hatching clear of the blue starting box and the adjacent
@@ -668,7 +709,7 @@ def model(mesh, site):
 
 def contact_layer(p):
     x0, x1, y0, y1 = mat.BOUNDS
-    uv0, uv1 = (0.5, 1.0) if p.xinduqiao else (0.0, 0.5)
+    uv0, uv1 = (0.5, 1.0) if p.style.plant != "side" else (0.0, 0.5)
     # Lay the central strip over the roller crowns (max 53 mm). Stop at the
     # approach guides. Neither these quads nor the raised tracks are HOT.
     for a, b, z in [(x0, -1.904, 0.018), (-1.904, 1.904, 0.056), (1.904, x1, 0.018)]:

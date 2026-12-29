@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2048" height="2048" viewBox="0 0 2048 2048">
+  <!-- UV islands, with their own margin for the mip pyramid. All text is
+       upright. Mesh construction takes care of the reverse face. -->
+  <defs>
+    <linearGradient id="smoke" x1="0%" y1="0%" x2="20%" y2="100%">
+      <stop stop-color="#3c5360"/><stop offset=".16" stop-color="#203442"/>
+      <stop offset=".63" stop-color="#102431"/><stop offset=".93" stop-color="#0c1c27"/>
+      <stop offset="1" stop-color="#081821"/>
+    </linearGradient>
+    <linearGradient id="porcelain" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop stop-color="#8b9fa0"/><stop offset=".012" stop-color="#baccce"/>
+      <stop offset=".034" stop-color="#d5e1e2"/><stop offset=".28" stop-color="#e2eaeb"/>
+      <stop offset=".81" stop-color="#edf1f1"/><stop offset="1" stop-color="#edf1f1"/>
+    </linearGradient>
+    <linearGradient id="skirt" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop stop-color="#edf1f1"/><stop offset=".4" stop-color="#e9eeee"/>
+      <stop offset=".73" stop-color="#e1e6e5"/><stop offset=".94" stop-color="#d9dddb"/>
+      <stop offset=".985" stop-color="#bdc1be"/><stop offset="1" stop-color="#919a96"/>
+    </linearGradient>
+    <linearGradient id="return">
+      <stop stop-color="#8a9499"/><stop offset=".07" stop-color="#ecf1f0"/>
+      <stop offset=".15" stop-color="#d8dfe0"/><stop offset=".49" stop-color="#bcc5c9"/>
+      <stop offset=".5" stop-color="#929b9f"/><stop offset=".51" stop-color="#d4dada"/>
+      <stop offset=".87" stop-color="#bdc7ca"/><stop offset="1" stop-color="#a0a9ab"/>
+    </linearGradient>
+    <radialGradient id="shade">
+      <stop stop-color="#050d13" stop-opacity=".85"/>
+      <stop offset=".4" stop-color="#080d13" stop-opacity=".70"/>
+      <stop offset=".65" stop-color="#0f161c" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#142024" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Enamel face, smoked acrylic head, lower aluminium wrap. -->
+  <rect width="1024" height="600" fill="url(#smoke)"/>
+  <path d="M0 378Q203 359 471 401T1024 424V600H0Z" fill="#081720" opacity=".19"/>
+  <path d="M0 61L519 0H1012L0 224Z" fill="#91b5c2" opacity=".038"/>
+  <image width="1024" height="600" opacity=".08" preserveAspectRatio="none" xlink:href="materials/cladding.jpg"/>
+  <path d="M0 575H1024" stroke="#4a6c76" stroke-width="3"/>
+  <rect y="600" width="1024" height="1224" fill="url(#porcelain)"/>
+  <rect y="1824" width="1024" height="224" fill="url(#skirt)"/>
+  <image y="600" width="1024" height="1448" opacity=".145" preserveAspectRatio="none" xlink:href="materials/apron.jpg"/>
+  <!-- BRAND -->
+  <!-- TYPE -->
+  <ellipse cx="1280" cy="1840" rx="248" ry="198" fill="url(#shade)"/>
+  <rect x="1144" y="1755" width="272" height="170" rx="12" fill="#0d1418" opacity=".55"/>
+  <rect x="1536" y="1632" width="256" height="416" fill="url(#return)"/>
+  <rect x="1792" y="1632" width="128" height="416" fill="#b6c3c6"/>
+  <rect x="1920" y="1632" width="128" height="304" fill="#10202a"/>
+  <rect x="1920" y="1936" width="128" height="112" fill="#1ab5b3"/>
+</svg>

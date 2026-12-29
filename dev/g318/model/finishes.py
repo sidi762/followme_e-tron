@@ -9,8 +9,12 @@ from xml.sax.saxutils import escape
 import numpy as np
 from PIL import Image
 import power_house as h
+from site_style import SITES
 from export import mipmapped_dds
 
+CARBON, SMOKE, SLATE = 59, 60, 61
+for i in (CARBON, SMOKE, SLATE):
+    h.SIZES[i] = (4096, 2048)
 HERE = Path(__file__).resolve().parent
 FINISH, SHADOW, BOUNCE, FACADE, FITTINGS = range(34, 39)
 PAVING, LETTERING, DISPLAY, PORCELAIN, GLASS = range(39, 44)
@@ -57,7 +61,9 @@ SLAB = FINISH, 3584, 1280, 512, 768
 
 # Design-space coordinates in labels.svg, using the same 6.5 px inset
 # as the cladding atlas. Masked ink is projected onto the existing skins.
-FACADE_LETTERS = WHITE_INK, 0, 1296, 640, 752
+FACADE_LETTERS = WHITE_INK, 0, 1296, 640, 612
+DUAL = WHITE_INK, 0, 1912, 240, 136
+TRAVEL = WHITE_INK, 260, 1920, 236, 128
 SAFETY = LETTERING, 640, 1296, 640, 424
 EXIT = LETTERING, 640, 1720, 376, 160
 TAG = LETTERING, 640, 1880, 376, 168
@@ -128,7 +134,7 @@ def labels(sites):
         f.setPixelSize(65)
         length = QFontMetricsF(f).horizontalAdvance(name)
         size = min(65, int(65 * 926 / max(1, length)))
-        screen = "screen"
+        screen = SITES[site["key"]].display
         if site["key"] == "xinduqiao":
             screens.append(f"""<g transform="translate({x} {y})">
             <rect width="1024" height="144" fill="url(#dawn)"/>
@@ -136,6 +142,18 @@ def labels(sites):
               <text x="0" y="13" font-size="36px">蔚来换电站 | {escape(name.replace(" ", ""))}上线</text>
               <text x="901" y="-2" font-size="20px" text-anchor="middle">蔚来加电</text>
               <text x="901" y="19" font-size="15px" text-anchor="middle">2024.11.20</text>
+            </g></g>""")
+            continue
+        if screen in ("dusk", "recess"):
+            # Match the wide, narrow displays. Do not copy inauguration dates.
+            color = "#75818c" if screen == "recess" else "#e8f9ff"
+            caption = "蔚来换电站  |  " + name
+            w = QFontMetricsF(f).horizontalAdvance(caption)
+            size = min(43, int(66 * 937 / w))
+            screens.append(f"""<g transform="translate({x} {y})">
+            <rect width="1024" height="144" fill="url(#{screen})"/>
+            <g transform="translate(512 72) scale(1 1.62)">
+            <text x="0" y="{size*.35}" font-family="Heiti SC" font-size="{size}px" fill="{color}" text-anchor="middle">{escape(caption)}</text>
             </g></g>""")
             continue
         screens.append(f"""<g transform="translate({x} {y})">

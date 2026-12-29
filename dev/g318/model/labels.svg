@@ -12,10 +12,16 @@
       <stop stop-color="#aeb8bd"/><stop offset=".37" stop-color="#f0f3f1"/>
       <stop offset=".8" stop-color="#b1bcc0"/><stop offset="1" stop-color="#d1d9d9"/>
     </linearGradient>
+    <linearGradient id="dusk" x1="0%" y1="0%" x2="100%" y2="14%">
+      <stop stop-color="#213556"/><stop offset=".56" stop-color="#385377"/><stop offset="1" stop-color="#ad7849"/>
+    </linearGradient>
+    <linearGradient id="recess" x1="0%" y1="0%" x2="2%" y2="100%">
+      <stop stop-color="#22262d"/><stop offset="1" stop-color="#383c44"/>
+    </linearGradient>
   </defs>
   <!-- NAMEPLATES -->
   <!-- Screen-printed lettering on the station skin, without backing. -->
-  <g transform="translate(0 1296)" fill="#fafbfb" stroke="#fafbfb" stroke-width="1.45" font-family="Heiti SC">
+  <g transform="translate(0 1296) scale(1 .80)" fill="#fafbfb" stroke="#fafbfb" stroke-width="1.45" font-family="Heiti SC">
     <text x="26" y="75" font-size="58px">充电要等 1 小时？</text>
     <text x="26" y="159" font-size="66px" font-weight="bold">换电只要 3 分钟</text>
     <text x="26" y="299" font-size="43px" fill="#158b9b" stroke="#158b9b">可充可换可升级</text>
@@ -27,6 +33,16 @@
       <text x="26" y="680">换电完成后</text>
       <text x="26" y="730">请按提示驶离站点</text>
     </g>
+  </g>
+  <!-- Two-brand split panel fitted at several of the photographed stations. -->
+  <g transform="translate(0 1912)" fill="#ffffff" font-family="Heiti SC">
+    <text x="16" y="46" font-size="31px" font-weight="bold">NIO 蔚来</text>
+    <path d="M14 64H212" stroke="#cdd5de" stroke-width="2"/>
+    <text x="16" y="107" font-size="29px">ONVO 乐道</text>
+  </g>
+  <g transform="translate(260 1920)" fill="#e7eff4" font-family="Heiti SC">
+    <text x="16" y="50" font-size="39px">换电 318</text>
+    <text x="16" y="90" font-size="22px">一路向西</text>
   </g>
   <!-- Machine safety placard and three distinct pictograms. -->
   <g transform="translate(640 1296)" font-family="Heiti SC">

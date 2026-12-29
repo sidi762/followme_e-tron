@@ -9,7 +9,7 @@
 inline void stationLighting(unsigned id, osg::Material &m, osg::StateSet &state)
 {
     const auto both = osg::Material::FRONT_AND_BACK;
-    if (id == 35 || id == 40) {
+    if (id == 35 || id == 40 || id == 58) {
         state.setAttributeAndModes(new osg::BlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA));
         state.setAttributeAndModes(new osg::Depth(osg::Depth::LEQUAL,0.0,1.0,false));
         state.setRenderingHint(osg::StateSet::TRANSPARENT_BIN);
@@ -106,5 +106,29 @@ inline void stationLighting(unsigned id, osg::Material &m, osg::StateSet &state)
         m.setSpecular(both,osg::Vec4(.45f,.45f,.45f,1));
         m.setShininess(both,41);
         m.setEmission(both,osg::Vec4(.44f,.47f,.48f,1));
+    }
+    if (id == 55) { // tinted acrylic, reverse-lit white wordmark
+        m.setAmbient(both,osg::Vec4(.72f,.75f,.78f,1));
+        m.setDiffuse(both,osg::Vec4(.37f,.38f,.40f,1));
+        m.setEmission(both,osg::Vec4(.81f,.84f,.84f,1));
+        m.setSpecular(both,osg::Vec4(.26f,.28f,.30f,1));
+        m.setShininess(both,47);
+    }
+    if (id == 56 || id == 57) { // same diffuser behind station names and emblem
+        m.setAmbient(both,osg::Vec4(.83f,.83f,.80f,1));
+        m.setDiffuse(both,osg::Vec4(.38f,.38f,.40f,1));
+        m.setEmission(both,osg::Vec4(.51f,.52f,.54f,1));
+        m.setSpecular(both,osg::Vec4(.075f,.08f,.09f,1));
+        m.setShininess(both,24);
+    }
+
+    // Graphite, warm grey and blue-grey factory cladding in the photo set.
+    if (id >= 59 && id <= 61) {
+        const float k = id == 59 ? .43f : (id == 60 ? .62f : .74f);
+        m.setDiffuse(both,osg::Vec4(.77f*k,.76f*k,.75f*k,1));
+        m.setAmbient(both,osg::Vec4(1.30f*k,1.19f*k,1.15f*k,1));
+        m.setEmission(both,osg::Vec4(.10f*k,.10f*k,.11f*k,1));
+        m.setSpecular(both,osg::Vec4(.13f,.13f,.14f,1));
+        m.setShininess(both,38);
     }
 }

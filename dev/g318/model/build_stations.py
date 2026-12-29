@@ -20,6 +20,7 @@ from scipy.spatial import cKDTree
 
 import power_pack as pack
 import power_house as house
+import pylon
 from finishes import material, shadows, labels, apron, rock, PAVING, WHITE, BLUE, PAINT
 from station import model
 
@@ -29,6 +30,7 @@ SHADOW = "pss-contact.dds"
 TYPE = "pss-labels.dds"
 YARD = "pss-apron.dds"
 BANK = "pss-bank.dds"
+PYLON = "pss-pylon.dds"
 # Indexed by the same ids as finishes.py and lighting.hxx. Repeated atlas
 # references carry different diffuse and emissive responses.
 SHELL, LIGHT = pack.TEXTURES
@@ -55,10 +57,17 @@ TABLE = pack.MATERIALS + [
         SHELL,
         NAME,
         TYPE,
+        NAME,  # 49–54
+        PYLON,
+        PYLON,
+        PYLON,
+        PYLON,  # 55–58
         NAME,
-    )  # 49–54
+        NAME,
+        NAME,  # 59–61
+    )
 ]
-GENERATED = [NAME, SHADOW, TYPE, YARD, BANK]
+GENERATED = [NAME, SHADOW, TYPE, YARD, BANK, PYLON]
 TEXTURES = pack.TEXTURES + GENERATED
 
 
@@ -67,7 +76,7 @@ def geometry(site):
     mesh = pack.Mesh()
     c, f, left = pack.coords(site)
     model(mesh, site)
-    house.sign(mesh, site, c + np.r_[left * pack.SIGN_LEFT + f * pack.SIGN_Y, 0], -f)
+    pylon.emit(mesh, site, c + np.r_[left * pack.SIGN_LEFT + f * pack.SIGN_Y, 0], f)
     # Reuse the exact road-design line geometry, including the starting box.
     # Keep concrete grain continuous through the white and blue paint.
     paint = pack.Mesh()
@@ -150,6 +159,7 @@ def encode(folder, sites):
     (folder / TYPE).write_bytes(labels(sites))
     (folder / YARD).write_bytes(apron())
     (folder / BANK).write_bytes(rock())
+    (folder / PYLON).write_bytes(pylon.texture(sites))
     # Keep the existing sign and service atlases bit for bit.
     for name in pack.TEXTURES:
         shutil.copyfile(DEST / name, folder / name)
@@ -172,8 +182,6 @@ def encode(folder, sites):
 def verify_signs(folder, sites, tmp):
     # A name changes in exactly one place on each atlas. Check both the
     # raster payloads and the UVs read from the final, indexed triangles.
-    from export import mipmapped_dds
-
     guide = Path(__file__).resolve().parents[1] / "Guide"
     with (guide / "站点清单.csv").open(encoding="utf-8-sig") as f:
         inventory = {row["代号"]: row["名称"] for row in csv.DictReader(f)}
@@ -183,9 +191,7 @@ def verify_signs(folder, sites, tmp):
     )
     pack.check(len(set(inventory.values())) == len(sites), "Repeated station name")
     pack.check((folder / TYPE).read_bytes() == labels(sites), "Header sign text changed")
-    pack.check(
-        (folder / LIGHT).read_bytes() == mipmapped_dds(house._lit(sites)), "Pylon sign text changed"
-    )
+    pack.check((folder / PYLON).read_bytes() == pylon.texture(sites), "Pylon sign text changed")
     tool = compile_tool(Path(__file__).with_name("check_signs.cpp"), tmp / "check_signs")
     for site in sites:
         fn = folder / ("pss-" + site["key"] + ".osgb")
@@ -201,7 +207,7 @@ def validate(folder, sites):
     pack.check(set(files) == {f.name for f in folder.glob("pss-*.osgb")}, "catalogue mismatch")
     for name in TEXTURES:
         buf = (folder / name).read_bytes()
-        fmt = b"DXT5" if name in (SHADOW, TYPE) else b"DXT1"
+        fmt = b"DXT5" if name in (SHADOW, TYPE, PYLON) else b"DXT1"
         levels = 13 if name == NAME else (11 if name in (SHADOW, YARD) else 12)
         pack.check(
             buf[:4] == b"DDS " and buf[84:88] == fmt and int.from_bytes(buf[28:32], "little") == levels,
