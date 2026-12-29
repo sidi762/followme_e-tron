@@ -67,6 +67,17 @@
 	<animation>
 		<type>pick</type>
 		<object-name>page_up</object-name>
+		<visible>false</visible>
+		<action>
+			<button>0</button>
+			<binding>
+				<command>nasal</command>
+				<script>smartInstruments.smartInstruments.cycleSection(-1)</script>
+			</binding>
+		</action>
+	</animation>
+	<animation>
+		<type>pick</type>
 		<object-name>page_left</object-name>
 		<visible>false</visible>
 		<action>
@@ -80,6 +91,17 @@
 	<animation>
 		<type>pick</type>
 		<object-name>page_down</object-name>
+		<visible>false</visible>
+		<action>
+			<button>0</button>
+			<binding>
+				<command>nasal</command>
+				<script>smartInstruments.smartInstruments.cycleSection(1)</script>
+			</binding>
+		</action>
+	</animation>
+	<animation>
+		<type>pick</type>
 		<object-name>page_right</object-name>
 		<visible>false</visible>
 		<action>

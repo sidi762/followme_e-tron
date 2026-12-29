@@ -107,6 +107,18 @@ foreach (var name; ["total","sinceStart","trip1","trip2","media","navigation","a
 }
 
 var more = [
+    # The up and down keys on the steering wheel open the first page of a section, also from its middle.
+    [0.5, func {
+        checkPage("range");
+        foreach (var name; ["media", "navigation", "assist", "range"]) { panel.cycleSection(1); checkPage(name); }
+        foreach (var name; ["assist", "navigation", "media", "range"]) { panel.cycleSection(-1); checkPage(name); }
+        panel.nextCenterScreen();
+        checkPage("total");
+        panel.cycleSection(1);
+        checkPage("media");
+        panel.cycleSection(-1);
+        checkPage("range");
+    }],
     [0.5, func {
         panel.previousCenterScreen();
         checkPage("compass");
@@ -116,6 +128,7 @@ var more = [
         checkPage("doors");
         if (!panel.doorIcons[0].getVisible() or panel.doorIcons[1].getVisible()) die("wrong door highlight");
         panel.nextCenterScreen();
+        panel.cycleSection(1);
         followme.safety.aebActive();
     }],
     [1, func {

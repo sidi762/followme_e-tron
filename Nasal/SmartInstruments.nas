@@ -17,7 +17,15 @@
 io.include("systems/trip-computer.nas");
 
 var artDir = "Aircraft/followme_e-tron/Models/Interior/Instruments/Smart/";
-var menu = ["assist", "tyres", "flow", "compass", "range", "total", "sinceStart", "trip1", "trip2", "media", "navigation"];
+# Pages by section, in the order of the icons on the right of the display. Settings has no page yet.
+var sections = [
+    ["assist", "tyres", "flow", "compass"],
+    ["range", "total", "sinceStart", "trip1", "trip2"],
+    ["media"],
+    ["navigation"],
+];
+var menu = [];
+foreach (var pages; sections) menu ~= pages;
 var art = {
     assist: "1.0_on", tyres: "1.1", flow: "1.3", compass: "1.4", radar: "1.5",
     range: "2.1", total: "2.2", sinceStart: "2.3", trip1: "2.4", trip2: "2.5",
@@ -219,6 +227,15 @@ var SmartInstruments = {
     },
     nextCenterScreen: func() { return me.cyclePage(1); },
     previousCenterScreen: func() { return me.cyclePage(-1); },
+    # Opens the first page of the section above (-1) or below (1).
+    cycleSection: func(delta) {
+        if (me.displayPage != menu[me.infoImageIndex]) return;
+        var current = 0;
+        while (vecindex(sections[current], me.displayPage) == nil) current += 1;
+        var pages = sections[math.mod(current + delta + size(sections), size(sections))];
+        me.infoImageIndex = vecindex(menu, pages[0]);
+        me.update();
+    },
     pageKey: func(down) {
         if (down) {
             if (me.keyDown == nil) {
