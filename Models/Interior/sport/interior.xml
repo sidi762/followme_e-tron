@@ -20,7 +20,6 @@
  <type>select</type>
  <object-name>drink_back</object-name>
  <object-name>drink_front</object-name>
- <object-name>etc</object-name>
  <object-name>card</object-name>
  <object-name>straw</object-name>
  <object-name>cuphloder_rear</object-name>
@@ -270,4 +269,8 @@
 		<ambient><red>1</red><green>1</green><blue>1</blue></ambient>
 		<emission><red>0.6</red><green>0.6</green><blue>0.6</blue></emission>
 	</animation>
+	<model>
+		<name>rearview-mirror</name>
+		<path>Aircraft/followme_e-tron/Models/Interior/rearview_mirror.ac</path>
+	</model>
 </PropertyList>

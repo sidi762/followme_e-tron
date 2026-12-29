@@ -180,4 +180,8 @@
 		<center><x-m>0.933</x-m><y-m>-0.201</y-m><z-m>1.003</z-m></center>
 		<axis><x>1</x><y>0</y><z>-1.1</z></axis>
 	</animation>
+	<model>
+		<name>rearview-mirror</name>
+		<path>Aircraft/followme_e-tron/Models/Interior/rearview_mirror.ac</path>
+	</model>
 </PropertyList>

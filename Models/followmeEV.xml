@@ -845,24 +845,65 @@
             <z>1.0</z>
         </axis>
     </animation>
-	<!-- Body-mounted front arms. Travel is in thousandths of a sweep. At 94 degrees the
-	     driver's blade stops 26 mm from the edge of the glass. The rain shaders repeat the
-	     spindles, their axes, this angle and the reach of the blades. -->
+	<!-- Body-mounted front arms. Travel is in thousandths of a sweep. At 92 degrees the
+	     driver's blade stops 34 mm from the edge of the glass; the passenger's turns 94.
+	     The blades rock on the ends of their arms to follow the curved glass. The rain
+	     shaders repeat the spindles, their axes, both angles and the reach of the blades. -->
+	<animation>
+		<type>rotate</type>
+		<object-name>frontwiper1-blade</object-name>
+		<property>sim/multiplay/generic/int[18]</property>
+		<interpolation>
+			<entry><ind>0</ind><dep>0.0</dep></entry>
+			<entry><ind>100</ind><dep>0.5</dep></entry>
+			<entry><ind>200</ind><dep>0.4</dep></entry>
+			<entry><ind>300</ind><dep>0.2</dep></entry>
+			<entry><ind>400</ind><dep>0.1</dep></entry>
+			<entry><ind>500</ind><dep>-0.3</dep></entry>
+			<entry><ind>600</ind><dep>-0.9</dep></entry>
+			<entry><ind>700</ind><dep>-1.2</dep></entry>
+			<entry><ind>800</ind><dep>-1.5</dep></entry>
+			<entry><ind>900</ind><dep>-1.1</dep></entry>
+			<entry><ind>1000</ind><dep>-0.8</dep></entry>
+		</interpolation>
+		<center><x-m>1.000002</x-m><y-m>0.351037</y-m><z-m>1.081274</z-m></center>
+		<axis><x>-0.730809</x><y>0.107086</y><z>-0.674130</z></axis>
+	</animation>
 	<animation>
 		<type>rotate</type>
 		<object-name>frontwiper1</object-name>
 		<property>sim/multiplay/generic/int[18]</property>
 		<factor>0.094</factor>
-		<center><x-m>0.8935</x-m><y-m>-0.010</y-m><z-m>1.0346</z-m></center>
-		<axis><x>0.647400</x><y>-0.026000</y><z>-0.761700</z></axis>
+		<center><x-m>0.893500</x-m><y-m>-0.010000</y-m><z-m>1.034600</z-m></center>
+		<axis><x>0.677541</x><y>-0.006001</y><z>-0.735460</z></axis>
+	</animation>
+	<animation>
+		<type>rotate</type>
+		<object-name>frontwiper2-blade</object-name>
+		<property>sim/multiplay/generic/int[18]</property>
+		<interpolation>
+			<entry><ind>0</ind><dep>0.0</dep></entry>
+			<entry><ind>100</ind><dep>0.6</dep></entry>
+			<entry><ind>200</ind><dep>0.6</dep></entry>
+			<entry><ind>300</ind><dep>0.5</dep></entry>
+			<entry><ind>400</ind><dep>0.3</dep></entry>
+			<entry><ind>500</ind><dep>0.0</dep></entry>
+			<entry><ind>600</ind><dep>-0.5</dep></entry>
+			<entry><ind>700</ind><dep>-0.7</dep></entry>
+			<entry><ind>800</ind><dep>-0.7</dep></entry>
+			<entry><ind>900</ind><dep>-0.5</dep></entry>
+			<entry><ind>1000</ind><dep>-0.3</dep></entry>
+		</interpolation>
+		<center><x-m>0.980080</x-m><y-m>-0.149424</y-m><z-m>1.083275</z-m></center>
+		<axis><x>-0.758964</x><y>-0.044000</y><z>-0.649645</z></axis>
 	</animation>
 	<animation>
 		<type>rotate</type>
 		<object-name>frontwiper2</object-name>
 		<property>sim/multiplay/generic/int[18]</property>
-		<factor>0.094</factor>
-		<center><x-m>0.945527</x-m><y-m>-0.475489</y-m><z-m>1.035548</z-m></center>
-		<axis><x>0.652768</x><y>0.080002</y><z>-0.753321</z></axis>
+		<factor>0.092</factor>
+		<center><x-m>0.960079</x-m><y-m>-0.499689</y-m><z-m>1.040148</z-m></center>
+		<axis><x>0.644623</x><y>0.089961</y><z>-0.759190</z></axis>
 	</animation>
     <!--LEFT REAR DOOR -->
     <animation>

@@ -251,4 +251,8 @@
 		<ambient><red>1</red><green>1</green><blue>1</blue></ambient>
 		<emission><red>0.6</red><green>0.6</green><blue>0.6</blue></emission>
 	</animation>
+	<model>
+		<name>rearview-mirror</name>
+		<path>Aircraft/followme_e-tron/Models/Interior/rearview_mirror.ac</path>
+	</model>
 </PropertyList>
