@@ -1,10 +1,15 @@
 # Moves the car somewhere else at once. A destination is a hash with lat, lon and
-# heading in degrees, so any source of places can use it. Multiplayer pilots are
-# the first. alt, if given, is the height in metres of whoever is there: it finds
-# the right road where one runs above another or through a tunnel.
+# heading in degrees, so any source of places can use it. alt, if given, is a height
+# in metres near the ground there: it finds the right road where one runs above
+# another or through a tunnel. name, if given, lists the place among the recent ones.
+# For a parking stand, airport and stand name it instead, as only FlightGear knows
+# which way it faces.
 var Teleport = {
 	state: "idle", # "travelling" until the scenery has loaded, then "arrived" or "failed"
 	origin: nil, # where the last trip started
+	place: nil, # where the last trip went
+	recent: [], # the last five named places, newest first
+	ahead: 0, # stop in front of a pilot, as when guiding an aircraft, and not behind
 
 	# Why the car has to stay, or nil.
 	obstacle: func {
@@ -27,7 +32,8 @@ var Teleport = {
 		me.state = "travelling";
 		me._leveled = 0;
 		me._started = systime();
-		repositionCar(place.lat, place.lon, place.heading);
+		if (contains(place, "stand")) repositionCarToStand(place.airport, place.stand);
+		else repositionCar(place.lat, place.lon, place.heading);
 		me._timer.start();
 		return 1;
 	},
@@ -54,6 +60,14 @@ var Teleport = {
 	_finish: func(state) {
 		me._timer.stop();
 		me.state = state;
+		if (state != "arrived" or !contains(me.place, "name")) return;
+		var list = [me._here(me.place.name)];
+		foreach (var p; me.recent) if (p.name != me.place.name and size(list) < 5) append(list, p);
+		me.recent = list;
+	},
+	_here: func(name) {
+		var here = geo.aircraft_position();
+		return {name: name, lat: here.lat(), lon: here.lon(), alt: here.alt(), heading: getprop("/orientation/heading-deg")};
 	},
 
 	# Pilots FlightGear has within range, with their distance and bearing from here.
@@ -67,21 +81,156 @@ var Teleport = {
 			var lon = node.getValue("position/longitude-deg");
 			if (!node.getValue("valid") or lat == nil or lon == nil) continue;
 			var spot = geo.Coord.new().set_latlon(lat, lon);
-			append(found, {callsign: entry.callsign, model: entry.model, node: node,
+			append(found, {callsign: entry.callsign, model: entry.model, node: node, spot: spot,
 				distance: here.distance_to(spot), bearing: here.course_to(spot)});
 		}
 		return found;
 	},
-	# Stop behind the other vehicle, facing the same way. Its tail is up to 40 m
-	# behind the position an airliner reports.
+	# Stop behind the other vehicle or ahead of it, facing the same way. The nose and
+	# the tail are up to 40 m from the position that an airliner reports.
 	goToPilot: func(node) {
 		if (!node.getValue("valid")) return 0;
 		var heading = node.getValue("orientation/true-heading-deg");
 		var isCar = find("followme", node.getValue("sim/model/path") or "") >= 0;
 		var spot = geo.Coord.new().set_latlon(node.getValue("position/latitude-deg"), node.getValue("position/longitude-deg"));
-		spot.apply_course_distance(heading + 180, isCar ? 10 : 45);
+		spot.apply_course_distance(heading + (me.ahead ? 0 : 180), isCar ? 10 : 45);
 		return me.go({lat: spot.lat(), lon: spot.lon(), heading: heading,
-			alt: node.getValue("position/altitude-ft") * FT2M});
+			alt: node.getValue("position/altitude-ft") * FT2M, name: node.getValue("callsign") or "?"});
+	},
+
+	# Airports whose code begins with the text, or the closest ones, nearest first.
+	airports: func(text="") {
+		var found = [];
+		if (text == "") foreach (var reach; [30, 100, 300, 1000]) {
+			found = findAirportsWithinRange(reach);
+			if (size(found) >= 5) break;
+		} else {
+			# One letter matches so many that the search would stop the simulator.
+			if (size(text) > 1) found = findAirportsByICAO(text);
+			if (!size(found) and size(text) > 2 and (var exact = airportinfo(text)) != nil) found = [exact];
+		}
+		var here = geo.aircraft_position();
+		var list = [];
+		foreach (var a; found) {
+			var spot = geo.Coord.new().set_latlon(a.lat, a.lon);
+			append(list, {id: a.id, name: a.name, distance: here.distance_to(spot), bearing: here.course_to(spot)});
+		}
+		list = sort(list, func(a, b) a.distance - b.distance);
+		return size(list) > 30 ? subvec(list, 0, 30) : list;
+	},
+	# Runway ends and parking stands of an airport, as places.
+	spots: func(id) {
+		var airport = airportinfo(id);
+		var runways = [];
+		foreach (var name; sort(keys(airport.runways), cmp)) {
+			var r = airport.runways[name];
+			var spot = geo.Coord.new().set_latlon(r.lat, r.lon);
+			spot.apply_course_distance(r.heading, 20);
+			append(runways, {name: id ~ " " ~ name, title: name, runway: 1, lat: spot.lat(), lon: spot.lon(), heading: r.heading});
+		}
+		# Numbers in the names sort by value, so that stand 9 comes before stand 10.
+		var order = func(name) {
+			var (key, digits) = ["", ""];
+			for (var i = 0; i <= size(name); i += 1) {
+				var c = i < size(name) ? substr(name, i, 1) : "";
+				if (c != "" and c[0] >= `0` and c[0] <= `9`) digits ~= c;
+				else {
+					if (digits != "") key ~= sprintf("%06d", num(digits));
+					key ~= c;
+					digits = "";
+				}
+			}
+			return key;
+		};
+		var stands = {};
+		foreach (var p; airport.parking()) stands[order(p.name)] =
+			{name: id ~ " " ~ string.replace(p.name, "_", " "), title: string.replace(p.name, "_", " "), runway: 0,
+			 lat: p.lat, lon: p.lon, airport: id, stand: p.name};
+		foreach (var key; sort(keys(stands), cmp)) append(runways, stands[key]);
+		return runways;
+	},
+
+	# In the blue box of a battery swap station, or behind those who wait there.
+	goToStation: func(station, name) {
+		var heading = station.outward - 90;
+		var taken = me.pilots();
+		var spot = nil;
+		for (var x = -8.5; x > -40; x -= 8) {
+			var y = -10.5;
+			spot = geo.Coord.new().set_latlon(station.coord.lat() + (station.fx * x + station.fy * y) / 110846,
+				station.coord.lon() + (station.fx * y - station.fy * x) / 96775);
+			var free = 1;
+			foreach (var p; taken) if (p.spot.distance_to(spot) < 7) free = 0;
+			if (free) break;
+		}
+		# A place is where the nose goes, and the box holds the middle of the car.
+		spot.apply_course_distance(heading, 1.9);
+		return me.go({name: name, lat: spot.lat(), lon: spot.lon(), heading: geo.normdeg(heading), alt: station.datum});
+	},
+
+	# Latitude and longitude as people write them: 30.075, 101.613 or N30°04'30" E101°36'45".
+	parse: func(text) {
+		var (numbers, digits, minus, letters) = [[], "", 0, ""];
+		for (var i = 0; i <= size(text); i += 1) {
+			var c = i < size(text) ? string.uc(substr(text, i, 1)) : " ";
+			if ((c[0] >= `0` and c[0] <= `9`) or (c == "." and digits != "")) { digits ~= c; continue; }
+			if (digits != "") {
+				var value = num(digits);
+				if (value == nil) return nil;
+				append(numbers, minus ? -value : value);
+				(digits, minus) = ["", 0];
+			}
+			if (c == "-") minus = 1;
+			elsif (find(c, "NSEW") >= 0) letters ~= c;
+		}
+		# Degrees alone, with minutes or with minutes and seconds.
+		var parts = size(numbers) / 2;
+		if (parts != 1 and parts != 2 and parts != 3) return nil;
+		var pair = [0, 0];
+		forindex (var k; pair) {
+			var degrees = numbers[k * parts];
+			var fraction = (parts > 1 ? numbers[k * parts + 1] / 60 : 0) + (parts > 2 ? numbers[k * parts + 2] / 3600 : 0);
+			if (fraction < 0 or fraction >= 1.02) return nil;
+			pair[k] = degrees < 0 ? degrees - fraction : degrees + fraction;
+		}
+		if (letters != "") {
+			if (size(letters) != 2) return nil;
+			forindex (var k; pair) if (letters[k] == `S` or letters[k] == `W`) pair[k] = -math.abs(pair[k]);
+			if (letters[0] == `E` or letters[0] == `W`) pair = [pair[1], pair[0]];
+		}
+		return math.abs(pair[0]) <= 89 and math.abs(pair[1]) <= 180 ? pair : nil;
+	},
+
+	# Places the driver keeps, in one file for all variants. It is written at once.
+	_file: getprop("/sim/fg-home") ~ "/aircraft-data/followme-places.xml",
+	_saved: nil,
+	saved: func {
+		if (me._saved != nil) return me._saved;
+		me._saved = [];
+		var root = io.stat(me._file) == nil ? nil : io.read_properties(me._file);
+		if (root != nil) foreach (var n; root.getChildren("place")) {
+			var p = {};
+			foreach (var key; ["name", "lat", "lon", "alt", "heading"]) p[key] = n.getValue(key);
+			if (p.name != nil and p.lat != nil and p.lon != nil and p.heading != nil) append(me._saved, p);
+		}
+		return me._saved;
+	},
+	keep: func(name) {
+		me.forget(name);
+		append(me._saved, me._here(name));
+		me._write();
+	},
+	forget: func(name) {
+		var others = [];
+		foreach (var p; me.saved()) if (p.name != name) append(others, p);
+		if (size(others) == size(me._saved)) return;
+		me._saved = others;
+		me._write();
+	},
+	_write: func {
+		var root = props.Node.new();
+		forindex (var i; me._saved) root.getChild("place", i, 1).setValues(me._saved[i]);
+		io.write_properties(me._file, root);
 	},
 
 	# Gets a stuck car, in a river for example, to the closest place it can drive

@@ -1,7 +1,6 @@
 # Battery window: charging from the service truck, battery swap and the map of
 # swap stations. Opened from Follow Me EV > Battery Management.
-io.include("base/window.nas");
-io.include("base/page.nas");
+io.include("base/tabbed-window.nas");
 
 var ChargePage = {
 	new: func(page) {
@@ -11,6 +10,7 @@ var ChargePage = {
 	},
 
 	_build: func {
+		var page = me;
 		var g = me._group;
 		var n = me._nodes;
 		me._box(g, 16, 10, 332, 132, "#ffffff", 12);
@@ -33,7 +33,8 @@ var ChargePage = {
 		n.charge = me._label(g, 32, 327, "", 12, me._muted);
 		n.power = me._label(g, 332, 316, "", 16, me._ink, 1, "right-center", 1);
 		foreach (var y; [236, 290]) me._line(g, 32, y, 332, y, me._gray);
-		me._start = me._button(g, 16, 364, 332, "charge-button", "blue", func followme.chargeBatteryStart());
+		me._start = me._button(g, 16, 364, 214, "charge-button", "blue", func followme.chargeBatteryStart());
+		me._fill = me._button(g, 240, 364, 108, "fill-button", "slate", func { followme.quickRecharge(); page.update(); });
 	},
 
 	# A title, the reason or consequence below it, and a switch. The whole row clicks.
@@ -108,6 +109,12 @@ var ChargePage = {
 			me._start.configure(charging ? me._t("停止充电", "Stop charging") : me._t("开始充电", "Start charging"),
 				ready, charging ? "red" : "blue");
 		}
+		# Not a real way to charge, so it works anywhere. A station may have the battery.
+		var fill = !full and !getprop("/sim/followme/swap/in-service") ? 1 : 0;
+		if (me._cache["fill"] != fill) {
+			me._cache["fill"] = fill;
+			me._fill.configure(me._t("立即充满", "Fill now"), fill);
+		}
 	},
 };
 
@@ -123,41 +130,15 @@ var NoSwapPage = {
 };
 
 var batteryWindow = {
-	parents: [VehiclePage],
-	_width: 364, _height: 470,
-	_window: nil, _position: nil, _page: "charge",
+	parents: [TabbedWindow],
+	_title: "Battery", _id: "followme-battery",
+	_height: 470, _page: "charge",
+	_tabs: [["charge", "充电", "Charge"], ["swap", "换电", "Swap"], ["map", "地图", "Map"]],
 
 	# page: "charge", "swap" or "map". Without one, go where the car is being served.
-	open: func(page=nil) {
-		if (me._window != nil) {
-			me._window.raise();
-			if (page != nil) me._show(page);
-			return;
-		}
+	_start: func(root, page) {
 		var w = me;
 		me._canSwap = contains(followme, "g318Swap");
-		# Keep the mouse targets live without taking FlightGear's steering and brake keys.
-		var win = me._window = canvas.Window.new([me._width, me._height], "dialog", "followme-battery", 0);
-		win.setTitle("Battery");
-		win.onClose = func w.close();
-		# The new window is centred, which gives the size of the desktop. Leave the view of
-		# the road clear, including on narrow or short displays.
-		var (x, y) = win.getPosition();
-		var (dw, dh) = [2*x + me._width + 2, 2*y + me._height + 24];
-		var k = math.min(1, (dw - 12) / me._width, (dh - 62) / me._height);
-		var (cw, ch) = [int(k * me._width), int(k * me._height)];
-		var start = me._position == nil ? [dw - cw - 20, 54] : me._position;
-		win.setSize(cw, ch);
-		win.setPosition(math.clamp(start[0], 4, dw - cw - 4), math.clamp(start[1], 34, dh - ch - 10));
-		var display = win.createCanvas();
-		display.set("background", me._bg)
-			.setInt("size[0]", 2*cw).setInt("size[1]", 2*ch)
-			.setInt("view[0]", me._width).setInt("view[1]", me._height)
-			.setBool("mipmapping", 1);
-		styleVehicleWindow(win);
-
-		var root = display.createGroup();
-		me._box(root, 0, 0, me._width, me._height, me._bg);
 		var at = func(id, x, y) root.createChild("group", id).setTranslation(x, y);
 		var map = followme.G318Map.new(at("map-page", 16, 46));
 		me._pages = {
@@ -165,26 +146,22 @@ var batteryWindow = {
 			swap: (me._canSwap ? followme.G318SwapPage : NoSwapPage).new(at("swap-page", 0, 36)),
 			map: map,
 		};
-		me._buildTabs(root);
-		me._disconnectWheel = bindVehicleScroll(win, map._panel,
-			{_max_scroll: [0, 1], _size: [k * map._w, k * map._h], scrollBy: func(x, y) map.wheel(y < 0 ? 1 : -1)},
+		me._disconnectWheel = bindVehicleScroll(me._window, map._panel,
+			{_max_scroll: [0, 1], _size: [me._scale * map._w, me._scale * map._h],
+			 scrollBy: func(x, y) map.wheel(y < 0 ? 1 : -1)},
 			1, func w._page == "map");
 		me._show(page == nil ? me._firstPage() : page);
-		display.update();
+		me._display.update();
 		me._timer = maketimer(0.2, me, me._update);
 		me._timer.simulatedTime = 0;
 		me._timer.start();
 	},
-	close: func {
-		if (me._window == nil) return;
+	_stop: func {
 		me._timer.stop();
+		me._timer = nil;
 		me._disconnectWheel();
 		# Taking the page away stops a car that is parking itself.
 		if (me._canSwap) setprop("/sim/followme/swap/visible", 0);
-		me._position = me._window.getPosition();
-		var win = me._window;
-		me._window = me._pages = me._tabs = me._timer = nil;
-		win.del();
 	},
 
 	_firstPage: func {
@@ -202,32 +179,11 @@ var batteryWindow = {
 		return getprop("/sim/followme/swap/state") != "absent" or getprop("/sim/followme/swap/queue-number") > 0
 			or getprop("/sim/followme/swap/can-queue") ? 1 : 0;
 	},
-	_buildTabs: func(root) {
-		var w = me;
-		me._box(root, 16, 8, 332, 30, "#e2e6eb", 8);
-		me._tabs = {};
-		foreach (var t; [["charge", 18, "充电", "Charge"], ["swap", 127, "换电", "Swap"], ["map", 236, "地图", "Map"]]) (func {
-			var name = t[0];
-			var g = root.createChild("group", "battery-tab-" ~ name).setTranslation(t[1], 10);
-			var tab = {face: w._box(g, 0, 0, 109, 26, "#ffffff", 7)};
-			tab.title = w._label(g, 54.5, 13, w._t(t[2], t[3]), 14, w._ink, 1, "center-center");
-			# The Stop button is on the swap page, so stay there while the car moves itself.
-			g.addEventListener("click", func(e) {
-				if (e.button == 0 and !followme.swapUnderWay()) w._show(name);
-			});
-			w._tabs[name] = tab;
-		})();
-	},
-	_show: func(page) {
-		me._page = page;
+	# The Stop button is on the swap page, so stay there while the car moves itself.
+	_canLeave: func !followme.swapUnderWay(),
+	_onShow: func(page) {
 		me._near = nil;
-		foreach (var name; keys(me._pages)) {
-			me._pages[name].setVisible(name == page);
-			me._tabs[name].face.set("fill", name == page ? "#ffffff" : "#e2e6eb");
-			me._tabs[name].title.set("fill", name == page ? me._ink : me._muted);
-		}
 		if (me._canSwap) setprop("/sim/followme/swap/visible", page == "charge" ? 0 : 1);
-		me._update();
 	},
 	_update: func {
 		if (me._canSwap and me._page != "charge") {

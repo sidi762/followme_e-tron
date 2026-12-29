@@ -42,6 +42,14 @@ var VehiclePage = {
 		me._nodes[name].setText(text);
 		me._cache[name] = text;
 	},
+	# For a name that may or may not hold Chinese.
+	_putName: func(name, text, bold=0) {
+		if (me._cache[name] == text) return;
+		var han = 0;
+		for (var i = 0; i < size(text); i += 1) if (text[i] > 127) { han = 1; break; }
+		me._nodes[name].setFont(han and hasHanFont ? hanFont : "LiberationFonts/LiberationSans-" ~ (bold ? "Bold" : "Regular") ~ ".ttf");
+		me._put(name, text);
+	},
 	# instant: act on the press instead of the release, for a stop button.
 	_button: func(parent, x, y, w, id, color, run, instant=0) {
 		var page = me;
@@ -73,6 +81,36 @@ var VehiclePage = {
 		g.addEventListener("click", func(e) {
 			if (e.button == 0 and b._enabled and !instant) run();
 		});
+		return b;
+	},
+	# A lower button for lists and headers. "plain" is for lesser actions.
+	_smallColors: {
+		blue: ["#005bc4", "#004fa9", "#ffffff"],
+		plain: ["#e2e6eb", "#d3d9e1", "#16283a"],
+		off: ["#dfe4ea", "#dfe4ea", "#687584"],
+	},
+	_smallButton: func(parent, x, y, w, h, id, run) {
+		var page = me;
+		var g = parent.createChild("group", id).setTranslation(x, y);
+		var b = {group: g, _enabled: 0, _hover: 0, _color: "blue", _label: nil};
+		var face = me._box(g, 0, 0, w, h, me._gray, 8);
+		var title = me._label(g, w/2, h/2, "", 14, "#ffffff", 1, "center-center");
+		var paint = func {
+			var colors = page._smallColors[b._enabled ? b._color : "off"];
+			face.set("fill", colors[b._hover]);
+			title.set("fill", colors[2]);
+		};
+		b.configure = func(label, enabled, color="blue") {
+			if (b._label != label) title.setText(b._label = label);
+			if (b._enabled == enabled and b._color == color) return;
+			b._enabled = enabled;
+			b._color = color;
+			paint();
+		};
+		g.addEventListener("mouseenter", func { b._hover = 1; paint(); });
+		g.addEventListener("mouseleave", func { b._hover = 0; paint(); });
+		g.addEventListener("click", func(e) { if (e.button == 0 and b._enabled) run(); });
+		paint();
 		return b;
 	},
 	setVisible: func(on) { me._group.setVisible(on); },

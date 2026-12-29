@@ -286,10 +286,17 @@ var repositionCar = func(lat, lon, heading=nil, altitude=nil){
         lat = place.lat();
         lon = place.lon();
     }
+    applyPresets(lat, lon, heading, altitude, "", "");
+}
+#// FlightGear looks up where the stand is and which way it faces.
+var repositionCarToStand = func(airport, stand){
+    applyPresets(-9999, -9999, nil, nil, airport, stand);
+}
+var applyPresets = func(lat, lon, heading, altitude, airport, stand){
     #// Clear the other presets to prevent issues
     props.getNode("/sim/presets/carrier", 1).setValue("");
-    props.getNode("/sim/presets/parkpos", 1).setValue("");
-    props.getNode("/sim/presets/airport-id", 1).setValue("");
+    props.getNode("/sim/presets/parkpos", 1).setValue(stand);
+    props.getNode("/sim/presets/airport-id", 1).setValue(airport);
     props.getNode("/sim/presets/runway", 1).setValue("");
     props.getNode("/sim/presets/runway-requested", 1).setValue(0);
     props.getNode("/sim/presets/altitude-ft", 1).setValue(altitude == nil ? -9999 : altitude * M2FT);

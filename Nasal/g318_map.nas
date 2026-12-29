@@ -20,7 +20,7 @@ var g318Ranking = func(stations) {
 var g318Stations = {
     _ranking: nil, _ranked: 0,
     _names: {
-        mengding:"Ya'an / Mengdingshan, Xinxing Road",
+        mengding:"Ya'an / Mengdingshan",
         panda:"Ya'an / Panda Avenue",
         tianquanbus:"Tianquan / Coach station",
         tianquan:"G4218 / Tianquan service area",
