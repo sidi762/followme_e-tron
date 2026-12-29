@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="2048">
+  <defs>
+    <linearGradient id="edge" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop stop-color="#455462"/><stop offset=".13" stop-color="#cad9dd"/>
+      <stop offset=".17" stop-color="#f3f6f7"/><stop offset=".41" stop-color="#8a9aaa"/>
+      <stop offset=".46" stop-color="#4e5b6b"/><stop offset=".78" stop-color="#96a6b0"/>
+      <stop offset="1" stop-color="#526471"/>
+    </linearGradient>
+    <linearGradient id="sill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop stop-color="#13171c"/><stop offset=".32" stop-color="#45494a"/>
+      <stop offset=".88" stop-color="#292f36"/><stop offset="1" stop-color="#0d151d"/>
+    </linearGradient>
+    <linearGradient id="strip">
+      <stop stop-color="#191f23"/><stop offset=".09" stop-color="#363f47"/>
+      <stop offset=".21" stop-color="#6e777b"/><stop offset=".25" stop-color="#afb5b6"/>
+      <stop offset=".31" stop-color="#505b63"/><stop offset=".51" stop-color="#323c42"/>
+      <stop offset=".69" stop-color="#505b63"/><stop offset=".75" stop-color="#afb5b6"/>
+      <stop offset=".79" stop-color="#6e777b"/><stop offset=".91" stop-color="#363f47"/>
+      <stop offset="1" stop-color="#191f23"/>
+    </linearGradient>
+    <g id="fin"><rect width="9" height="128" fill="#4f5d66"/><path d="M2 0V128" stroke="#929ea5" stroke-width="2"/></g>
+    <g id="row">
+      <use xlink:href="#fin"/><use xlink:href="#fin" x="16"/><use xlink:href="#fin" x="32"/><use xlink:href="#fin" x="48"/>
+      <use xlink:href="#fin" x="64"/><use xlink:href="#fin" x="80"/><use xlink:href="#fin" x="96"/><use xlink:href="#fin" x="112"/>
+    </g>
+    <g id="rib">
+      <path d="M0 0H512" stroke="#161e23" stroke-width="5"/>
+      <path d="M0 4H512" stroke="#9da7ac" stroke-width="2"/>
+      <g fill="#242b2e" stroke="#8c989e" stroke-width="1">
+        <circle cx="34" cy="14" r="3"/><circle cx="176" cy="14" r="3"/>
+        <circle cx="336" cy="14" r="3"/><circle cx="478" cy="14" r="3"/>
+      </g>
+    </g>
+    <linearGradient id="casing" x1="0%" y1="0%" x2="14%" y2="100%">
+      <stop stop-color="#1c2732"/><stop offset=".19" stop-color="#2c3542"/>
+      <stop offset=".56" stop-color="#232f3a"/><stop offset=".9" stop-color="#18212b"/>
+      <stop offset="1" stop-color="#121c26"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="128" fill="url(#sill)"/>
+  <rect y="128" width="512" height="128" fill="url(#edge)"/>
+  <rect y="256" width="512" height="128" fill="#1d242b"/>
+  <path d="M0 275H512M0 357H512" stroke="#323941" stroke-width="4"/>
+  <rect y="384" width="512" height="128" fill="#0e161b"/>
+  <g transform="translate(0 384)">
+    <use xlink:href="#row"/><use xlink:href="#row" x="128"/><use xlink:href="#row" x="256"/><use xlink:href="#row" x="384"/>
+    <path d="M0 16H512M0 112H512" stroke="#8a969e" stroke-width="6"/>
+  </g>
+  <rect y="512" width="512" height="768" fill="url(#strip)"/>
+  <g transform="translate(0 512)">
+    <use xlink:href="#rib" y="15"/><use xlink:href="#rib" y="133"/><use xlink:href="#rib" y="261"/>
+    <use xlink:href="#rib" y="389"/><use xlink:href="#rib" y="517"/><use xlink:href="#rib" y="645"/>
+    <path d="M46 0V768M466 0V768M195 0V768M317 0V768" stroke="#242d31" stroke-width="3"/>
+  </g>
+  <!-- Six UV rows for a complete bank of grooved roller crowns. -->
+  <g transform="translate(0 1148)">
+    <rect width="512" height="22" fill="#343e48"/>
+    <rect y="22" width="512" height="22" fill="#76828c"/>
+    <rect y="44" width="512" height="22" fill="#d1d6db"/>
+    <rect y="66" width="512" height="22" fill="#eef3f5"/>
+    <rect y="88" width="512" height="22" fill="#78878f"/>
+    <rect y="110" width="512" height="22" fill="#20282e"/>
+    <path d="M69 0v132M131 0v132M193 0v132M256 0v132M319 0v132M381 0v132M443 0v132" stroke="#192328" stroke-width="4"/>
+  </g>
+  <rect y="1280" width="512" height="768" fill="url(#casing)"/>
+</svg>

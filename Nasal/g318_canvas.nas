@@ -144,9 +144,10 @@ var G318SwapPage = {
         var side=math.abs(sx)>1;
         var sign=sx<=0?1:-1;
         # Retain the exact same bay origin when the departure target changes.
-        var ox=math.abs(entryX)>1?(entryX<0?51:141):96;
+        var ox=math.abs(entryX)>1?(entryX<0?77:141):96;
         var oy=56;
-        var ppm=math.min(10,math.min(97/math.max(1,math.abs(sx)),117/math.max(1,math.abs(sy))));
+        var span=entryX<0?73:97;
+        var ppm=math.min(10,math.min(span/math.max(1,math.abs(sx)),117/math.max(1,math.abs(sy))));
         var tx=ox-sx*ppm;
         var ty=oy-sy*ppm;
         var g=me._group.createChild("group","swap-plan").setTranslation(16,76);
@@ -162,15 +163,17 @@ var G318SwapPage = {
         var bay=g.createChild("group","swap-bay").setTranslation(ox,oy);
         me._box(bay,-24,-34,48,67,"#355166",4);
         me._box(bay,-22,-33,44,65,"#15283a",3);
-        me._box(bay,-19,-31,38,3,"#6ad8c3",1);
+        foreach (var stop; [-13,5]) me._box(bay,stop,-31,8,3,"#f6b761",1);
         foreach (var left; [-23,20]) {
             me._box(bay,left,-31,3,63,"#71bfae",1);
             me._box(bay,left-2,28,7,7,"#f6b761",1);
         }
         foreach (var ry; [-17,13]) foreach (var rx; [-13,4])
             me._box(bay,rx,ry,9,4,"#688698",1);
-        var cabinetX=ox+25;
-        var cabinetW=math.min(91,182-cabinetX);
+        var cabinetW=math.min(60,ox-31);
+        var cabinetX=ox-25-cabinetW;
+        me._box(g,ox+26,31,14,52,"#30485e",2);
+        me._box(g,ox+28,34,10,16,"#49647b",1);
         me._box(g,cabinetX,22,cabinetW,66,"#30485e",3);
         if (cabinetW>44) {
             me._box(g,cabinetX+4,26,cabinetW-8,58,"#263c51",2);

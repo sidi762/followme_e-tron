@@ -94,12 +94,13 @@ function drawRoad(){
  $('km').textContent=s[dir].metres.toLocaleString('zh-CN')+' m';$('caption').textContent=dir==='in'?'道路起点 → 换电起始框':'出口停车位 → 道路';
 }
 function drawBay(){
- const [c,w,h]=view('yard'),scale=Math.min((w-52)/19,(h-32)/19.8);
- const t=(x,y)=>[w/2+(-x-4.1)*scale,h/2-(y+5.0)*scale];
+ const [c,w,h]=view('yard'),scale=Math.min((w-52)/21,(h-32)/19.8);
+ const t=(x,y)=>[w/2+(-x-2.0)*scale,h/2-(y+5.0)*scale];
  const rect=(x0,y0,x1,y1,col,edge)=>{let a=t(x0,y0),b=t(x1,y1);box(c,Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),col,edge)};
  bg(c,w,h,scale*2);
- rect(2.35,3.06,-2.15,-2.39,'roof','fg');rect(-2.15,3.06,-9.51,-2.39,'road','shadow');
- text(c,'换电舱',...t(.04,4.19),'fg',12);text(c,'设备舱',...t(-5.83,.4),'fg',12);
+ rect(2.11,3.06,-2.52,-3.06,'roof','fg');rect(7.60,3.06,2.11,-3.06,'road','shadow');
+ rect(-2.60,2.54,-3.98,-2.77,'road','shadow');
+ text(c,'换电舱',...t(.04,4.19),'fg',12);text(c,'设备舱',...t(4.86,0),'fg',12);
  rect(-5.5,-9.,-11.5,-12.,'focus','in');
  let pts=frames.filter(f=>f[0]==='reversing'||f[0]==='ready'||f[0]==='aligning').map(k=>t(k[1],k[2]));
  line(c,pts,'in',2.8,[5,4]);line(c,[t(.36,-2.5),t(.36,-10.5)],'out',2.7);arrow(c,...t(.36,-10.5),Math.PI/2,7,'out');arrow(c,...t(-.6,-6),-Math.PI/2,7,'in');arrow(c,...t(-11.9,-10.5),0,6,'in');

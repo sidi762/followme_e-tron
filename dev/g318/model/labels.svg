@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 2048 2048">
+  <defs>
+    <linearGradient id="screen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop stop-color="#31404b"/><stop offset=".42" stop-color="#18242c"/>
+      <stop offset=".45" stop-color="#111a22"/><stop offset="1" stop-color="#18232b"/>
+    </linearGradient>
+    <linearGradient id="dawn" x1="0%" y1="0%" x2="100%" y2="25%">
+      <stop stop-color="#3986bb"/><stop offset=".47" stop-color="#4b89be"/>
+      <stop offset=".74" stop-color="#959eae"/><stop offset="1" stop-color="#e3a47d"/>
+    </linearGradient>
+    <linearGradient id="foil" x1="0%" y1="25%" x2="100%" y2="50%">
+      <stop stop-color="#aeb8bd"/><stop offset=".37" stop-color="#f0f3f1"/>
+      <stop offset=".8" stop-color="#b1bcc0"/><stop offset="1" stop-color="#d1d9d9"/>
+    </linearGradient>
+  </defs>
+  <!-- NAMEPLATES -->
+  <!-- Screen-printed lettering on the station skin, without backing. -->
+  <g transform="translate(0 1296)" fill="#fafbfb" stroke="#fafbfb" stroke-width="1.45" font-family="Heiti SC">
+    <text x="26" y="75" font-size="58px">充电要等 1 小时？</text>
+    <text x="26" y="159" font-size="66px" font-weight="bold">换电只要 3 分钟</text>
+    <text x="26" y="299" font-size="43px" fill="#158b9b" stroke="#158b9b">可充可换可升级</text>
+    <g font-size="33px">
+      <text x="26" y="412">换电前请按车内提示</text>
+      <text x="26" y="462">停入指定区域</text>
+      <text x="26" y="546">换电时请勿下车</text>
+      <text x="26" y="596">请勿打开车门</text>
+      <text x="26" y="680">换电完成后</text>
+      <text x="26" y="730">请按提示驶离站点</text>
+    </g>
+  </g>
+  <!-- Machine safety placard and three distinct pictograms. -->
+  <g transform="translate(640 1296)" font-family="Heiti SC">
+    <rect x="11" y="11" width="618" height="402" rx="12" fill="#e9edeb"/>
+    <path fill="#edb335" d="M16 16H624V179H16Z"/>
+    <path d="M44 146l62-107 62 107Z" stroke="#111a1e" stroke-width="11" stroke-linejoin="round" fill="none"/>
+    <path d="M106 79V110M106 118V130" stroke="#10191c" stroke-width="13"/>
+    <text x="197" y="94" font-size="55px" fill="#192025">自动设备运行中</text>
+    <text x="200" y="144" font-size="28px" font-weight="bold" font-family="Helvetica Neue" fill="#192025">MOVING PARTS · KEEP CLEAR</text>
+    <g fill="none" stroke="#162129" stroke-linejoin="round" stroke-width="10">
+      <circle cx="113" cy="237" r="9" fill="#162129"/>
+      <path d="M113 250l-10 39-22 30m21-31 28 24m-18-53-20 9-8 18m26-28 25 22"/>
+      <path d="M274 245h91M274 309h91M294 279l29-17 23 17-10 7-24-4 24 9-4 6-34-5Z"/>
+      <path d="M466 291h74v11H466Zm83 0v11m-11-21c12-19-29-13-12-37m24 36c16-30-22-15-15-44"/>
+    </g>
+    <g fill="none" stroke="#ca3428" stroke-width="13">
+      <circle cx="112" cy="269" r="64"/><circle cx="320" cy="269" r="64"/><circle cx="526" cy="269" r="64"/>
+      <path d="M67 224l90 90m118-90 90 90m116-90 90 90"/>
+    </g>
+    <g font-size="35px" fill="#141e25" text-anchor="middle">
+      <text x="112" y="386">禁止入内</text><text x="320" y="386">注意夹手</text><text x="526" y="386">禁止烟火</text>
+    </g>
+  </g>
+  <g transform="translate(640 1720)">
+    <rect x="9" y="10" width="358" height="140" rx="8" fill="#088760" stroke="#f1fff6" stroke-width="5"/>
+    <g fill="none" stroke="#f1fff6" stroke-width="11">
+      <path d="M122 80H39L77 44M39 80l38 36"/>
+    </g>
+    <text x="148" y="78" font-family="Heiti SC" font-size="47px" fill="#f1fff6">安全出口</text>
+    <text x="155" y="123" font-family="Helvetica Neue" font-size="31px" font-weight="bold" fill="#f1fff6">EXIT</text>
+  </g>
+  <g transform="translate(640 1880)" font-family="Heiti SC">
+    <rect x="9" y="10" width="358" height="148" rx="6" fill="#f7f9f4"/>
+    <path d="M12 13H364V88H12Z" fill="#bb3326"/>
+    <text x="188" y="69" font-size="49px" text-anchor="middle" fill="white">紧急停止</text>
+    <text x="188" y="134" font-size="31px" text-anchor="middle" font-weight="bold" font-family="Helvetica Neue" fill="#151a21">EMERGENCY STOP</text>
+  </g>
+  <g transform="translate(1016 1720)">
+    <rect x="10" y="10" width="244" height="307" fill="#eef1e9"/>
+    <path d="M32 210L132 37 232 210Z" stroke="#181a1d" stroke-width="12" fill="#f5ba2e" stroke-linejoin="round"/>
+    <path d="M138 87L98 153 138 146 119 196 168 124 126 135 166 87Z" fill="#191b20"/>
+    <text x="132" y="282" text-anchor="middle" font-size="47px" font-family="Heiti SC">当心触电</text>
+  </g>
+  <g transform="translate(1280 1296)" font-family="Heiti SC">
+    <rect x="12" y="12" width="744" height="344" rx="20" fill="#111d25" stroke="#53838c" stroke-width="4"/>
+    <path d="M67 55H211M67 315H211M557 55H701M557 315H701" stroke="#61e0ca" stroke-width="8"/>
+    <path d="M58 97L100 184 58 271M107 97L149 184 107 271M710 97L668 184 710 271M661 97L619 184 661 271" stroke="#37bdb1" stroke-width="12" fill="none"/>
+    <path d="M297 165L330 88H438L471 165V192H297Z" fill="none" stroke="#e5eeee" stroke-width="7"/>
+    <path d="M311 194V211M457 194V211M301 164H466M315 177H342M426 177H453" stroke="#e5eeee" stroke-width="9"/>
+    <text x="384" y="294" fill="#e6f4f5" text-anchor="middle" font-size="48px">车辆对位区</text>
+  </g>
+  <g transform="translate(1280 1664)">
+    <rect x="10" y="10" width="748" height="140" rx="4" fill="#e0ab33"/>
+    <path d="M32 33H200M568 33H736M32 127H200M568 127H736" stroke="#302f2b" stroke-width="5"/>
+    <text x="380" y="109" font-family="Heiti SC" text-anchor="middle" font-size="72px">严禁踩踏</text>
+  </g>
+  <g transform="translate(1280 1824)" fill="#16232b" font-family="Helvetica Neue">
+    <rect x="10" y="10" width="748" height="204" rx="6" fill="url(#foil)"/>
+    <text x="48" y="80" font-size="45px" font-weight="bold">THERMAL MANAGEMENT</text>
+    <path d="M40 105H728" stroke="#15262d" stroke-width="4"/>
+    <text x="48" y="172" font-family="Heiti SC" font-size="48px">热管理单元</text>
+    <text x="720" y="170" text-anchor="end" font-size="42px">PSS  /  HVAC</text>
+  </g>
+  <!-- Permanent sign used outside the Xinduqiao opening-day variant. -->
+  <g transform="translate(1024 1152)" fill="#11232f" font-family="Heiti SC">
+    <text x="36" y="95" font-size="73px">蔚来换电站</text>
+    <path d="M442 33V103" stroke="#1b8f92" stroke-width="5"/>
+    <text x="491" y="90" font-family="Helvetica Neue" font-weight="bold" font-size="38px">POWER SWAP STATION</text>
+  </g>
+</svg>
