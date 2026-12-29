@@ -845,20 +845,22 @@
             <z>1.0</z>
         </axis>
     </animation>
-	<!-- Body-mounted front arms. Travel is in thousandths of a sweep. -->
+	<!-- Body-mounted front arms. Travel is in thousandths of a sweep. At 94 degrees the
+	     driver's blade stops 26 mm from the edge of the glass. The rain shaders repeat the
+	     spindles, their axes, this angle and the reach of the blades. -->
 	<animation>
 		<type>rotate</type>
 		<object-name>frontwiper1</object-name>
 		<property>sim/multiplay/generic/int[18]</property>
-		<factor>0.104</factor>
-		<center><x-m>0.896118</x-m><y-m>0.081927</y-m><z-m>1.033249</z-m></center>
-		<axis><x>0.665237</x><y>-0.034499</y><z>-0.745835</z></axis>
+		<factor>0.094</factor>
+		<center><x-m>0.8935</x-m><y-m>-0.010</y-m><z-m>1.0346</z-m></center>
+		<axis><x>0.647400</x><y>-0.026000</y><z>-0.761700</z></axis>
 	</animation>
 	<animation>
 		<type>rotate</type>
 		<object-name>frontwiper2</object-name>
 		<property>sim/multiplay/generic/int[18]</property>
-		<factor>0.088</factor>
+		<factor>0.094</factor>
 		<center><x-m>0.945527</x-m><y-m>-0.475489</y-m><z-m>1.035548</z-m></center>
 		<axis><x>0.652768</x><y>0.080002</y><z>-0.753321</z></axis>
 	</animation>

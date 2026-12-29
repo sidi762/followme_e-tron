@@ -920,11 +920,11 @@ void main()
             // Follow the body-mounted arm axes and parked rubber endpoints.
             w1 = evalFrontArm(
                 v_posFG,
-                vec3(0.896118, 0.081927, 1.033249),
-                vec3(0.665237, -0.034499, -0.745835),
-                vec3(0.199797, 0.970727, 0.133304),
-                vec3(0.719403, -0.237694, 0.652656),
-                0.13401, 0.54454, 0.06782, 1.81514, front_wiper, unwipedWet, incomingFlux, edgeGrain, wet1
+                vec3(0.893500, -0.010000, 1.034600),
+                vec3(0.647400, -0.026000, -0.761700),
+                vec3(0.192114, 0.972711, 0.130100),
+                vec3(0.737527, -0.230561, 0.634740),
+                0.15994, 0.59594, 0.06844, 1.64061, front_wiper, unwipedWet, incomingFlux, edgeGrain, wet1
             );
             w2 = evalFrontArm(
                 v_posFG,
@@ -932,7 +932,7 @@ void main()
                 vec3(0.652768, 0.080002, -0.753321),
                 vec3(-0.008522, 0.995121, 0.098296),
                 vec3(0.757510, -0.057745, 0.650265),
-                0.14794, 0.60663, 0.06611, 1.53589, front_wiper, unwipedWet, incomingFlux, edgeGrain, wet2
+                0.14794, 0.60663, 0.06611, 1.64061, front_wiper, unwipedWet, incomingFlux, edgeGrain, wet2
             );
         }
         localWet = min(wet1, wet2);
