@@ -86,12 +86,17 @@ foreach (var input; [drivePower, lightingBus, autoCrashActive, swapState, vInfo.
 	setlistener(input, updateRunningLights, 0, 0);
 updateRunningLights();
 
-# The center, rear and climate displays are lit while the drive is on.
+# The center, rear and climate displays are lit while the drive is on. They stay
+# on during a battery exchange, when the 12 V battery feeds them.
 var displaysPowered = props.globals.initNode("/systems/displays/powered", 0, "BOOL");
+var batteryExchange = props.globals.initNode("/sim/followme/swap/in-service", 0, "BOOL");
 var updateDisplays = func {
-	displaysPowered.setBoolValue(drivePower.getValue() != "off" and lightingBus.getBoolValue());
+	displaysPowered.setBoolValue((drivePower.getValue() != "off" or batteryExchange.getBoolValue() or swapUnderWay())
+		and lightingBus.getBoolValue());
 };
+setlistener(swapState, updateDisplays, 0, 0);
 setlistener(drivePower, updateDisplays, 0, 0);
+setlistener(batteryExchange, updateDisplays, 0, 0);
 setlistener(lightingBus, updateDisplays, 1, 0);
 
 # Only the EV body has the three-position roof lamp. In Door mode, use

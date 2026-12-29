@@ -6,7 +6,7 @@
 var G318Pilot = {
     epoch: 0,
     new: func {
-        return {parents:[G318Pilot], armed:0, reason:"", takeover:0, prompt:"", parked:0, phase:"idle", target:nil, side:0, straightExit:0,
+        return {parents:[G318Pilot], armed:0, reason:"", prompt:"", parked:0, phase:"idle", target:nil, side:0, straightExit:0,
                 restoreHold:0, initialGear:nil, initialDir:nil, serial:0};
     },
 
@@ -90,9 +90,8 @@ var G318Pilot = {
         settimer(done, 0.25);
     },
 
-    fail: func(cause, takeover=0) {
+    fail: func(cause) {
         me.reason = cause;
-        me.takeover = takeover;
         print("G318Pilot | ", cause);
         me.abort();
         return "error";
@@ -101,7 +100,6 @@ var G318Pilot = {
     arm: func {
         if (me.armed) return 1;
         me.reason = "";
-        me.takeover = 0;
         me.prompt = "";
         if (me.side != 0 and me.side != -1) {
             me.reason = "unsupported staging side";
@@ -181,33 +179,40 @@ var G318Pilot = {
         return [dir < 0 ? end - s : s + lead, lateral, theta - heading, -blend / radius];
     },
 
+    # The car's place on the way to targetY. lost tells why it cannot be driven
+    # from there. The answer also decides if a stopped manoeuvre can go on.
+    route: func(x, y, yaw, v, targetY) {
+        var dir = targetY < -5 ? 1 : -1;
+        var theta = yaw * math.pi / 180.0;
+        var way = {dir: dir, left: (y - targetY) * dir, rear: x - 1.29 * math.sin(theta),
+                   error: theta, bend: 0, lost: nil,
+                   side: me.approach == -1 and (dir < 0 or !me.leaveStraight)};
+        if (way.side) {
+            var path = me.sidePath(x, y, theta, dir, v);
+            way.left = path[0];
+            way.rear = path[1];
+            way.error = path[2];
+            way.bend = path[3];
+            if (math.abs(way.rear) > 1.25 or math.abs(way.error) > 0.46 or x < -10.0 or x > 1.3 or
+                (y > -5.0 and math.abs(x) + 2.3 * math.abs(math.sin(theta)) > 1.0))
+                way.lost = "outside side approach";
+        } elsif (math.abs(x) > 1.35 or math.abs(yaw) > 19) {
+            way.lost = "outside straight approach";
+        }
+        if (way.lost == nil and (v > 2.45 or y < -13.0 or y > 0.36 or way.left < -0.35))
+            way.lost = "outside parking envelope";
+        return way;
+    },
+
     tick: func(x,y,yaw,velocity,targetY) {
         if (!me.armed) return "error";
         var now = me.clock();
         if (now == nil or x == nil or y == nil or yaw == nil or velocity == nil or targetY == nil)
             return me.fail("missing parking input");
         var v = math.abs(velocity);
-        var dir = targetY < -5 ? 1 : -1;
-        var left = (y - targetY) * dir;
-        var theta = yaw * math.pi / 180.0;
-        var rear = x - 1.29 * math.sin(theta);
-        var error = theta;
-        var bend = 0;
-        var side = me.approach == -1 and (dir < 0 or !me.leaveStraight);
-        if (side) {
-            var path = me.sidePath(x, y, theta, dir, v);
-            left = path[0];
-            rear = path[1];
-            error = path[2];
-            bend = path[3];
-            if (math.abs(rear) > 1.25 or math.abs(error) > 0.46 or x < -10.0 or x > 1.3 or
-                (y > -5.0 and math.abs(x) + 2.3 * math.abs(math.sin(theta)) > 1.0))
-                return me.fail("outside side approach");
-        } elsif (math.abs(x) > 1.35 or math.abs(yaw) > 19) {
-            return me.fail("outside straight approach");
-        }
-        if (v > 2.45 or y < -13.0 or y > 0.36 or left < -0.35)
-            return me.fail("outside parking envelope");
+        var way = me.route(x, y, yaw, v, targetY);
+        if (way.lost != nil) return me.fail(way.lost);
+        var (dir, left, rear, side) = [way.dir, way.left, way.rear, way.side];
         if (getprop("/services/service-truck/connect") or getprop("/controls/is-recharging") or
             followme.brakeController.aebDemand or getprop("/systems/BrakeController/handbrake-norm"))
             return me.fail("drive interlock");
@@ -252,7 +257,7 @@ var G318Pilot = {
             me.phase = "drive";
             me.travel = now;
         } elsif (me.driverBrakes()) {
-            return me.fail("driver braked", 1);
+            return me.fail("driver braked");
         }
         if (followme.powerState != "ready" or !engine.engine_1.isRunning() or
             engine.engine_1.getDirection() != dir or autospeed.active)
@@ -276,7 +281,7 @@ var G318Pilot = {
         }
         if (now - me.travel > 5.0) return me.fail("no progress");
         # Rear axle path feedback. The yaw damping changes sign in reverse.
-        var curvature = bend - 0.275 * rear - 0.94 * dir * error;
+        var curvature = way.bend - 0.275 * rear - 0.94 * dir * way.error;
         var steer = math.atan2(2.49 * curvature, 1) / (0.25 * math.pi);
         var lock = side ? 0.82 : 0.58;
         steer = math.max(-lock, math.min(lock, steer));

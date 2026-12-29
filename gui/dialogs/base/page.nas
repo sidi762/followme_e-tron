@@ -18,6 +18,7 @@ var VehiclePage = {
 	_buttonColors: {
 		blue: ["#005bc4", "#004fa9", "#003d86"],
 		red: ["#be2838", "#a91d2c", "#851427"],
+		slate: ["#5a6878", "#4d5a69", "#3e4955"],
 	},
 	_t: func(zh, en) { return hasHanFont ? zh : en; },
 	_box: func(g, x, y, w, h, fill, r=0) {
@@ -45,7 +46,7 @@ var VehiclePage = {
 	_button: func(parent, x, y, w, id, color, run, instant=0) {
 		var page = me;
 		var g = parent.createChild("group", id).setTranslation(x, y);
-		var b = {_down: 0, _hover: 0, _enabled: 0, _color: color};
+		var b = {group: g, _down: 0, _hover: 0, _enabled: 0, _color: color};
 		var face = me._box(g, 0, 0, w, 43, me._gray, 9);
 		var title = me._label(g, w/2 + (instant ? 9 : 0), 21.5, "", 16, "#ffffff", 1, "center-center");
 		if (instant) me._box(g, 20, 16, 11, 11, "#ffffff", 2).setBool("capture-events", 0);

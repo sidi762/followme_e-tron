@@ -188,13 +188,19 @@ var batteryWindow = {
 	},
 
 	_firstPage: func {
+		if (me._canSwap and (followme.swapUnderWay() or getprop("/sim/followme/swap/state") == "paused")) return "swap";
 		if (getprop("/services/service-truck/enable")) return "charge";
 		if (me._canSwap) {
 			# Wakes the swap controller, which publishes its state at once.
 			setprop("/sim/followme/swap/visible", 1);
-			if (getprop("/sim/followme/swap/state") != "absent") return "swap";
+			if (me._atStation()) return "swap";
 		}
 		return me._page;
+	},
+	# A queue reaches further than the parking guidance.
+	_atStation: func {
+		return getprop("/sim/followme/swap/state") != "absent" or getprop("/sim/followme/swap/queue-number") > 0
+			or getprop("/sim/followme/swap/can-queue") ? 1 : 0;
 	},
 	_buildTabs: func(root) {
 		var w = me;
@@ -226,7 +232,7 @@ var batteryWindow = {
 	_update: func {
 		if (me._canSwap and me._page != "charge") {
 			# Arriving at a station or leaving it turns the page; the driver can turn it back.
-			var near = getprop("/sim/followme/swap/state") != "absent";
+			var near = me._atStation();
 			var turn = me._near != nil and near != me._near;
 			me._near = near;
 			if (turn and me._page == (near ? "map" : "swap")) {

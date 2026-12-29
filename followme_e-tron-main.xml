@@ -209,6 +209,8 @@
             <string n="5" alias="/systems/plate/file"/>
             <string n="6" alias="/systems/rear_plate/name"/>
             <string n="7" alias="/systems/rear_plate/file"/>
+            <!-- The number in the queue of a battery swap station, see g318_queue.nas. -->
+            <string n="8" type="string"></string>
 
           </generic>
         </multiplay>

@@ -211,6 +211,7 @@ var Safety = {
         indicatorController.falseLight = 1;
         if(autospeed.autoSpeedTimer.isRunning) autospeed.stopAutoSpeed();
         if (autopilot.road_check_timer.isRunning) autopilot.stopAutoPilot();
+        if (contains(followme, "stopParkingAfterCrash")) stopParkingAfterCrash();
     },
     disableEmergencyMode: func(){
         print("Safety system emergency mode disabled!");

@@ -10,7 +10,7 @@ var Teleport = {
 	obstacle: func {
 		if (me.state == "travelling") return "travelling";
 		if (getprop("/sim/freeze/replay-state")) return "replay";
-		if (swapUnderWay()) return "swap";
+		if (swapUnderWay() or getprop("/sim/followme/swap/in-service")) return "swap";
 		if (getprop("/services/service-truck/connect")) return "cable";
 		return nil;
 	},

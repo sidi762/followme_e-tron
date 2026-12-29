@@ -34,7 +34,7 @@ setPowerState("off");
 var driveLockReason = func {
     if (getprop("/services/service-truck/connect") or getprop("/controls/is-recharging"))
         return "Disconnect the charge cable before starting.";
-    if (getprop("/sim/followme/swap/state") == "swapping")
+    if (getprop("/sim/followme/swap/in-service"))
         return "Battery swap in progress. Wait until it finishes before starting.";
     return nil;
 };

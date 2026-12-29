@@ -45,7 +45,8 @@ setlistener("/sim/freeze/master", func(n) {
 
 setlistener("/services/service-truck/connect", func(n) {
     var connected = n.getBoolValue();
-    if (connected and powerState != "off") {
+    # There is no battery to charge while a station has it.
+    if (connected and (powerState != "off" or getprop("/sim/followme/swap/in-service"))) {
         n.setBoolValue(0);
         return;
     }

@@ -11,39 +11,81 @@ var G318SwapPage = {
         "outside parking envelope":"车辆超出自动泊车范围",
         "outside side approach":"车辆已偏离侧方泊车路线",
         "outside straight approach":"车辆已偏离直线泊车路线",
-        "drive interlock":"请检查手刹、充电连接及制动状态",
         "missing parking input":"缺少车辆定位信息",
-        "parking timeout":"泊车超时，请检查周围有无障碍",
-        "motor or door not ready":"请关闭所有车门，确认车辆已启动",
-        "power or direction changed":"车辆电源或行驶方向已改变",
-        "door opened":"请关闭所有车门",
         "parking pose outside tolerance":"车身偏离目标，请重新对位",
-        "no progress":"车辆没有移动，请检查制动状态",
-        "Station, power or control interlock":"请检查站房加载、车辆接地及充电连接",
-        "Position lost during service":"车辆已偏离换电位",
-        "Drive must remain off":"换电时请保持车辆动力关闭",
-        "driver braked":"驾驶员已制动，自动泊车已停止",
+        "Position lost during service":"车辆离开了换电位，已装回原电池",
+        "Vehicle reinitialised":"车辆被重置，自动控制已停止",
+        "Collision":"车辆发生碰撞，自动泊车已停止",
+        # Why it paused.
+        "driver braked":"检测到驾驶员制动，车辆已停下",
+        "door opened":"车门或充电口被打开，车辆已停下",
+        "drive interlock":"手刹、充电线或紧急制动介入，车辆已停下",
+        "motor or door not ready":"车门没有关好，或车辆没有启动",
+        "power or direction changed":"电源或挡位被改变，车辆已停下",
+        "parking timeout":"泊车用时过长，请检查周围有无障碍",
+        "no progress":"车辆没有移动，请检查周围和制动状态",
+        "Driver stopped the operation":"已按你的要求停下",
+        "Simulation time discontinuity":"画面停顿过久，车辆已停下",
+        "Control window closed":"窗口关闭后车辆已停下",
+        "Battery exchanged":"换电已完成，车辆仍停在舱内",
+        "Swap cancelled, the old battery stays in":"换电已取消，原电池仍在车上",
+        "another vehicle is in the way":"路线上有其他车辆，车辆已停下",
+        # What to do first.
+        "wait for the station":"请等待站房加载，并确认四轮着地",
+        "close the doors and the charge port":"请关好车门和充电口",
+        "unplug the charge cable":"请先拔下充电线",
+        "stop the car":"请先停车",
+        "release the pedals":"请松开加速和制动踏板",
         "release the brake pedal":"请松开制动踏板，车辆随后开始移动",
-        "Driver stopped the operation":"驾驶员已停止本次操作",
-        "Simulation time discontinuity":"模拟时间跳变，已中止操作",
-        "Control window closed":"关闭窗口后本次操作已中止",
-        "Vehicle reinitialised":"车辆已重新初始化",
+        "cancel cruise control":"请关闭定速巡航",
+        "wait for the emergency brake":"紧急制动仍在作用，请稍等",
+        "release the manual handbrake":"请放下手动手刹",
+        "wait until the way is clear":"请等待其他车辆离开",
+        "set the simulation speed to normal":"请把模拟速度调回正常",
+        # Why it may not start yet although it stands right.
+        "wait for your turn":"还没有轮到你",
+        "take a number first":"请先取号排队",
+        "the bay or the way to it is occupied":"换电位或倒车路线被占用",
     },
     _phases: {
         absent:    ["附近暂无换电站", "No station nearby",   "驶近换电站后显示停车引导", "Drive closer for parking guidance."],
         approach:  ["驶向待命位", "Approach",             "车头朝外，停在入口前的蓝框内", "Stop inside the blue box, facing out."],
         ready:     ["准备就绪", "Ready",                   "确认车辆周围无人，再开始自动倒车", "Check the bay before reversing automatically."],
+        checking:  ["正在确认", "Checking",                "正在确认没有其他车辆同时开始", "Making sure that nobody else starts."],
         reversing: ["自动倒车", "Reversing",               "正在倒入换电舱，请留意周围", "Reversing into the bay. Keep watch."],
         aligning:  ["停车对位", "Aligning",                "正在对齐舱内停车线", "Aligning the vehicle with the bay."],
         swapping:  ["正在换电", "Swapping",                "请保持停车，等待换电完成", "Stay parked while the battery is exchanged."],
         exiting:   ["自动驶出", "Exiting",                 "正在驶回待命位，请留意前方", "Returning to the staging box. Keep watch."],
         done:      ["换电完成", "Complete",                 "确认周围安全后接管车辆", "Check your surroundings and resume driving."],
-        aborted:   ["已停止", "Stopped",                   "检查车辆位置，确认安全后复位", "Check the vehicle position before resetting."],
+        paused:    ["已暂停", "Paused",                    "", ""],
         fault:     ["换电中断", "Check vehicle",           "检查对位和车辆状态后复位", "Check the alignment and reset when ready."],
     },
 
+    _steps: [["正在松开电池螺栓", "Loosening the old battery"], ["正在取下旧电池", "Taking the old battery out"],
+             ["正在装入新电池", "Putting the new battery in"], ["正在锁紧并自检", "Locking and checking"]],
+    _say: func(text) {
+        if (hasHanFont and me._alerts[text]!=nil) return me._alerts[text];
+        return text=="" ? "" : string.uc(substr(text,0,1))~substr(text,1);
+    },
+    # What the car waits for: the others before it, or a vehicle in the way.
+    _queueText: func(ahead,ticket) {
+        if (ahead>0) {
+            var minutes=math.ceil(me._read("queue-wait-sec",0)/60);
+            return sprintf(me._t("前方 %d 辆",ahead==1?"%d car ahead":"%d cars ahead"),ahead)~
+                (minutes>0?sprintf(me._t("，约 %d 分钟",", about %d min"),minutes):"");
+        }
+        if (!ticket) return me._t("换电位有其他车辆","Another vehicle is in the bay.");
+        # The time also runs while the next one in the queue stands there.
+        return sprintf(me._t("等待 %s 让开","Waiting for %s to move"),me._read("way-blocked",""))~me._countdown();
+    },
+    # The time left to begin, once others wait for this car.
+    _countdown: func {
+        var left=math.max(0,math.ceil(me._read("queue-left-sec",180)));
+        return left<180?sprintf(me._t("，剩余 %02d:%02d","  %02d:%02d left"),int(left/60),left-60*int(left/60)):"";
+    },
+
     new: func(page) {
-        var v = {parents:[G318SwapPage,VehiclePage], _group:page, _nodes:{}, _cache:{}, _state:"", _layout:nil, _command:nil};
+        var v = {parents:[G318SwapPage,VehiclePage], _group:page, _nodes:{}, _cache:{}, _state:"", _layout:nil, _command:nil, _second:nil, _hint:""};
         v._build();
         return v;
     },
@@ -55,7 +97,12 @@ var G318SwapPage = {
     _send: func(command) {
         var s=me._read("state","absent");
         if (command=="start" and (s!="ready" or !me._read("can-start",1))) return;
-        if (command=="reset" and s!="fault" and s!="aborted" and s!="done") return;
+        if (command=="reset" and s!="fault" and s!="done") return;
+        if (command=="resume" and (s!="paused" or me._read("needs","")!="")) return;
+        if (command=="cancel" and (s!="paused" or !me._read("can-cancel",0))) return;
+        if (command=="queue" and !me._read("can-queue",0)) return;
+        if (command=="leave" and (me._read("queue-number",0)<1 or
+            (s!="approach" and s!="ready" and s!="absent"))) return;
         setprop(me._base~"command",command);
     },
     # Coordinates are a fixed plan view looking into the building. +X is
@@ -191,6 +238,8 @@ var G318SwapPage = {
         var n=me._nodes;
         n.signal=g.createChild("path").circle(5,22,24).set("fill",me._blue);
         n.phase=me._label(g,36,24,"",21,me._ink,1);
+        # The number stands apart, as the Chinese font has only slanted digits.
+        n.ticket=me._label(g,107,24,"",21,me._ink,1,"left-center",1);
         n.place=me._label(g,16,53,"",14,me._muted,1);
         n.soc=me._label(g,304,24,"",18,me._ink,1,"right-center",1);
         me._box(g,311,16,33,16,"none",4).set("stroke","#657589").set("stroke-width",1.4);
@@ -210,8 +259,8 @@ var G318SwapPage = {
         me._box(g,16,355,332,5,"#dce2e9",2);
         n.fill=g.createChild("path").set("fill",me._blue);
         me._action=me._button(g,16,375,189,"swap-action","blue",func v._send(v._command));
-        me._button(g,215,375,133,"swap-stop","red",func v._send("abort"),1)
-            .configure(me._t("紧急停止","Stop"),1);
+        me._stop=me._button(g,215,375,133,"swap-stop","red",func v._send("pause"),1);
+        me._cancel=me._button(g,215,375,133,"swap-cancel","slate",func v._send(v._second));
     },
     update: func {
         var n=me._nodes;
@@ -220,15 +269,21 @@ var G318SwapPage = {
         if (phase==nil) {state="fault";phase=me._phases.fault;}
         var absent=state=="absent";
         var ready=state=="ready" and me._read("can-start",1);
-        var swapping=state=="swapping";
-        var reset=state=="done" or state=="fault" or state=="aborted";
-        var active=state=="reversing" or state=="aligning" or swapping or state=="exiting";
-        var wait=absent or state=="approach" or state=="ready" or state=="exiting" or reset;
+        var paused=state=="paused";
+        # A pause keeps the picture of the phase that it interrupted.
+        var stage=paused?me._read("phase","reversing"):state;
+        var swapping=stage=="swapping";
+        var inBay=swapping or stage=="aligning";
+        var reset=state=="done" or state=="fault";
+        var active=state=="checking" or state=="reversing" or state=="aligning" or state=="swapping" or state=="exiting";
+        var wait=absent or stage=="approach" or stage=="ready" or stage=="checking" or stage=="exiting" or reset;
+        var needs=paused?me._read("needs",""):"";
+        var step=me._read("step",-1);
         var sx=me._read("start-x-m",-8.5);
         var sy=me._read("start-y-m",-10.5);
         var sa=me._wrap(me._read("start-yaw-deg",math.abs(sx)<1?0:(sx<0?-90:90)));
         var entryX=sx;
-        var straightExit=(state=="exiting" or state=="done") and me._read("straight-exit",1);
+        var straightExit=(stage=="exiting" or state=="done") and me._read("leave-straight",1);
         if (straightExit) { sx=0; sy=-10.5; sa=0; }
         var layout=me._layout;
         if (layout==nil or sx!=layout.sx or sy!=layout.sy or sa!=layout.sa or
@@ -236,15 +291,28 @@ var G318SwapPage = {
             me._plan(sx,sy,sa,straightExit,entryX);
             layout=me._layout;
         }
-        if (me._state!=state or me._cache["ready"]!=ready) {
-            me._state=state;
-            me._cache["ready"]=ready;
-            var color=state=="fault" or state=="aborted" ? "#b72a35" :
-                (ready or state=="done" ? me._green : (absent?"#798695":me._blue));
+        var cancel=paused and me._read("can-cancel",0);
+        # Only a car that is still free to go waits in the queue. A number that
+        # the controller took for the start itself is not worth showing.
+        var idle=absent or state=="approach" or state=="ready";
+        var ticket=idle and me._read("queue-manual",0)?me._read("queue-number",0):0;
+        var called=ticket>0 and me._read("queue-called",0);
+        var ahead=idle?me._read("queue-ahead",0):0;
+        var held=idle and !ready and !called and (ahead>0 or me._read("way-blocked","")!="");
+        var canQueue=held and !ticket and me._read("can-queue",0);
+        # Before the last call, and after the number was taken away.
+        var missed=called or canQueue?me._read("queue-missed",0):0;
+        var look=state~"/"~stage~"/"~ready~"/"~step~"/"~(needs=="")~"/"~cancel~
+            "/"~ticket~"/"~called~"/"~held~"/"~canQueue~"/"~missed~
+            "/"~(paused?me._read("message",""):(reset?me._read("pack-changed",0):""));
+        if (me._state!=look) {
+            me._state=look;
+            var color=state=="fault" ? "#b72a35" : (paused ? "#b4690e" :
+                (ready or called or state=="done" ? me._green : (absent?"#798695":me._blue)));
             n.signal.set("fill",color);
             n.fill.set("fill",color);
             n.target.set("stroke",ready?"#56e6bc":"#64c5ff");
-            me._put("phase",phase[hasHanFont?0:1]);
+            var title=phase[hasHanFont?0:1];
             var hint=phase[hasHanFont?2:3];
             if (state=="approach" and layout.side)
                 hint=me._t("停入侧方蓝框，车身与站房平行","Park parallel to the station in the blue box.");
@@ -254,14 +322,49 @@ var G318SwapPage = {
                 hint=me._t("正在沿原路驶回侧方待命位","Returning along the curve to the blue box.");
             if (straightExit and state=="exiting")
                 hint=me._t("正在直行驶出换电舱，请留意前方","Driving straight out. Keep watch ahead.");
-            if (straightExit and state=="done")
-                hint=me._t("已在出口驻车，请接管车辆","Parked at the exit. Resume manual control.");
-            me._put("hint",hint);
-            n.arrows.setRotation(state=="exiting" or state=="done"?math.pi:0);
+            if (state=="swapping" and step>=0) hint=me._steps[step][hasHanFont?0:1];
+            if (state=="done") {
+                if (!me._read("pack-changed",0)) {
+                    title=me._t("已驶出","Outside");
+                    hint=me._t("没有换电，原电池仍在车上","No swap was made. The old battery is still in.");
+                } elsif (straightExit)
+                    hint=me._t("已在出口驻车，请接管车辆","Parked at the exit. Resume manual control.");
+            }
+            # The new battery is in by then, only the way out was not finished.
+            if (state=="fault" and me._read("pack-changed",0)) title=me._t("驶出中断","Exit stopped");
+            if (paused) {
+                if (!inBay) hint=me._say(me._read("message",""));
+                elsif (step<1) hint=me._t("换电设备已停下，原电池仍在车上","The station has stopped. The old battery is in.");
+                else hint=me._t("换电设备已停下，电池未装好，车辆不能启动","The battery is out. The car cannot start.");
+            }
+            if (called) title=missed?me._t("最后一次叫号","Last call"):me._t("轮到你了","Your turn");
+            elsif (ticket) title=me._t("排队号",sprintf("Queue number %d",ticket));
+            elsif (missed) title=me._t("过号已退出","Turn missed");
+            elsif (held and state=="ready") title=me._t("请稍等","Please wait");
+            me._put("phase",title);
+            me._put("ticket",hasHanFont and ticket and !called?sprintf("%d",ticket):"");
+            me._hint=hint;
+            n.arrows.setRotation(stage=="exiting" or state=="done"?math.pi:0);
             var label=reset?me._t("复位","Reset"):(active?me._t("自动控制中","In progress"):me._t("开始换电","Start swap"));
-            me._command=ready?"start":(reset?"reset":nil);
+            if (paused) label=stage=="reversing"?me._t("继续泊入","Continue parking"):
+                (stage=="exiting"?me._t("自动驶出","Drive out"):me._t("继续换电","Continue swap"));
+            if (held) label=ticket?me._t("等待叫号","Waiting"):me._t("取号排队","Take a number");
+            me._command=ready?"start":(canQueue?"queue":(reset?"reset":(paused and needs==""?"resume":nil)));
             me._action.configure(label,me._command!=nil);
+            me._second=cancel?"cancel":(ticket?"leave":nil);
+            me._stop.group.setVisible(me._second==nil);
+            me._stop.configure(me._t("紧急停止","Stop"),active);
+            me._cancel.group.setVisible(me._second!=nil);
+            me._cancel.configure(ticket?me._t("退出排队","Leave queue"):
+                (stage=="exiting"?me._t("自己开走","Drive myself"):me._t("取消换电","Cancel swap")),me._second!=nil);
         }
+        # The waiting time runs, so these are written without a rebuild.
+        var hint=held?me._queueText(ahead,ticket):me._hint;
+        if (called) {
+            hint=(ready?me._t("确认周围无人后开始","Check the bay, then start."):
+                me._t("请停入蓝框并开始换电","Stop in the blue box and start."))~me._countdown();
+        }
+        me._put("hint",hint);
         var name=me._read("station-name","");
         var key=me._read("station-key","");
         var dist=me._read("distance-m");
@@ -313,14 +416,14 @@ var G318SwapPage = {
         var fraction=nil;
         if (straightExit) {
             side=me._t("出口横向偏差","Exit X offset");
-            dest=state=="exiting"?me._t("剩余行程","Travel left"):me._t("出口纵向偏差","Exit Y offset");
-            if (known and state=="exiting") fraction=math.clamp(y/sy,0,1);
+            dest=stage=="exiting"?me._t("剩余行程","Travel left"):me._t("出口纵向偏差","Exit Y offset");
+            if (known and stage=="exiting") fraction=math.clamp(y/sy,0,1);
         }
-        if (known and (state=="reversing" or state=="exiting") and
+        if (known and (stage=="reversing" or stage=="exiting") and
             math.abs(sx+8.5)<0.01 and math.abs(sy+10.5)<0.01 and math.abs(sa+90)<0.01) {
             var (error,angleError,at,total)=me._trace(x,y,angle);
             dx=error;
-            dy=state=="exiting"?at:total-at;
+            dy=stage=="exiting"?at:total-at;
             da=angleError;
             fraction=1-dy/total;
             side=me._t("距参考轨迹","Path offset");
@@ -347,12 +450,22 @@ var G318SwapPage = {
         var progress=math.clamp(me._read("progress",0),0,1);
         var sec=math.max(0,math.ceil(me._read("remaining-sec",0)));
         var msg=me._read("message","");
-        if (absent) me._put("phase",dist!=nil and dist>=0?me._t("前往换电站","Drive to station"):phase[hasHanFont?0:1]);
-        if (swapping)
+        if (absent and !ticket) me._put("phase",dist!=nil and dist>=0?me._t("前往换电站","Drive to station"):phase[hasHanFont?0:1]);
+        if (paused)
+            msg=needs!=""?me._say(needs):(inBay?me._t("可以继续换电","Ready to continue."):
+                me._t("可以继续，也可以自己把车开走","Continue, or drive the car yourself."));
+        elsif (swapping)
             msg=sprintf(me._t("换电进度  %.0f%%        剩余  %02d:%02d","Exchange   %.0f%%      Remaining   %02d:%02d"),
                         100*progress,int(sec/60),sec-60*int(sec/60));
-        elsif (active and msg!="") msg=hasHanFont and me._alerts[msg]!=nil?me._alerts[msg]:msg;
-        elsif (state=="fault" or state=="aborted") {
+        elsif (active and msg!="") msg=me._say(msg);
+        elsif (held and state=="ready")
+            msg=me._say(me._read("hold",""))~(ticket and ahead>0?me._t("，请到蓝框外等候"," outside the blue box"):"");
+        elsif (held and state=="approach") msg=ticket and ahead>0?
+            me._t("请在蓝框外等候叫号","Wait outside the blue box until called."):
+            me._t("请在蓝框外等候，不要占用通道","Wait outside the blue box, clear of the way.");
+        elsif (held and !ticket and dist!=nil and dist>G318Queue.reach)
+            msg=sprintf(me._t("距换电站 %.0f m，%d m 内可以取号","%.0f m away. Take a number within %d m."),dist,G318Queue.reach);
+        elsif (state=="fault") {
             if (hasHanFont and me._alerts[msg]!=nil) msg=me._alerts[msg];
             elsif (size(msg)>48) msg=substr(msg,0,45)~"...";
             if (msg=="") msg=me._t("请确认车辆已停稳","Make sure the vehicle has stopped.");
@@ -367,10 +480,10 @@ var G318SwapPage = {
         else msg="G318   /   FollowMe EV";
         me._put("info",msg);
         # In the exchange phase the visible length matches the actual timer.
-        var step=swapping?progress:((state=="exiting" or state=="done")?1:0);
-        if (fraction!=nil) step=fraction;
-        elsif (known and (state=="reversing" or state=="aligning")) step=math.clamp(1-math.sqrt(x*x+y*y)/math.max(1,math.sqrt(sx*sx+sy*sy)),0,1);
-        var sizePx=math.round(332*step);
+        var part=swapping?progress:((stage=="exiting" or state=="done")?1:0);
+        if (fraction!=nil) part=fraction;
+        elsif (known and (stage=="reversing" or stage=="aligning")) part=math.clamp(1-math.sqrt(x*x+y*y)/math.max(1,math.sqrt(sx*sx+sy*sy)),0,1);
+        var sizePx=math.round(332*part);
         if (me._cache["sizePx"]!=sizePx) {
             n.fill.reset().rect(16,355,math.max(1,sizePx),5,{"border-radius":math.min(2,sizePx/2)});
             n.fill.setVisible(sizePx>0);
