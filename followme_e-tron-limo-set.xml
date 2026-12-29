@@ -252,6 +252,8 @@
 			<desc>Toggle parking radar system</desc>
 		</key>
 		<!-- Start text -->
+		<key><name>i</name><desc>Next instrument page. Hold on a consumption page to reset it</desc></key>
+		<key><name>u</name><desc>Previous instrument page</desc></key>
 		<key><name>y</name><desc>Front wipers: intermittent, low, high, off</desc></key>
 		<key><name>Y</name><desc>Rear wiper: intermittent, continuous, off</desc></key>
 		<text>

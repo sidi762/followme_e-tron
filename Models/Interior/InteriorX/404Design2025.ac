@@ -32347,7 +32347,6 @@ kids 0
 OBJECT poly
 name "box"
 loc 1.3373 1.00759 0
-texture "screen_16_9.png"
 crease 45.000000
 numvert 88
 0.0150406 -0.0834619 0.109495

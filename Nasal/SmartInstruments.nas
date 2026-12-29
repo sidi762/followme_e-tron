@@ -84,6 +84,8 @@ var SmartInstruments = {
         m.speedometer = panelText(m.gaugeGroup, 1205, 380, 148,"center-center", digits);
         m.power = panelText(m.gaugeGroup, 295, 380, 148,"center-center", digits);
         m.batteryRemainingDisplay = panelText(m.gaugeGroup, 312, 542, 30);
+        m.gaugeGroup.createChild("image").setFile(artDir ~ "range-icon.png").setSize(24.4, 27).setTranslation(1155, 529);
+        m.rangeDisplay = panelText(m.gaugeGroup, 1187, 542, 30, "left-center");
         m.driveMode = panelText(m.gaugeGroup, 780, 628, 40);
         m.gearDisplay = panelText(m.gaugeGroup, 940, 620, 70);
         m.tempDisplay = panelText(m.gaugeGroup, 420, 220, 30,"left-center");
@@ -116,7 +118,7 @@ var SmartInstruments = {
             m.details[name].hide();
         }
         m.doorIcons = [];
-        foreach (var name; ["FL","FR","RL","RR"])
+        foreach (var name; ["FL","FR","RL","RR","Charge"])
             append(m.doorIcons, panelImage(m.details.doors, "doors/dashboard_Door_" ~ name ~ ".png"));
         m.capLabel = panelText(m.details.doors, 754, 545, 24).setText("CHARGE PORT");
         m.chargeStatus = panelText(m.details.charge, 754, 548, 30);
@@ -288,10 +290,8 @@ var SmartInstruments = {
 			me.summaryRows[2].setText(sprintf("%.1f km/h", averageSpeedKmh));
 			me.summaryRows[3].setText(formatConsumption(me.consumption("journey")));
         } elsif (page == "range") {
-			var pack = followme.cSource;
-			var estimateKm = me.estimatedRangeKm(pack.getRemainingInkWh());
-			me.rangeKm.setText(estimateKm == nil ? "--" : sprintf("%.0f", estimateKm));
-			me.rangePercent.setText(sprintf("%.0f", pack.getRemainingPercentageFloat()));
+			me.rangeKm.setText(me.rangeText());
+			me.rangePercent.setText(sprintf("%.0f", followme.cSource.getRemainingPercentageFloat()));
         } elsif (contains(me.counters, page)) {
             var avg = me.consumption(page);
 			me.consumptionValue.setText(formatConsumption(avg));
@@ -324,6 +324,10 @@ var SmartInstruments = {
 			me.rearRadarDisplay.update();
         }
     },
+	rangeText: func() {
+		var estimateKm = me.estimatedRangeKm(followme.cSource.getRemainingInkWh());
+		return estimateKm == nil ? "--" : sprintf("%.0f", estimateKm);
+	},
     updateGauges: func() {
         #//Speedometer
         var currentSpeedKMH = sprintf("%i", me.information.getSpeedKMH());
@@ -335,10 +339,14 @@ var SmartInstruments = {
         }
         #//Power
         me.power.setText(sprintf("%i", engine.engine_1.activePower_kW));
-        #//Battery
+        #//Battery and range
         me.batteryRemainingDisplay.setText(me.information.electrical.batteryRemainingPercent.getValue());
-        if(me.information.electrical.batteryRemainingPercentFloat.getValue() <= 20.0) me.batteryRemainingDisplay.setColor(1, 0, 0);
-        else me.batteryRemainingDisplay.setColor(0.58, 0.894, 1);
+        me.rangeDisplay.setText(me.rangeText() ~ " km");
+        var low = me.information.electrical.batteryRemainingPercentFloat.getValue() <= 20.0;
+        foreach (var display; [me.batteryRemainingDisplay, me.rangeDisplay]) {
+            if (low) display.setColor(1, 0, 0);
+            else display.setColor(0.58, 0.894, 1);
+        }
         #//Gear
         if(engine.engine_1.direction == 1){
             me.gearDisplay.setText("D");

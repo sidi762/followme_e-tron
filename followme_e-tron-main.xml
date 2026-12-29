@@ -499,6 +499,15 @@
                     </binding>
                 </mod-up>
             </key>
+            <key n="117">
+                <name>u</name>
+                <desc>previous_center_screen</desc>
+                <repeatable>false</repeatable>
+                <binding>
+                    <command>nasal</command>
+                    <script>smartInstruments.smartInstruments.previousCenterScreen();</script>
+                </binding>
+            </key>
             <key n="73">
                 <name>I</name>
                 <desc>previous_center_screen</desc>
