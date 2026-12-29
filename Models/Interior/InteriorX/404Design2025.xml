@@ -84,11 +84,12 @@
 		<diffuse><red-prop>sim/multiplay/generic/bool[14]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[14]</blue-prop><factor>-0.88</factor><offset>1</offset></diffuse>
 		<emission><red-prop>sim/multiplay/generic/bool[14]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[14]</blue-prop><factor>-0.6</factor><offset>0.682</offset></emission>
 	</animation>
+	<!-- The rear lamp turns orange instead, as it may only be used in thick fog. -->
 	<animation>
 		<type>material</type><object-name>rear_foglight_switch</object-name>
-		<ambient><red-prop>sim/multiplay/generic/bool[15]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[15]</blue-prop><factor>-0.57</factor><offset>0.647</offset></ambient>
-		<diffuse><red-prop>sim/multiplay/generic/bool[15]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[15]</blue-prop><factor>-0.88</factor><offset>1</offset></diffuse>
-		<emission><red-prop>sim/multiplay/generic/bool[15]</red-prop><green>0</green><blue-prop>sim/multiplay/generic/bool[15]</blue-prop><factor>-0.6</factor><offset>0.682</offset></emission>
+		<ambient><red>0</red><green>-0.324</green><blue>-0.582</blue><factor-prop>sim/multiplay/generic/bool[15]</factor-prop><offset>0.647</offset></ambient>
+		<diffuse><red>0</red><green>-0.500</green><blue>-0.900</blue><factor-prop>sim/multiplay/generic/bool[15]</factor-prop><offset>1</offset></diffuse>
+		<emission><red>0</red><green>-0.341</green><blue>-0.614</blue><factor-prop>sim/multiplay/generic/bool[15]</factor-prop><offset>0.682</offset></emission>
 	</animation>
 	<controls include="esc-switch.xml" omit-node="y"/>
 	<controls include="panel-brightness.xml" omit-node="y"/>
