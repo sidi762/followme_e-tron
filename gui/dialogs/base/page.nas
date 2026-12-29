@@ -17,6 +17,7 @@ var VehiclePage = {
 	# Resting, hovered and pressed.
 	_buttonColors: {
 		blue: ["#005bc4", "#004fa9", "#003d86"],
+		green: ["#027b65", "#026854", "#014f40"],
 		red: ["#be2838", "#a91d2c", "#851427"],
 		slate: ["#5a6878", "#4d5a69", "#3e4955"],
 	},
@@ -86,6 +87,7 @@ var VehiclePage = {
 	# A lower button for lists and headers. "plain" is for lesser actions.
 	_smallColors: {
 		blue: ["#005bc4", "#004fa9", "#ffffff"],
+		green: ["#027b65", "#026854", "#ffffff"],
 		plain: ["#e2e6eb", "#d3d9e1", "#16283a"],
 		off: ["#dfe4ea", "#dfe4ea", "#687584"],
 	},

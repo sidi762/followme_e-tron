@@ -75,26 +75,40 @@ var styleVehicleWindow = func(win) {
 };
 
 # A vertical scroll bar. FlightGear strokes a line for it, which can leave a wide
-# grey patch beside the bar, so fill a rectangle instead.
+# grey patch beside the bar, so fill a rectangle instead. The bar is only 4 wide, so
+# an unseen strip around it takes the drag.
 var styleVehicleScroll = func(scroll, background) {
 	scroll.setColorBackground(background);
 	var view = scroll._view;
 	view.horiz.hide();
 	view.vert.set("stroke", "none").set("fill", "#92939b");
+	var grip = view._root.createChild("path", "scroll-grip").setColorFill(0, 0, 0, 0);
+	grip.addEventListener("mousedown", func(e) scroll._dragStart(e));
+	grip.addEventListener("drag", func(e) {
+		scroll.vertScrollBarTo(scroll._drag_offsetY + e.clientY);
+		e.stopPropagation();
+	});
 	var update = view.update;
 	view.update = func(model) {
 		call(update, [model], view);
 		view.vert.reset();
-		if (model._max_scroll[1] > 1)
-			view.vert.rect(model._size[0] - 5, model._scroller_offset[1] + model._scroller_pos[1] + 1, 4,
+		grip.reset();
+		if (model._max_scroll[1] <= 1) return;
+		grip.rect(model._size[0] - 12, 0, 12, model._size[1]);
+		view.vert.rect(model._size[0] - 5, model._scroller_offset[1] + model._scroller_pos[1] + 1, 4,
 				model._scroller_size[1] - 2, {"border-radius": 2});
 	};
 	return scroll;
 };
 
-# Cocoa SCROLL_2D falls through Canvas and reaches FGMouseInput as buttons 3/4.
+# The wheel turns a list, whatever draws it. On Windows and Linux a window under the
+# pointer gets a wheel event, which a ScrollArea handles by itself and does not pass
+# on. On macOS Canvas ignores the wheel, and it arrives as the mouse buttons 3 and 4.
 # Return the disconnect function so the owner can release both listeners on close.
 var bindVehicleScroll = func(win, host, scroll, step, enabled=func 1) {
+	host.addEventListener("wheel", func(e) {
+		if (e.deltaY and scroll._max_scroll[1] and enabled()) scroll.scrollBy(0, e.deltaY > 0 ? -step : step);
+	});
 	var overList = nil;
 	host.addEventListener("mouseenter", func { overList = 1; });
 	host.addEventListener("mouseleave", func { overList = 0; });

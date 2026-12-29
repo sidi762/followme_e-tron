@@ -86,7 +86,6 @@ var G318Map = {
         m._scaleText = m._label(m._panel,14,m._h-24,"",11,"#bed2e2",0,"left-center",1);
 
         m._panel.addEventListener("drag",func(e) m.pan(e.deltaX,e.deltaY));
-        m._panel.addEventListener("wheel",func(e) { if (e.deltaY != 0) m.wheel(e.deltaY > 0 ? 1 : -1); });
         m._key(m._h-100,"+",func m.zoomBy(1));
         m._key(m._h-68,"−",func m.zoomBy(-1));
         m._locate = m._key(m._h-36,"",func m.recentre());

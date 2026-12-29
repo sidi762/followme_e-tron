@@ -39,7 +39,7 @@ var vehicleDialog = {
 			me._caption(2, closed ? me._t("停车后可用", "when parked") : "");
 			foreach (var name; ["interior", "exterior", "chassis"]) me._pages[name].mute(closed);
 		}
-		if (closed and me._isPart(page)) me._dismissPicker(0);
+		if (closed and me._isPart(page)) me._dismissPicker();
 		me._pages[page].host.setVisible(!closed or !me._isPart(page));
 		me._closed.setVisible(closed and me._isPart(page));
 		if (page == "controls") me._realistic(followme.steeringAssistance.mode == 1);
@@ -82,8 +82,6 @@ var vehicleDialog = {
 			write(0.1 + 0.9 * (px - 7) / (w - 14));
 			e.stopPropagation();
 		};
-		me._register(g, y, nil, func(show) knob.set("stroke", show ? "#007aff" : "#969aa3"),
-			func(step) write(getprop(path) + 0.01 * step));
 		g.addEventListener("mousedown", scrub);
 		g.addEventListener("drag", scrub);
 		me._watch(path, func(v) {

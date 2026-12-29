@@ -6,7 +6,8 @@ io.include("base/tabbed-window.nas");
 io.include("base/ask-text.nas");
 
 # Five rows of a list that scrolls by row. An entry has a title, detail as [Chinese,
-# plain text], an action and its label, and drop if a small cross can remove it.
+# plain text] or a function that returns this, an action and its label, drop if a small
+# cross can remove it, and asking if its button may be waiting for a second click.
 var PlaceList = {
 	_count: 5, _height: 52,
 	new: func(group) {
@@ -17,6 +18,14 @@ var PlaceList = {
 		m._nodes.hint = m._label(group, 166, 142, "", 12, m._muted, 0, "center-center");
 		m._rows = [];
 		for (var i = 0; i < m._count; i += 1) append(m._rows, m._row(i));
+		# The list follows the pointer. Along its right edge the bar does.
+		var start = nil;
+		group.addEventListener("mousedown", func(e) { start = {y: e.localY, first: m._first, bar: e.localX > 316}; });
+		group.addEventListener("drag", func(e) {
+			var rows = (e.localY - start.y) / (start.bar ? m._travel : -m._height);
+			m.scroll(math.round(start.first + rows) - m._first);
+			e.stopPropagation();
+		});
 		return m;
 	},
 	_row: func(i) {
@@ -44,9 +53,12 @@ var PlaceList = {
 		me._paint();
 	},
 	scroll: func(step) {
+		if (!step) return;
 		me._first += step;
 		me._paint();
 	},
+	# Writes the details again that change as the car moves.
+	refresh: func me._paint(),
 	tellEmpty: func(title, hint="") {
 		me._put("empty", title);
 		me._put("hint", hint);
@@ -70,20 +82,23 @@ var PlaceList = {
 			var entry = row.entry = me._first + i < count ? me._entries[me._first + i] : nil;
 			row.group.setVisible(entry != nil);
 			if (entry == nil) continue;
+			var detail = typeof(entry.detail) == "func" ? entry.detail() : entry.detail;
 			var room = entry["drop"] != nil ? 186 : 218;
 			if (me._cache["title" ~ i] != entry.title)
 				me._nodes["title" ~ i].set("character-size", math.min(15, 15 * room / me._wide(entry.title, 15)));
 			me._putName("title" ~ i, entry.title, 1);
-			me._put("han" ~ i, entry.detail[0]);
-			var x = 16 + (entry.detail[0] == "" ? 0 : me._wide(entry.detail[0], 12) + 6);
-			var plain = entry.detail[1];
+			me._put("han" ~ i, detail[0]);
+			var x = 16 + (detail[0] == "" ? 0 : me._wide(detail[0], 12) + 6);
+			var plain = detail[1];
 			var most = int((room + 16 - x) / 6.2);
 			me._put("plain" ~ i, size(plain) > most ? substr(plain, 0, most - 2) ~ "..." : plain);
 			if (me._cache["x" ~ i] != x) {
 				me._cache["x" ~ i] = x;
 				me._nodes["plain" ~ i].setTranslation(x, 37);
 			}
-			row.key.configure(entry.label, entry["always"] != nil ? entry.always : me._enabled);
+			var asking = entry["asking"] != nil and entry.asking();
+			row.key.configure(asking ? me._t("确认？", "Confirm") : entry.label,
+				entry["always"] != nil ? entry.always : me._enabled, asking ? "green" : "blue");
 			row.cross.group.setVisible(entry["drop"] != nil);
 		}
 		var track = me._count * me._height - 16;
@@ -91,9 +106,11 @@ var PlaceList = {
 		if (me._cache["thumb"] == look) return;
 		me._cache["thumb"] = look;
 		me._thumb.setVisible(count > me._count);
+		me._travel = track; # of the bar for one row
 		if (count > me._count) {
 			var length = math.max(16, track * me._count / count);
-			me._thumb.reset().rect(324, 8 + (track - length) * me._first / (count - me._count), 4, length, {"border-radius": 2});
+			me._travel = (track - length) / (count - me._count);
+			me._thumb.reset().rect(324, 8 + me._travel * me._first, 4, length, {"border-radius": 2});
 		}
 	},
 };
@@ -111,6 +128,7 @@ var teleportWindow = {
 		me._order = [];
 		me._airport = nil;
 		me._search = "";
+		me._trigger = nil;
 		if (followme.teleport.state != "travelling") followme.teleport.state = "idle";
 		me._build(root);
 		me._disconnectWheel = bindVehicleScroll(me._window, me._list._group,
@@ -158,7 +176,10 @@ var teleportWindow = {
 		g = header("places");
 		me._keep = me._smallButton(g, 16, 0, 162, 32, "place-keep", func w._askName());
 		me._keep.configure(me._t("收藏当前位置", "Keep this place"), 1, "plain");
-		me._goTo = me._smallButton(g, 186, 0, 162, 32, "place-coordinates", func w._askCoordinates());
+		me._goTo = me._smallButton(g, 186, 0, 162, 32, "place-coordinates", func {
+			if (w._armed("#coordinates")) w._confirm("#coordinates", func followme.teleport.go(w._typed));
+			else w._askCoordinates();
+		});
 
 		g = header("rescue");
 		me._label(g, 16, 16, me._t("车辆脱困和存档", "Free a stuck car, or save and restore it"), 13, me._muted);
@@ -166,10 +187,7 @@ var teleportWindow = {
 		me._list = PlaceList.new(root.createChild("group", "places").setTranslation(16, 86));
 		n.status = me._label(root, 16, 364, "", 13, me._muted);
 		n.whom = me._label(root, 0, 364, "", 13, me._muted, 0, "left-center", 1);
-		me._back = me._button(root, 16, 384, 332, "teleport-back", "blue", func {
-			followme.teleport.goBack();
-			w._update();
-		});
+		me._back = me._button(root, 16, 384, 332, "teleport-back", "blue", func w._confirm("#back", func followme.teleport.goBack()));
 	},
 
 	_onShow: func(page) {
@@ -179,17 +197,45 @@ var teleportWindow = {
 	},
 	_compass: [["北", "N"], ["东北", "NE"], ["东", "E"], ["东南", "SE"], ["南", "S"], ["西南", "SW"], ["西", "W"], ["西北", "NW"]],
 	_far: func(m) { return m < 1000 ? sprintf("%d m", m) : sprintf(m < 100000 ? "%.1f km" : "%.0f km", m / 1000); },
-	# A kind of place, if any, the direction, the distance and more.
-	_detail: func(kind, bearing, distance, more="") {
-		var way = me._compass[math.mod(int(bearing / 45 + 0.5), 8)];
+	# A kind of place, if any, the direction and distance from the car now, and more.
+	_detail: func(kind, spot, more="") {
+		var w = me;
 		if (more != "") more = "   " ~ more;
-		if (hasHanFont) return [(kind == "" ? "" : kind ~ "  ") ~ way[0], me._far(distance) ~ more];
-		return ["", (kind == "" ? "" : kind ~ "   ") ~ way[1] ~ "   " ~ me._far(distance) ~ more];
+		return func {
+			var here = geo.aircraft_position();
+			var way = w._compass[math.mod(int(here.course_to(spot) / 45 + 0.5), 8)];
+			var far = w._far(here.distance_to(spot)) ~ more;
+			if (hasHanFont) return [(kind == "" ? "" : kind ~ "  ") ~ way[0], far];
+			return ["", (kind == "" ? "" : kind ~ "   ") ~ way[1] ~ "   " ~ far];
+		};
 	},
 	_go: func(run) {
 		me._notice = nil;
 		run();
 		me._update();
+	},
+	# A trip starts with the second click on its button, which asks for it for six
+	# seconds. The second half of a double click does not count. key names the trip, as
+	# the rows are made anew while they are in view.
+	_arm: func(key) {
+		(me._trigger, me._armedAt) = [key, systime()];
+		me._update();
+	},
+	_armed: func(key) { return me._trigger == key and systime() - me._armedAt < 6; },
+	_confirm: func(key, run) {
+		if (!me._armed(key)) me._arm(key);
+		elsif (systime() - me._armedAt > 0.4) {
+			me._trigger = nil;
+			me._go(run);
+		}
+	},
+	_trip: func(title, detail, run) {
+		var w = me;
+		var entry = me._entry(title, detail, nil);
+		var key = "to " ~ title;
+		entry.asking = func w._armed(key);
+		entry.run = func w._confirm(key, run);
+		return entry;
 	},
 	_entry: func(title, detail, run, label=nil) {
 		var w = me;
@@ -198,6 +244,7 @@ var teleportWindow = {
 
 	# Makes the list of the page in view.
 	_fill: func {
+		me._trigger = nil;
 		if (me._page == "pilots") {
 			me._list.tellEmpty(me._t("没有在线玩家", "Nobody else is online"),
 				me._t("从 Multiplayer 菜单连接服务器后，这里会列出玩家", "Connect to a server from the Multiplayer menu"));
@@ -229,7 +276,7 @@ var teleportWindow = {
 		foreach (var p; list) (func {
 			var pilot = p;
 			append(me._order, pilot.callsign);
-			append(entries, me._entry(pilot.callsign, me._detail("", pilot.bearing, pilot.distance, pilot.model),
+			append(entries, me._trip(pilot.callsign, me._detail("", pilot.spot, pilot.model),
 				func followme.teleport.goToPilot(pilot.node)));
 		})();
 		me._put("count", size(list) ? "" ~ size(list) : "");
@@ -242,7 +289,7 @@ var teleportWindow = {
 		if (me._airport == nil) {
 			foreach (var a; followme.teleport.airports(me._search)) (func {
 				var airport = a;
-				var entry = w._entry(airport.id, w._detail("", airport.bearing, airport.distance, airport.name), func {
+				var entry = w._entry(airport.id, w._detail("", airport.spot, airport.name), func {
 					(w._airport, w._spot) = [airport, ""];
 					w._fill();
 				}, w._t("选择", "Open"));
@@ -254,7 +301,7 @@ var teleportWindow = {
 			foreach (var s; followme.teleport.spots(me._airport.id)) (func {
 				var spot = s;
 				if (w._spot != "" and find(w._spot, string.uc(spot.title)) < 0) return;
-				append(entries, w._entry(spot.title, spot.runway ? [w._t("跑道起点", ""), w._t("", "Start of the runway")]
+				append(entries, w._trip(spot.title, spot.runway ? [w._t("跑道起点", ""), w._t("", "Start of the runway")]
 					: [w._t("停机位", ""), w._t("", "Parking stand")], func followme.teleport.go(spot)));
 			})();
 			me._list.tellEmpty(me._t("没有找到停机位", "No stand found"));
@@ -286,11 +333,10 @@ var teleportWindow = {
 	# Kept places first, then where the last trips went, then the swap stations.
 	_places: func {
 		var w = me;
-		var here = geo.aircraft_position();
 		var entries = [];
 		var add = func(place, kind, drop=nil) {
 			var spot = geo.Coord.new().set_latlon(place.lat, place.lon);
-			var entry = w._entry(place.name, w._detail(kind, here.course_to(spot), here.distance_to(spot)), func followme.teleport.go(place));
+			var entry = w._trip(place.name, w._detail(kind, spot), func followme.teleport.go(place));
 			if (drop != nil) entry.drop = drop;
 			append(entries, entry);
 		};
@@ -307,7 +353,7 @@ var teleportWindow = {
 		foreach (var r; followme.g318Stations.nearby()) (func {
 			var station = r.station;
 			var name = followme.g318Stations.name(station.key, station.name);
-			append(entries, w._entry(name, w._detail(w._t("换电站", "Swap station"), r.course, r.metres),
+			append(entries, w._trip(name, w._detail(w._t("换电站", "Swap station"), station.coord),
 				func followme.teleport.goToStation(station, name)));
 		})();
 		return entries;
@@ -331,8 +377,12 @@ var teleportWindow = {
 			if (spot == nil) {
 				w._notice = [w._t("看不懂这个经纬度", "These are no coordinates"), ""];
 				w._update();
-			} else w._go(func followme.teleport.go({lat: spot[0], lon: spot[1], heading: getprop("/orientation/heading-deg"),
-				name: sprintf("%.4f, %.4f", spot[0], spot[1])}));
+				return;
+			}
+			w._typed = {lat: spot[0], lon: spot[1], heading: getprop("/orientation/heading-deg"),
+				name: sprintf("%.4f, %.4f", spot[0], spot[1])};
+			w._notice = nil;
+			w._arm("#coordinates");
 		});
 	},
 
@@ -378,6 +428,7 @@ var teleportWindow = {
 		if (obstacle == "swap") return [me._t("换电过程中不能传送", "Wait until the battery swap has finished"), ""];
 		if (obstacle == "cable") return [me._t("请先拔下充电线", "Unplug the charge cable first"), ""];
 		if (obstacle == "replay") return [me._t("回放时不能传送", "Not available during replay"), ""];
+		if (me._armed("#coordinates")) return [me._t("确认后前往", "Confirm to go to"), me._typed.name];
 		if (me._notice != nil) return me._notice;
 		var state = followme.teleport.state;
 		if (state == "arrived")
@@ -390,9 +441,11 @@ var teleportWindow = {
 	_update: func {
 		var obstacle = followme.teleport.obstacle();
 		me._list.enable(obstacle == nil);
-		me._goTo.configure(me._t("输入经纬度", "Coordinates"), obstacle == nil, "plain");
+		var typed = me._armed("#coordinates");
+		me._goTo.configure(typed ? me._t("确认？", "Confirm") : me._t("输入经纬度", "Coordinates"), obstacle == nil, typed ? "green" : "plain");
 		if (me._page == "pilots") me._list.show(me._pilots(), me._list._first);
-		# Distances are from the car, and an arrival adds a recent place.
+		else me._list.refresh();
+		# An arrival changes the order of the places and adds a recent one.
 		var arrived = followme.teleport.state == "arrived";
 		if (arrived and !me._cache["arrived"] and (me._page == "places" or me._airport == nil and me._page == "airports")) me._fill();
 		me._cache["arrived"] = arrived;
@@ -402,10 +455,11 @@ var teleportWindow = {
 		me._putName("whom", hasHanFont ? whom : "");
 		# The name follows the Chinese text, whose glyphs are 13 wide.
 		if (whom != "") me._nodes.whom.setTranslation(22 + 13 * utf8.size(message), 364);
-		var back = followme.teleport.origin != nil and obstacle == nil;
+		var back = followme.teleport.origin == nil or obstacle != nil ? 0 : (me._armed("#back") ? 2 : 1);
 		if (me._cache["back"] != back) {
 			me._cache["back"] = back;
-			me._back.configure(me._t("返回出发点", "Return to the starting point"), back);
+			me._back.configure(back == 2 ? me._t("确认返回出发点？", "Confirm the return") : me._t("返回出发点", "Return to the starting point"),
+				back, back == 2 ? "green" : "blue");
 		}
 	},
 };

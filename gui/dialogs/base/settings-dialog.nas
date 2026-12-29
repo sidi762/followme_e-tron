@@ -1,11 +1,13 @@
 io.include("window.nas");
 io.include("page.nas");
 
-# Shared Canvas window lifecycle, settings controls and keyboard focus. A dialog
-# lists its pages in _sections as [Chinese, English, [[name, Chinese, English], ...]].
-# _build(name) draws a page into me._body when it is first shown and returns its
-# height. _tick(name) runs twice a second for the page in view. _panels gives, by page name, a TabbedWindow
-# that draws the page while it is in view.
+# Shared Canvas window lifecycle and settings controls. The keyboard stays with the
+# car. A window that takes it would also take the release of a pedal held at that
+# moment, and the pedal would stay down.
+# A dialog lists its pages in _sections as [Chinese, English, [[name, Chinese,
+# English], ...]]. _build(name) draws a page into me._body when it is first shown and
+# returns its height. _tick(name) runs twice a second for the page in view. _panels
+# gives, by page name, a TabbedWindow that draws the page while it is in view.
 var SettingsDialog = {
 	_window: nil,
 	_side: 142, # width of the list of pages
@@ -45,7 +47,7 @@ var SettingsDialog = {
 		me._listeners = [];
 		me._pickers = {};
 		var dialog = me;
-		var win = canvas.Window.new([w, 300], "dialog", me._id);
+		var win = canvas.Window.new([w, 300], "dialog", me._id, 0);
 		me._window = win;
 		win.setTitle(me._title);
 		win.onClose = func dialog.close();
@@ -66,8 +68,6 @@ var SettingsDialog = {
 			me._addPage(entry[0], w - me._side - 14, h);
 		}
 		me._buildSidebar(h);
-		me._canvas.addEventListener("keydown", func(e) dialog._key(e));
-		me._canvas.addEventListener("wm.focus-out", func dialog._dismissPicker(0));
 		me._timer = maketimer(0.5, func dialog._tick(dialog._page));
 		me._timer.simulatedTime = 0;
 		if (!me._canShow(me._page)) me._page = me._order[0];
@@ -110,7 +110,7 @@ var SettingsDialog = {
 	},
 	_addPage: func(name, w, h) {
 		var page = me._pages[name] = {host: me._canvas.createGroup("content-" ~ name).setTranslation(me._side + 14, 0),
-			items: [], focus: -1, size: [w, h]};
+			size: [w, h]};
 		if (!contains(me._panels, name)) return;
 		var panel = page.panel = me._panels[name]();
 		# Panels do not scroll, so they shrink on a low display. Their margin of 16 ends
@@ -126,7 +126,7 @@ var SettingsDialog = {
 		var text = me._t(me._sections[i][0], me._sections[i][1]) ~ (note == "" ? "" : me._t("，", ", ") ~ note);
 		me._captions[i].setText(text);
 	},
-	# Each page keeps its own scroll position, controls and focus.
+	# Each page keeps its own scroll position and controls.
 	_buildPage: func(name) {
 		var page = me._pages[name];
 		var (w, h) = page.size;
@@ -134,7 +134,6 @@ var SettingsDialog = {
 		var content = scroll.getContent();
 		var extent = content.createChild("path").set("fill", "none");
 		me._body = page.body = content.createChild("group", "options").setTranslation(14, 14);
-		me._items = page.items;
 		page.height = me._build(name) + 28;
 		# Include the margins in the scrollable extent, even before fonts are laid out.
 		extent.rect(0, 0, w - 1, page.height).update();
@@ -146,7 +145,7 @@ var SettingsDialog = {
 	_bindWheel: func(page) {
 		var dialog = me;
 		page.disconnect = bindVehicleScroll(me._window, page.host, page.scroll, 28,
-			func dialog._picker == nil and dialog._items == page.items);
+			func dialog._picker == nil and dialog._pages[dialog._page] == page);
 	},
 	_show: func(name) {
 		var page = me._pages[name];
@@ -162,9 +161,8 @@ var SettingsDialog = {
 				if (!old.canAttach()) return;
 				old.close();
 			}
-			me._dismissPicker(0);
+			me._dismissPicker();
 			me._onLeave(me._page, name);
-			me._pages[me._page].focus = me._focusIndex;
 			me._page = name;
 		}
 		if (panel == nil and page["scroll"] == nil) me._buildPage(name);
@@ -172,19 +170,8 @@ var SettingsDialog = {
 			me._pages[k].host.setVisible(k == name);
 			me._pages[k].mark(k == name);
 		}
-		me._items = page.items;
-		me._focusIndex = page.focus;
-		# The steering and brake keys go to the car while a panel is in view.
-		me._window._allowfocus = panel == nil;
-		if (panel != nil) {
-			me._window.clearFocus();
-			if (panel._host == nil) panel.attach({window: me._window, display: me._canvas, group: page.host, scale: page.scale});
-		} else {
-			me._scroll = page.scroll;
-			me._body = page.body;
-			me._window.setFocus();
-			me._body.setFocus();
-		}
+		if (panel == nil) me._body = page.body;
+		elsif (panel._host == nil) panel.attach({window: me._window, display: me._canvas, group: page.host, scale: page.scale});
 		me._tick(name);
 	},
 	_tick: func(name) {},
@@ -197,7 +184,7 @@ var SettingsDialog = {
 
 	_closeCanvas: func {
 		if (me._window == nil) return;
-		me._dismissPicker(0);
+		me._dismissPicker();
 		foreach (var picker; values(me._pickers)) picker.disconnect();
 		me._pickers = nil;
 		me._timer.stop();
@@ -208,8 +195,8 @@ var SettingsDialog = {
 		me._onLeave(me._page, nil);
 		foreach (var id; me._listeners) removelistener(id);
 		me._window.del();
-		me._window = me._canvas = me._scroll = me._body = me._timer = nil;
-		me._items = me._listeners = me._pages = me._captions = nil;
+		me._window = me._canvas = me._body = me._timer = nil;
+		me._listeners = me._pages = me._captions = nil;
 	},
 
 	_t: func(zh, en) { return hasHanFont ? zh : en; },
@@ -220,51 +207,6 @@ var SettingsDialog = {
 			.setFont(font).set("character-size", size)
 			.set("font-resolution", size * 2).set("fill", color)
 			.setTranslation(x, y);
-	},
-
-	# Focus follows the displayed row order and scrolls off-screen controls into view.
-	_register: func(group, y, activate, focusStyle, keyboardAdjust=nil) {
-		var index = size(me._items);
-		append(me._items, {group: group, y: y + 10, activate: activate,
-			paintFocus: focusStyle, adjust: keyboardAdjust});
-		var dialog = me;
-		group.addEventListener("mousedown", func(e) dialog._focus(index, 0));
-	},
-
-	_focus: func(index, keyboard) {
-		if (me._focusIndex >= 0) me._items[me._focusIndex].paintFocus(0);
-		me._focusIndex = index;
-		var item = me._items[index];
-		item.group.setFocus();
-		item.paintFocus(keyboard);
-		if (keyboard) {
-			var top = me._scroll._content_pos[1];
-			var height = me._window.getSize()[1];
-			if (item.y < top) me._scroll.scrollTo(0, item.y - 6);
-			elsif (item.y + 26 > top + height) me._scroll.scrollTo(0, item.y + 32 - height);
-		}
-	},
-
-	_key: func(e) {
-		if (me._picker != nil) { me._pickerKey(e); return; }
-		if (e.key == "Escape" or e.key == "Esc") me.close();
-		elsif (e.key == "Tab") {
-			var count = size(me._items);
-			if (!count or !me._pages[me._page].host.getVisible()) return;
-			var i = me._focusIndex;
-			me._focus(math.mod(i < 0 ? (e.shiftKey ? count - 1 : 0) :
-				i + (e.shiftKey ? count - 1 : 1), count), 1);
-		} elsif (e.key == "PageUp" or e.key == "PageDown") {
-			var count = size(me._order);
-			me._show(me._order[math.mod(vecindex(me._order, me._page) + (e.key == "PageUp" ? count - 1 : 1), count)]);
-		} elsif (me._focusIndex >= 0) {
-			var item = me._items[me._focusIndex];
-			if ((e.key == "Enter" or e.key == " " or e.key == "Space") and item.activate != nil) item.activate();
-			elsif (item.adjust != nil and (e.key == "Left" or e.key == "Right"))
-				item.adjust(e.key == "Right" ? 1 : -1);
-			else return;
-		} else return;
-		e.stopPropagation();
 	},
 
 	_watch: func(path, callback, initial=1) {
@@ -296,14 +238,12 @@ var SettingsDialog = {
 		var label = me._text(g, checkbox ? 30 : int(w / 2), 12, title, 14, me._ink,
 			0, checkbox ? "left-center" : "center-center");
 		if (tail != nil) me._text(g, 36 + 14 * utf8.size(title), 12, tail, 14, me._ink);
-		var state = {selected: 0, hover: 0, down: 0, focus: 0};
+		var state = {selected: 0, hover: 0, down: 0};
 		var paint = func {
 			var selected = state.selected and !checkbox;
 			bg.set("fill", selected ? (state.down ? "#c9dffc" : (state.hover ? "#d5e7fc" : "#e1edfc")) :
 				(state.down ? "#dce5f0" : (state.hover ? "#eaf1fa" : (checkbox ? "#f5f5f7" : "#ffffff"))));
-			bg.set("stroke", state.focus ? "#007aff" : (selected ? "#a1c5ed" :
-				(checkbox ? "#f5f5f7" : "#c9cbd1")));
-			bg.set("stroke-width", state.focus ? 2 : 1);
+			bg.set("stroke", selected ? "#a1c5ed" : (checkbox ? "#f5f5f7" : "#c9cbd1"));
 			label.set("fill", selected ? "#004caa" : "#1d1d1f");
 			if (checkbox) {
 				box.set("fill", state.selected ? "#005bc4" : "#ffffff")
@@ -316,7 +256,6 @@ var SettingsDialog = {
 		g.addEventListener("mousedown", func { state.down = 1; paint(); });
 		g.addEventListener("mouseup", func { state.down = 0; paint(); });
 		g.addEventListener("click", func action());
-		me._register(g, y, action, func(show) { state.focus = show; paint(); });
 		paint();
 		return func(selected) { state.selected = selected; paint(); };
 	},
@@ -344,18 +283,16 @@ var SettingsDialog = {
 			var name = names[i];
 			var top = y + 4 + 24 * math.mod(i, rows);
 			var g = dialog._body.createChild("group", name).setTranslation(4 + int(i / rows) * width, top);
-			var state = {on: 0, hover: 0, focus: 0};
-			var face = g.createChild("path").rect(0.5, 0.5, width - 9, 23, {"border-radius": 5}).set("stroke-width", 2);
+			var state = {on: 0, hover: 0};
+			var face = g.createChild("path").rect(0.5, 0.5, width - 9, 23, {"border-radius": 5});
 			var label = dialog._text(g, 9, 12, string.replace(name, "_", " "), 14, dialog._ink);
 			var paint = func {
-				face.set("fill", state.on ? "#005bc4" : (state.hover ? "#eaf1fa" : "#ffffff"))
-					.set("stroke", state.focus ? "#007aff" : "none");
+				face.set("fill", state.on ? "#005bc4" : (state.hover ? "#eaf1fa" : "#ffffff"));
 				label.set("fill", state.on ? "#ffffff" : dialog._ink);
 			};
 			g.addEventListener("mouseenter", func { state.hover = 1; paint(); });
 			g.addEventListener("mouseleave", func { state.hover = 0; paint(); });
 			g.addEventListener("click", func choose(name));
-			dialog._register(g, top, func choose(name), func(show) { state.focus = show; paint(); });
 			append(cells, func(used) { state.on = used == name; paint(); });
 		})();
 		me._watch(path, func {
@@ -373,14 +310,12 @@ var SettingsDialog = {
 			choose = func(value) { setprop(path, value); };
 		}
 		var g = me._body.createChild("group", path).setTranslation(x, y);
-		var bg = g.createChild("path").rect(0.5, 0.5, w - 1, 25, {"border-radius": 6})
+		g.createChild("path").rect(0.5, 0.5, w - 1, 25, {"border-radius": 6})
 			.set("fill", "#ffffff").set("stroke", "#c9cbd1").set("stroke-width", 1);
 		var label = me._text(g, 10, 13, "", 14, me._ink);
 		g.createChild("path").moveTo(w - 19, 11).lineTo(w - 15, 15).lineTo(w - 11, 11)
 			.set("fill", "none").set("stroke", me._secondary).set("stroke-width", 1.5);
-		var openList = func dialog._openPicker(g, w, path, values, choose);
-		me._register(g, y, openList, func(focus) bg.set("stroke", focus ? "#007aff" : "#c9cbd1"));
-		g.addEventListener("click", openList);
+		g.addEventListener("click", func dialog._openPicker(g, w, path, values, choose));
 		me._watch(path, func(value) {
 			label.setText(value == nil ? "" : value);
 			if (dialog._picker != nil and dialog._picker.path == path)
@@ -390,7 +325,7 @@ var SettingsDialog = {
 
 	# Place the list in window coordinates so it remains accessible when the form is scrolled.
 	_openPicker: func(anchor, width, path, values, apply) {
-		me._dismissPicker(0);
+		me._dismissPicker();
 		if (!size(values)) return;
 		var (x, y) = anchor.localToCanvas([0, 0]);
 		var h = me._window.getSize()[1];
@@ -399,7 +334,7 @@ var SettingsDialog = {
 		var listH = math.min(24 * size(values), 216, math.max(below, above));
 		var picker = me._pickers[path];
 		if (picker == nil) {
-			picker = me._makePicker(anchor, width, path, values, apply);
+			picker = me._makePicker(width, path, values, apply);
 			me._pickers[path] = picker;
 		}
 		me._picker = picker;
@@ -413,25 +348,24 @@ var SettingsDialog = {
 		var active = 0;
 		forindex (var i; values) if (values[i] == value) active = i;
 		me._highlightPicker(active);
-		picker.host.setFocus();
 	},
 
 	# Keep the popup graph for the lifetime of the form. Removing the event target
 	# during a Canvas click can invalidate the renderer's active dispatch path.
-	_makePicker: func(anchor, width, path, items, apply) {
+	_makePicker: func(width, path, items, apply) {
 		var dialog = me;
 		var (w, h) = me._window.getSize();
 		var overlay = me._canvas.createGroup("settings-picker-" ~ path).set("z-index", 20);
 		var backdrop = overlay.createChild("path").rect(0, 0, w, h).setColorFill(0, 0, 0, 0);
-		backdrop.addEventListener("click", func dialog._dismissPicker(1));
+		backdrop.addEventListener("click", func dialog._dismissPicker());
 		var host = overlay.createChild("group");
 		var frame = host.createChild("path").set("fill", "#c9cbd1");
 		var scroll = styleVehicleScroll(canvas.gui.widgets.ScrollArea.new(host), [1, 1, 1]);
 		var content = scroll.getContent();
 		content.createChild("path").rect(0, 0, width, size(items) * 24).set("fill", "#ffffff").update();
-		var picker = {overlay: overlay, anchor: anchor, host: host, frame: frame, scroll: scroll, rows: [],
-			values: items, path: path, apply: apply, index: 0, height: 0};
-		var choose = func(value) func { apply(value); dialog._dismissPicker(1); };
+		var picker = {overlay: overlay, host: host, frame: frame, scroll: scroll, rows: [],
+			path: path, index: 0, height: 0};
+		var choose = func(value) func { apply(value); dialog._dismissPicker(); };
 		var hover = func(index) func {
 			if (dialog._picker == picker) dialog._highlightPicker(index, 0);
 		};
@@ -450,7 +384,7 @@ var SettingsDialog = {
 	_highlightPicker: func(i, reveal=1) {
 		var p = me._picker;
 		p.rows[p.index].set("fill", "#ffffff");
-		p.index = math.clamp(i, 0, size(p.values) - 1);
+		p.index = i;
 		p.rows[p.index].set("fill", "#e1edfc");
 		if (!reveal) return;
 		var y = p.index * 24;
@@ -458,26 +392,9 @@ var SettingsDialog = {
 		elsif (y + 24 > p.scroll._content_pos[1] + p.height) p.scroll.scrollTo(0, y + 24 - p.height);
 	},
 
-	_pickerKey: func(e) {
-		var p = me._picker;
-		if (e.key == "Escape" or e.key == "Esc") me._dismissPicker(1);
-		elsif (e.key == "Enter" or e.key == " ") {
-			p.apply(p.values[p.index]);
-			me._dismissPicker(1);
-		} elsif (e.key == "Up") me._highlightPicker(p.index - 1);
-		elsif (e.key == "Down") me._highlightPicker(p.index + 1);
-		elsif (e.key == "Home") me._highlightPicker(0);
-		elsif (e.key == "End") me._highlightPicker(size(p.values) - 1);
-		elsif (e.key == "Tab") { me._dismissPicker(1); me._key(e); return; }
-		else return;
-		e.stopPropagation();
-	},
-
-	_dismissPicker: func(restoreFocus) {
-		var p = me._picker;
-		if (p == nil) return;
+	_dismissPicker: func {
+		if (me._picker == nil) return;
+		me._picker.overlay.hide();
 		me._picker = nil;
-		p.overlay.hide();
-		if (restoreFocus) p.anchor.setFocus();
 	},
 };

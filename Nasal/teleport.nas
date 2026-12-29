@@ -70,7 +70,7 @@ var Teleport = {
 		return {name: name, lat: here.lat(), lon: here.lon(), alt: here.alt(), heading: getprop("/orientation/heading-deg")};
 	},
 
-	# Pilots FlightGear has within range, with their distance and bearing from here.
+	# Pilots FlightGear has within range, with their distance from here.
 	pilots: func {
 		var here = geo.aircraft_position();
 		var found = [];
@@ -82,7 +82,7 @@ var Teleport = {
 			if (!node.getValue("valid") or lat == nil or lon == nil) continue;
 			var spot = geo.Coord.new().set_latlon(lat, lon);
 			append(found, {callsign: entry.callsign, model: entry.model, node: node, spot: spot,
-				distance: here.distance_to(spot), bearing: here.course_to(spot)});
+				distance: here.distance_to(spot)});
 		}
 		return found;
 	},
@@ -113,7 +113,7 @@ var Teleport = {
 		var list = [];
 		foreach (var a; found) {
 			var spot = geo.Coord.new().set_latlon(a.lat, a.lon);
-			append(list, {id: a.id, name: a.name, distance: here.distance_to(spot), bearing: here.course_to(spot)});
+			append(list, {id: a.id, name: a.name, spot: spot, distance: here.distance_to(spot)});
 		}
 		list = sort(list, func(a, b) a.distance - b.distance);
 		return size(list) > 30 ? subvec(list, 0, 30) : list;
