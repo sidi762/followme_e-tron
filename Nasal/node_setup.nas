@@ -156,7 +156,7 @@ props.getNode("controls/interior/luxury/storage_cover_pos", 1).setValue(0);
 props.getNode("controls/interior/armrest_cover_pos", 1).setValue(0);
 props.getNode("sim/remote/pilot-callsign", 1).setValue("");
 props.getNode("systems/codriver-enable", 1).setValue(0);
-props.getNode("systems/screen-enable", 1).setValue(0);
+props.globals.initNode("/systems/screen-enable", 0, "BOOL");
 props.getNode("systems/pmodel-enable", 1).setValue(1);
 props.getNode("systems/decorations-enable", 1).setValue(0);
 props.getNode("systems/interior/type", 1).setValue("404Design (Default)");

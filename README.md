@@ -32,6 +32,7 @@ Being the very first electric car in FlightGear, the Follow me e-tron features a
 * Save / Resume function.  
 * Remembers the vehicle configuration between sessions.  
 * Teleport to multiplayer pilots, airports, battery swap stations, coordinates and places you keep.  
+* Live OpenStreetMap map on the center screen of the 404Design 2025 cabin, off by default.  
 
 Authors:     
 Sidi Liang(FGPRC-0762, sidi.liang@gmail.com): FDM, Engine, Nasal, Systems, Instruments, Models, Textures, Effects  

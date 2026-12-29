@@ -133,7 +133,7 @@ var vehicleDialog = {
 		me._dropdown(0, y, w, "/" ~ messages.texturePropertyBase ~ messages.outputNameProp, messages.items,
 			func(name) messages.applyTexture(name));
 		y = me._heading(y + 50, me._t("中控屏", "Center screen"));
-		me._checkbox(0, y, w, me._t("智能屏", "Smart screen"), "/systems/screen-enable");
+		me._checkbox(0, y, w, me._short("实时地图，仅限", "404Design 2025", "Live OSM map (404Design 2025)"), "/systems/screen-enable");
 		y = me._heading(y + 50, me._t("启动时的欢迎语", "Welcome message at startup"));
 		me._choices(y, "/systems/welcome-message", [[me._t("关", "Off"), 0], [me._t("中文", "Chinese"), 1], [me._t("英文", "English"), 2], [me._t("特别版", "Special"), 3]]);
 		y = me._heading(y + 50, me._t("启动音", "Startup sound"));
