@@ -246,7 +246,7 @@ var Safety = {
         if (me.aebActivated or me.aebHoldTimer.isRunning) me.aebStop();
         me.aebStateProp.setValue(0);
         if(me.aebEnabled) me.disableAEB();
-        me.safetySystemTimer.stop();
+        if (me.safetySystemTimer != nil) me.safetySystemTimer.stop();
         print("Safety system stoped");
     },
     toggle: func(){

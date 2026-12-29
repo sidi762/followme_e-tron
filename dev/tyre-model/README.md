@@ -167,7 +167,7 @@ left out.
 Two JSBSim point masses carry the occupants: the driver behind the steering wheel, and the
 co-driver on the rear right seat, where `Models/followmeEV.xml` shows the co-driver model. Their
 weights are FlightGear properties outside the FDM, so they survive a reposition:
-`/systems/occupants/driver-kg` (60 kg, or 50/60/75/90 kg under Vehicle Configuration) and
+`/systems/occupants/driver-kg` (60 kg, or 50/60/75/90 kg under Vehicle Settings) and
 `/systems/occupants/codriver-kg` (60 kg), which counts while "Enable co-driver model" is ticked.
 The FDM applies them on every frame, and the tyre model takes the wheel positions from the live CG.
 

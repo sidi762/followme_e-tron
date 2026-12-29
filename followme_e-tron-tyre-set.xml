@@ -23,41 +23,6 @@
 			<signal><property>/fdm/jsbsim/tyre/br/omega_rad_sec</property></signal>
 		</config>
 	</flight-recorder>
-	<menubar>
-		<default>
-			<menu n="10">
-				<item n="10">
-					<label>Toggle ABS</label>
-					<binding>
-						<command>nasal</command>
-						<script>
-							var v = !getprop("/fdm/jsbsim/abs/par/enabled");
-							setprop("/fdm/jsbsim/abs/par/enabled", v);
-							gui.popupTip("ABS " ~ (v ? "ON" : "OFF"));
-						</script>
-					</binding>
-				</item>
-				<item n="11">
-					<label>Toggle TC</label>
-					<binding>
-						<command>nasal</command>
-						<script>
-							var v = !getprop("/fdm/jsbsim/tc/par/enabled");
-							setprop("/fdm/jsbsim/tc/par/enabled", v);
-							gui.popupTip("TC " ~ (v ? "ON" : "OFF"));
-						</script>
-					</binding>
-				</item>
-				<item n="12">
-					<label>Toggle ESC</label>
-					<binding>
-						<command>nasal</command>
-						<script>followme.toggleStabilityControl()</script>
-					</binding>
-				</item>
-			</menu>
-		</default>
-	</menubar>
 	<multiplay>
 		<generic>
 			<!-- Signed wheel angular speed (rad/s) and sliding smoke intensity (0..1). -->

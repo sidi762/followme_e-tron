@@ -19,10 +19,10 @@ io.include("library.nas");
 
 # Existing aircraft scripts may still call followme.configDialog.
 var configDialog = {
-	open: func dialogs.configDialog.open(),
-	close: func dialogs.configDialog.close(),
-	toggle: func dialogs.configDialog.toggle(),
-	is_open: func dialogs.configDialog.is_open(),
+	open: func dialogs.vehicleDialog.open("interior"),
+	close: func dialogs.vehicleDialog.close(),
+	toggle: func { if (me.is_open()) me.close(); else me.open(); },
+	is_open: func dialogs.vehicleDialog.is_open(),
 };
 
 # Tyre Smoke

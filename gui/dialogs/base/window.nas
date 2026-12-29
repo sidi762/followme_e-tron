@@ -74,6 +74,24 @@ var styleVehicleWindow = func(win) {
 	deco.addEventListener("wm.focus-out", func { release(); tint(0); });
 };
 
+# A vertical scroll bar. FlightGear strokes a line for it, which can leave a wide
+# grey patch beside the bar, so fill a rectangle instead.
+var styleVehicleScroll = func(scroll, background) {
+	scroll.setColorBackground(background);
+	var view = scroll._view;
+	view.horiz.hide();
+	view.vert.set("stroke", "none").set("fill", "#92939b");
+	var update = view.update;
+	view.update = func(model) {
+		call(update, [model], view);
+		view.vert.reset();
+		if (model._max_scroll[1] > 1)
+			view.vert.rect(model._size[0] - 5, model._scroller_offset[1] + model._scroller_pos[1] + 1, 4,
+				model._scroller_size[1] - 2, {"border-radius": 2});
+	};
+	return scroll;
+};
+
 # Cocoa SCROLL_2D falls through Canvas and reaches FGMouseInput as buttons 3/4.
 # Return the disconnect function so the owner can release both listeners on close.
 var bindVehicleScroll = func(win, host, scroll, step, enabled=func 1) {

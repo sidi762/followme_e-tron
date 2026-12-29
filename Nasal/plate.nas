@@ -2,7 +2,7 @@
 #//Contact: sidi.liang@gmail.com
 #
 #Instructions: This code scans the Models/plate/texture folder
-#whenever Vehicle Configuration is opened.
+#whenever the vehicle window is opened.
 #To add an plate, just place the new plate texture file (must be .png
 #format) to that folder and it will show up in the dialog.
 

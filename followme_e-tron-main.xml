@@ -24,92 +24,62 @@
 
 
         <menubar>
-    		<default>
-    			<menu n="10">
-    				<label>Follow Me EV</label>
-    				<enabled type="bool">true</enabled>
-    				<item>
-    					<label>Show Options</label>
-    					<binding>
-                            <command>nasal</command>
-                            <script>dialogs.vehicleDialog.open()</script>
-    					</binding>
-    				</item>
-    				<item>
-    					<label>Battery Management</label>
-    					<binding>
-    						<command>nasal</command>
-    						<script>dialogs.batteryWindow.open()</script>
-    					</binding>
-    				</item>
-                    <item>
-    					<label>Configuration</label>
-    					<binding>
-    						<command>nasal</command>
-    						<script>dialogs.configDialog.open();</script>
-    					</binding>
-    				</item>
-                    <item>
-    					<label>Teleport</label>
-    					<binding>
-    						<command>nasal</command>
-    						<script>dialogs.teleportWindow.open()</script>
-    					</binding>
-    				</item>
-                    <item>
-    					<label>Select Livery</label>
-    					<binding>
-    						<command>nasal</command>
-    						<script>liveries.liverySelector.dialog.open()</script>
-    					</binding>
-    				</item>
-    				<item>
-    					<label>Select Message</label>
-                        <binding>
-        					<command>nasal</command>
-        					<script>liveries.displaySelector.dialog.open()</script>
-        				</binding>
-    				</item>
-    				<item>
-    					<label>Start Engine</label>
-    					<binding>
-    						<command>nasal</command>
-    						<script>engine.startEngine(engine.engine_1)</script>
-    					</binding>
-    				</item>
-    				<item>
-    					<label>Stop Engine</label>
-    					<binding>
-    						<command>nasal</command>
-    						<script>engine.stopEngine(engine.engine_1)</script>
-    					</binding>
-    				</item>
-    				<item>
-    					<label>Save/Resume</label>
-    					<binding>
-    						<command>dialog-show</command>
-    						<dialog-name>save_dialog</dialog-name>
-    					</binding>
-    				</item>
-                    <item>
-    					<label>Toggle Parking Radar</label>
-    					<binding>
-    						<command>nasal</command>
-    						<script>followme.toggleParkingRadar()</script>
-    					</binding>
-    				</item>
-    		        <item>
-    		         <label>Select Passenger</label>
-    		         <binding>
-    		          <command>nasal</command>
-    		          <script>
-    		            dual_control_tools.copilot_dialog.show(aircraft_dual_control.copilot_type);
-    		           </script>
-    		          </binding>
-    		         </item>
-    			</menu>
-    		</default>
-    	</menubar>
+			<default>
+				<menu n="10">
+					<label>Follow Me EV</label>
+					<enabled type="bool">true</enabled>
+					<item>
+						<label>Start/Stop Engine</label>
+						<binding>
+							<command>nasal</command>
+							<script>engine.toggleEngine(engine.engine_1)</script>
+						</binding>
+					</item>
+					<item>
+						<label>Select Message</label>
+						<binding>
+							<command>nasal</command>
+							<script>liveries.displaySelector.dialog.open()</script>
+						</binding>
+					</item>
+					<item>
+						<label>Select Livery</label>
+						<binding>
+							<command>nasal</command>
+							<script>liveries.liverySelector.dialog.open()</script>
+						</binding>
+					</item>
+					<item>
+						<label>Vehicle Settings</label>
+						<binding>
+							<command>nasal</command>
+							<script>dialogs.vehicleDialog.open()</script>
+						</binding>
+					</item>
+					<item>
+						<label>Battery Management</label>
+						<binding>
+							<command>nasal</command>
+							<script>dialogs.batteryWindow.open()</script>
+						</binding>
+					</item>
+					<item>
+						<label>Teleport</label>
+						<binding>
+							<command>nasal</command>
+							<script>dialogs.teleportWindow.open()</script>
+						</binding>
+					</item>
+					<item>
+						<label>Select Passenger</label>
+						<binding>
+							<command>nasal</command>
+							<script>dual_control_tools.copilot_dialog.show(aircraft_dual_control.copilot_type)</script>
+						</binding>
+					</item>
+				</menu>
+			</default>
+		</menubar>
 
 
 		<!-- Multiplayer properties -->
@@ -613,13 +583,9 @@
         <dialogs>
             <file>Aircraft/followme_e-tron/gui/dialogs/config.nas</file>
             <file>Aircraft/followme_e-tron/gui/dialogs/vehicle-dialog.nas</file>
-            <file>Aircraft/followme_e-tron/gui/dialogs/config-dialog.nas</file>
             <file>Aircraft/followme_e-tron/gui/dialogs/battery-window.nas</file>
 			<file>Aircraft/followme_e-tron/gui/dialogs/teleport-window.nas</file>
         </dialogs>
-        <save>
-    	<file>Aircraft/followme_e-tron/Nasal/save.nas</file>
-       </save>
     </nasal>
 
 </PropertyList>
