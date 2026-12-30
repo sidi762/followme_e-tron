@@ -112,6 +112,17 @@ var more = [
         checkPage("range");
         foreach (var name; ["media", "navigation", "assist", "range"]) { panel.cycleSection(1); checkPage(name); }
         foreach (var name; ["assist", "navigation", "media", "range"]) { panel.cycleSection(-1); checkPage(name); }
+        # The icon on the assistance page lights up with cruise control only.
+        panel.cycleSection(-1);
+        checkPage("assist");
+        foreach (var on; [0, 1, 0]) {
+            autospeed.active = on;
+            panel.update();
+            if (!size(panel.assistCruise)) die("no cruise icon");
+            foreach (var path; panel.assistCruise)
+                if (path.get("fill") != (on ? "#1bf609" : "#6e6e6e")) die("cruise icon does not follow cruise control");
+        }
+        panel.cycleSection(1);
         panel.nextCenterScreen();
         checkPage("total");
         panel.cycleSection(1);

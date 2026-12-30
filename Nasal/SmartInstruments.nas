@@ -155,6 +155,13 @@ var SmartInstruments = {
 			append(m.cardinals, marker);
 		}
         m.assistState = panelText(m.details.assist, 754, 340, 36);
+        # The cruise lamp's drawing again, smaller and under the title: gray until cruise control is on.
+        var cruiseIcon = m.details.assist.createChild("group").setScale(0.72).setTranslation(376.4, 55.7);
+        m.assistCruise = [];
+        foreach (var path; m.cruiseSign.getChildren()) {
+            append(m.assistCruise, cruiseIcon.createChild("path"));
+            props.copy(path._node, m.assistCruise[-1]._node);
+        }
 		var radarDrawing = m.details.radar.createChild("group");
 		canvas.parsesvg(radarDrawing, artDir ~ "parking-radar.svg");
 		var assist = followme.parkingAssist;
@@ -336,6 +343,7 @@ var SmartInstruments = {
             var speed = autospeed.active ? sprintf("%.0f km/h", autospeed.targetSpeed*1.852) : "";
             var label = followme.automaticDriving() ? "AUTO" : (autospeed.active ? "CRUISE" : "STANDBY");
             me.assistState.setText(label ~ (speed == "" ? "" : "   " ~ speed));
+            foreach (var path; me.assistCruise) path.set("fill", autospeed.active ? "#1bf609" : "#6e6e6e");
         } elsif (page == "radar") {
 			me.frontRadarDisplay.update();
 			me.rearRadarDisplay.update();
