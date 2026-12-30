@@ -259,14 +259,6 @@
 			<roof-vel-v type="double">0.04</roof-vel-v>
 			<roof-flow-u type="double">0.0</roof-flow-u>
 			<roof-flow-v type="double">0.0</roof-flow-v>
-			<front-wiper-phase type="double">-1.0</front-wiper-phase>
-			<front-wiper-rate type="double">0.714286</front-wiper-rate>
-			<front-wiper-gap type="double">999.0</front-wiper-gap>
-			<front-wiper-pos type="double">0.0</front-wiper-pos>
-			<rear-wiper-phase type="double">-1.0</rear-wiper-phase>
-			<rear-wiper-rate type="double">0.625</rear-wiper-rate>
-			<rear-wiper-gap type="double">999.0</rear-wiper-gap>
-			<rear-wiper-pos type="double">0.0</rear-wiper-pos>
 			<daylight type="double">1.0</daylight>
 			<sun-dir-x type="double">-0.4</sun-dir-x>
 			<sun-dir-y type="double">0.2</sun-dir-y>

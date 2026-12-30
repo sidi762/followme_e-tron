@@ -38,15 +38,6 @@ uniform float roof_vel_v;
 uniform float roof_flow_u;
 uniform float roof_flow_v;
 
-uniform float front_wiper_phase;
-uniform float front_wiper_rate;
-uniform float front_wiper_gap;
-uniform float front_wiper_pos;
-
-uniform float rear_wiper_phase;
-uniform float rear_wiper_rate;
-uniform float rear_wiper_gap;
-uniform float rear_wiper_pos;
 uniform float daylight;
 
 varying vec2 v_uv;
@@ -146,13 +137,22 @@ vec2 sminWeight(float a, float b, float k)
     return (a < b) ? vec2(a - s, m) : vec2(b - s, 1.0 - m);
 }
 
+// Phase of the sweep (below zero while parked), sweeps per second and seconds parked before
+// it (999 for never wiped), from the color that wiperGlassTracker in rain-glass.nas fills in.
+vec3 wiperState(vec4 color)
+{
+    return vec3(color.r > 0.0 ? color.r : -1.0,
+                color.g * 4.0,
+                color.b > 0.0011 ? 1.0 / color.b - 1.0 : 999.0);
+}
+
 // Outbound crank phase where the blade reaches a point in the swept sector.
 float outboundPhaseAt(float uTheta)
 {
     return acos(1.0 - 2.0 * clamp(uTheta, 0.0, 1.0)) / TWO_PI;
 }
 
-float timeSinceWipe(float phiU, vec4 wState)
+float timeSinceWipe(float phiU, vec3 wState)
 {
     float phase = wState.x;
     float rate = max(wState.y, 0.10);
@@ -220,7 +220,7 @@ float postWipeWetness(float unwipedWet, float incomingFlux, float dtSec)
 
 // Compute surface wetness behind a blade, including the brief interval while
 // the rubber lip pushes the previous film aside. Times are in seconds.
-float frontBladeWetness(float wet, float flux, float age, float phi, vec4 state, float contactTime)
+float frontBladeWetness(float wet, float flux, float age, float phi, vec3 state, float contactTime)
 {
     if (age >= 900.0) return wet;
     float cleared = postWipeWetness(wet, flux, age);
@@ -243,7 +243,7 @@ vec4 evalFrontArm(
     float rMax,
     float chordOffset,
     float maxAngleRad,
-    vec4 wState,
+    vec3 wState,
     float wet,
     float flux,
     float edgeGrain,
@@ -290,7 +290,7 @@ vec4 evalFrontArm(
     return vec4(sector, sheen, ridge, rawDt);
 }
 
-vec4 evalRearArm(vec3 posFG, float pivotX, vec4 wState)
+vec4 evalRearArm(vec3 posFG, float pivotX, vec3 wState)
 {
     float r, angDeg, uTheta, rMin, rMax;
     rearSweep(posFG, pivotX, r, angDeg, uTheta, rMin, rMax);
@@ -852,8 +852,8 @@ void main()
     vec2 roof_vel = vec2(roof_vel_u, roof_vel_v);
     vec2 roof_flow = vec2(roof_flow_u, roof_flow_v);
 
-    vec4 front_wiper = vec4(front_wiper_phase, front_wiper_rate, front_wiper_gap, front_wiper_pos);
-    vec4 rear_wiper = vec4(rear_wiper_phase, rear_wiper_rate, rear_wiper_gap, rear_wiper_pos);
+    vec3 front_wiper = wiperState(gl_FrontMaterial.emission);
+    vec3 rear_wiper = wiperState(gl_FrontMaterial.specular);
 
     float airSpeed = length(vec2(air_fwd_mps, air_lat_mps));
 

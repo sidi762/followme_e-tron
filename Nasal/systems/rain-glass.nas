@@ -16,95 +16,73 @@ var KT2MPS = 0.514444;
 var DEG2RAD = math.pi / 180.0;
 var FLOW_WRAP = 512.0;
 
+# Follows one wiper of one car and publishes its state below the property root of that car,
+# where the material animation of the car's own glass reads it as a color, 0 to 1. Zero in
+# all three is a wiper that never moved.
 var wiperGlassTracker = {
-	new: func(jsbPhasePath, ratePath, mpPermillePath, defaultRate) {
-		var m = {
+	new: func(root, end, permille, defaultRate, jsbPhasePath=nil, ratePath=nil) {
+		var out = "environment/followme-glass/" ~ end ~ "-wiper/";
+		return {
 			parents: [wiperGlassTracker],
-			jsbPhaseNode: props.globals.getNode(jsbPhasePath, 0),
-			rateNode: props.globals.getNode(ratePath, 0),
-			mpNode: props.globals.getNode(mpPermillePath, 1),
-			defaultRate: defaultRate,
-			wasParked: 1,
-			prevPhase: 0.0,
-			prevPos: 0.0,
-			dirSign: 1,
-			parkElapsed: 999.0,
-			latchedParkGap: 999.0,
-			phaseActive: -1.0,
-			activeRate: defaultRate,
-			posNorm: 0.0,
+			posNode: root.getNode("sim/multiplay/generic/int[" ~ permille ~ "]", 1),
+			jsbPhaseNode: jsbPhasePath == nil ? nil : root.getNode(jsbPhasePath),
+			rateNode: ratePath == nil ? nil : root.getNode(ratePath),
+			outPhase: root.initNode(out ~ "phase", 0.0, "DOUBLE"),
+			outSpeed: root.initNode(out ~ "speed", 0.0, "DOUBLE"),
+			outRecency: root.initNode(out ~ "recency", 0.0, "DOUBLE"),
+			rate: defaultRate,
+			parked: 1,
+			phase: 0.0,
+			pos: 0.0,
+			sampleAge: 0.0,   # seconds since the position last changed
+			parkedFor: 999.0, # seconds parked so far, or before the sweep under way
 		};
-		return m;
 	},
 
 	update: func(dt, useJsb) {
-		var rate = me.defaultRate;
-		if (me.rateNode != nil) {
-			var r = me.rateNode.getDoubleValue();
-			if (r != nil and r > 0.05) rate = r;
-		}
-		me.activeRate = rate;
-
 		if (useJsb and me.jsbPhaseNode != nil) {
-			var ph = me.jsbPhaseNode.getDoubleValue() or 0.0;
-			var pos = math.clamp((me.mpNode.getValue() or 0.0) * 0.001, 0.0, 1.0);
-			me.posNorm = pos;
-
-			if (ph > 0.0001 and ph < 1.0) {
-				if (me.wasParked) {
-					me.latchedParkGap = me.parkElapsed;
-					me.wasParked = 0;
-				} elsif (ph < me.prevPhase - 0.30) {
-					# Continuous wipe wrapped directly from 1.0 -> 0.0 with zero pause
-					me.latchedParkGap = 0.0;
-				}
-				me.phaseActive = ph;
-			} else {
-				if (!me.wasParked) {
-					me.parkElapsed = 0.0;
-					me.wasParked = 1;
-				} else {
-					me.parkElapsed = math.min(999.0, me.parkElapsed + dt);
-				}
-				me.phaseActive = -1.0;
-			}
-			me.prevPhase = ph;
-			me.prevPos = pos;
-			return;
-		}
-
-		# Fallback for Instant Replay or multiplayer passenger (followme-PAX)
-		var pos = math.clamp((me.mpNode.getValue() or 0.0) * 0.001, 0.0, 1.0);
-		var dpos = pos - me.prevPos;
-		if (dt > 0.0001 and math.abs(dpos) > 0.0005) {
-			me.dirSign = dpos >= 0.0 ? 1 : -1;
-			var estRate = math.abs(dpos) / (2.0 * dt);
-			if (estRate > 0.15 and estRate < 3.0) me.activeRate = 0.85 * me.activeRate + 0.15 * estRate;
-		}
-		me.posNorm = pos;
-
-		if (pos > 0.0015) {
-			var halfPhi = math.acos(math.clamp(1.0 - 2.0 * pos, -1.0, 1.0)) / (2.0 * math.pi);
-			var ph = me.dirSign >= 0 ? halfPhi : (1.0 - halfPhi);
-			if (me.wasParked) {
-				me.latchedParkGap = me.parkElapsed;
-				me.wasParked = 0;
-			} elsif (ph < me.prevPhase - 0.30) {
-				me.latchedParkGap = 0.0;
-			}
-			me.phaseActive = ph;
-			me.prevPhase = ph;
+			var rate = me.rateNode == nil ? 0.0 : (me.rateNode.getValue() or 0.0);
+			if (rate > 0.05) me.rate = rate;
+			var phase = me.jsbPhaseNode.getValue() or 0.0;
+			if (phase > 0.0001 and phase < 1.0) me._sweep(phase);
+			else me._park(dt);
 		} else {
-			if (!me.wasParked) {
-				me.parkElapsed = 0.0;
-				me.wasParked = 1;
-			} else {
-				me.parkElapsed = math.min(999.0, me.parkElapsed + dt);
-			}
-			me.phaseActive = -1.0;
-			me.prevPhase = 0.0;
+			me._followPosition(dt);
 		}
-		me.prevPos = pos;
+		me.outPhase.setDoubleValue(me.parked ? 0.0 : me.phase);
+		me.outSpeed.setDoubleValue(me.rate * 0.25);
+		me.outRecency.setDoubleValue(1.0 / (1.0 + me.parkedFor));
+	},
+
+	# Instant replay, the driver's car around a passenger and the cars of other players give the
+	# position of the blade only, and over the network about ten times a second.
+	_followPosition: func(dt) {
+		var pos = math.clamp((me.posNode.getValue() or 0.0) * 0.001, 0.0, 1.0);
+		me.sampleAge += dt;
+		if (pos <= 0.0015) {
+			me._park(dt);
+			me.sampleAge = 0.0;
+		} elsif (math.abs(pos - me.pos) > 0.0005) {
+			var phase = math.acos(1.0 - 2.0 * pos) / (2.0 * math.pi);
+			if (pos < me.pos) phase = 1.0 - phase;
+			if (!me.parked and me.sampleAge > 0.0) {
+				var rate = (phase - me.phase + (phase < me.phase)) / me.sampleAge;
+				if (rate > 0.15 and rate < 3.0) me.rate += 0.15 * (rate - me.rate);
+			}
+			me._sweep(phase);
+			me.sampleAge = 0.0;
+		}
+		me.pos = pos;
+	},
+	_sweep: func(phase) {
+		# From one sweep straight into the next, without a stop.
+		if (!me.parked and phase < me.phase - 0.30) me.parkedFor = 0.0;
+		me.parked = 0;
+		me.phase = phase;
+	},
+	_park: func(dt) {
+		me.parkedFor = me.parked ? math.min(999.0, me.parkedFor + dt) : 0.0;
+		me.parked = 1;
 	},
 };
 
@@ -161,18 +139,6 @@ var rainGlassSystem = {
 		m.outRoofFlowU = root.initNode("roof-flow-u", 0.0, "DOUBLE");
 		m.outRoofFlowV = root.initNode("roof-flow-v", 0.0, "DOUBLE");
 
-		# Front wiper uniforms
-		m.outFrontPhase = root.initNode("front-wiper-phase", -1.0, "DOUBLE");
-		m.outFrontRate = root.initNode("front-wiper-rate", 1.0 / 1.4, "DOUBLE");
-		m.outFrontGap = root.initNode("front-wiper-gap", 999.0, "DOUBLE");
-		m.outFrontPos = root.initNode("front-wiper-pos", 0.0, "DOUBLE");
-
-		# Rear wiper uniforms
-		m.outRearPhase = root.initNode("rear-wiper-phase", -1.0, "DOUBLE");
-		m.outRearRate = root.initNode("rear-wiper-rate", 1.0 / 1.6, "DOUBLE");
-		m.outRearGap = root.initNode("rear-wiper-gap", 999.0, "DOUBLE");
-		m.outRearPos = root.initNode("rear-wiper-pos", 0.0, "DOUBLE");
-
 		# Lighting helpers (used especially by HDR Core Profile technique)
 		m.outDaylight = root.initNode("daylight", 1.0, "DOUBLE");
 		m.outSunX = root.initNode("sun-dir-x", -0.4, "DOUBLE");
@@ -184,18 +150,14 @@ var rainGlassSystem = {
 		m.alsRainY = props.globals.initNode("/environment/aircraft-effects/splash-vector-y", 0.0, "DOUBLE");
 		m.alsRainZ = props.globals.initNode("/environment/aircraft-effects/splash-vector-z", -1.0, "DOUBLE");
 
-		m.frontTracker = wiperGlassTracker.new(
-			"/fdm/jsbsim/wipers/front/phase",
-			"/controls/wiper/frontwiper/sweeps-per-sec",
-			"/sim/multiplay/generic/int[18]",
-			1.0 / 1.4
-		);
-		m.rearTracker = wiperGlassTracker.new(
-			"/fdm/jsbsim/wipers/rear/phase",
-			"/controls/wiper/rearwiper/sweeps-per-sec",
-			"/sim/multiplay/generic/int[19]",
-			1.0 / 1.6
-		);
+		m.wipers = [
+			wiperGlassTracker.new(props.globals, "front", 18, 1.0 / 1.4, "fdm/jsbsim/wipers/front/phase",
+				"controls/wiper/frontwiper/sweeps-per-sec"),
+			wiperGlassTracker.new(props.globals, "rear", 19, 1.0 / 1.6, "fdm/jsbsim/wipers/rear/phase",
+				"controls/wiper/rearwiper/sweeps-per-sec"),
+		];
+		m.otherWipers = {};
+		m.otherScan = 0.0;
 
 		m.wetness = 0.0;
 		m.simTime = 0.0;
@@ -213,6 +175,26 @@ var rainGlassSystem = {
 		if (v > FLOW_WRAP) return v - FLOW_WRAP;
 		if (v < -FLOW_WRAP) return v + FLOW_WRAP;
 		return v;
+	},
+
+	# The other players' FollowMes, looked up once a second and only while their glass is wet.
+	updateOtherWipers: func(dt) {
+		me.otherScan -= dt;
+		if (me.otherScan <= 0.0) {
+			me.otherScan = 1.0;
+			var found = {};
+			foreach (var entry; contains(multiplayer.model, "list") ? multiplayer.model.list : []) {
+				if (find("followme", entry.node.getValue("sim/model/path") or "") < 0) continue;
+				var car = entry.root ~ " " ~ entry.callsign;
+				found[car] = contains(me.otherWipers, car) ? me.otherWipers[car] : [
+					wiperGlassTracker.new(entry.node, "front", 18, 1.0 / 1.4),
+					wiperGlassTracker.new(entry.node, "rear", 19, 1.0 / 1.6),
+				];
+			}
+			me.otherWipers = found;
+		}
+		foreach (var car; keys(me.otherWipers))
+			foreach (var wiper; me.otherWipers[car]) wiper.update(dt, 0);
 	},
 
 	update: func {
@@ -311,9 +293,13 @@ var rainGlassSystem = {
 			me.roofFlowV = me._wrapFlow(me.roofFlowV + roofVelV * dt);
 		}
 
-		var useJsb = (!replay and me.frontTracker.jsbPhaseNode != nil);
-		me.frontTracker.update(dt, useJsb);
-		me.rearTracker.update(dt, useJsb);
+		foreach (var wiper; me.wipers) wiper.update(dt, !replay);
+		if (me.wetness > 0.002) {
+			me.updateOtherWipers(math.clamp(me.dtRealNode.getDoubleValue() or 0.0, 0.0, 0.25));
+		} elsif (size(me.otherWipers)) {
+			me.otherWipers = {};
+			me.otherScan = 0.0;
+		}
 
 		# Sun elevation & approximate model-frame sun direction for Core/HDR & Mie glint
 		var sunAng = me.sunAngleNode.getDoubleValue() or 1.0;
@@ -355,16 +341,6 @@ var rainGlassSystem = {
 		me.outRoofVelV.setDoubleValue(roofVelV);
 		me.outRoofFlowU.setDoubleValue(me.roofFlowU);
 		me.outRoofFlowV.setDoubleValue(me.roofFlowV);
-
-		me.outFrontPhase.setDoubleValue(me.frontTracker.phaseActive);
-		me.outFrontRate.setDoubleValue(me.frontTracker.activeRate);
-		me.outFrontGap.setDoubleValue(me.frontTracker.wasParked ? me.frontTracker.parkElapsed : me.frontTracker.latchedParkGap);
-		me.outFrontPos.setDoubleValue(me.frontTracker.posNorm);
-
-		me.outRearPhase.setDoubleValue(me.rearTracker.phaseActive);
-		me.outRearRate.setDoubleValue(me.rearTracker.activeRate);
-		me.outRearGap.setDoubleValue(me.rearTracker.wasParked ? me.rearTracker.parkElapsed : me.rearTracker.latchedParkGap);
-		me.outRearPos.setDoubleValue(me.rearTracker.posNorm);
 
 		me.outDaylight.setDoubleValue(daylight);
 		me.outSunX.setDoubleValue(sunDirX);

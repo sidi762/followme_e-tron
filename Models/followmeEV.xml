@@ -1011,6 +1011,24 @@
         <object-name>glass_sunroof_in</object-name>
         <object-name>glass_sunroof_out</object-name>
     </animation>
+    <!-- Not colors: the state of this car's own wipers for the rain shader. -->
+    <animation>
+        <type>material</type>
+        <object-name>glass_windshield_in</object-name>
+        <object-name>glass_windshield_out</object-name>
+        <object-name>glass_rl_in</object-name>
+        <object-name>glass_rl_out</object-name>
+        <emission>
+            <red-prop>environment/followme-glass/front-wiper/phase</red-prop>
+            <green-prop>environment/followme-glass/front-wiper/speed</green-prop>
+            <blue-prop>environment/followme-glass/front-wiper/recency</blue-prop>
+        </emission>
+        <specular>
+            <red-prop>environment/followme-glass/rear-wiper/phase</red-prop>
+            <green-prop>environment/followme-glass/rear-wiper/speed</green-prop>
+            <blue-prop>environment/followme-glass/rear-wiper/recency</blue-prop>
+        </specular>
+    </animation>
     <effect>
         <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/windshield-in</inherits-from>
         <object-name>glass_windshield_in</object-name>

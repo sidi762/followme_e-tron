@@ -2,6 +2,9 @@
 <PropertyList>
     <name>Aircraft/followme_e-tron/Models/Effects/rain-glass</name>
 
+    <!-- Every FollowMe in view shares these parameters, the network players' cars too.
+         What belongs to one car, its wipers, reaches the shader in the colors of a
+         material animation in the vehicle's model file. -->
     <parameters>
         <rendering-hint>transparent</rendering-hint>
         <transparent>true</transparent>
@@ -48,16 +51,6 @@
         <roof-vel-v><use>/environment/followme-glass/roof-vel-v</use></roof-vel-v>
         <roof-flow-u><use>/environment/followme-glass/roof-flow-u</use></roof-flow-u>
         <roof-flow-v><use>/environment/followme-glass/roof-flow-v</use></roof-flow-v>
-
-        <front-wiper-phase><use>/environment/followme-glass/front-wiper-phase</use></front-wiper-phase>
-        <front-wiper-rate><use>/environment/followme-glass/front-wiper-rate</use></front-wiper-rate>
-        <front-wiper-gap><use>/environment/followme-glass/front-wiper-gap</use></front-wiper-gap>
-        <front-wiper-pos><use>/environment/followme-glass/front-wiper-pos</use></front-wiper-pos>
-
-        <rear-wiper-phase><use>/environment/followme-glass/rear-wiper-phase</use></rear-wiper-phase>
-        <rear-wiper-rate><use>/environment/followme-glass/rear-wiper-rate</use></rear-wiper-rate>
-        <rear-wiper-gap><use>/environment/followme-glass/rear-wiper-gap</use></rear-wiper-gap>
-        <rear-wiper-pos><use>/environment/followme-glass/rear-wiper-pos</use></rear-wiper-pos>
 
         <daylight><use>/environment/followme-glass/daylight</use></daylight>
         <sun-dir-x><use>/environment/followme-glass/sun-dir-x</use></sun-dir-x>
@@ -140,14 +133,6 @@
             <uniform><name>roof_vel_v</name><type>float</type><value><use>roof-vel-v</use></value></uniform>
             <uniform><name>roof_flow_u</name><type>float</type><value><use>roof-flow-u</use></value></uniform>
             <uniform><name>roof_flow_v</name><type>float</type><value><use>roof-flow-v</use></value></uniform>
-            <uniform><name>front_wiper_phase</name><type>float</type><value><use>front-wiper-phase</use></value></uniform>
-            <uniform><name>front_wiper_rate</name><type>float</type><value><use>front-wiper-rate</use></value></uniform>
-            <uniform><name>front_wiper_gap</name><type>float</type><value><use>front-wiper-gap</use></value></uniform>
-            <uniform><name>front_wiper_pos</name><type>float</type><value><use>front-wiper-pos</use></value></uniform>
-            <uniform><name>rear_wiper_phase</name><type>float</type><value><use>rear-wiper-phase</use></value></uniform>
-            <uniform><name>rear_wiper_rate</name><type>float</type><value><use>rear-wiper-rate</use></value></uniform>
-            <uniform><name>rear_wiper_gap</name><type>float</type><value><use>rear-wiper-gap</use></value></uniform>
-            <uniform><name>rear_wiper_pos</name><type>float</type><value><use>rear-wiper-pos</use></value></uniform>
             <uniform><name>daylight</name><type>float</type><value><use>daylight</use></value></uniform>
             <uniform><name>sun_dir_x</name><type>float</type><value><use>sun-dir-x</use></value></uniform>
             <uniform><name>sun_dir_y</name><type>float</type><value><use>sun-dir-y</use></value></uniform>
