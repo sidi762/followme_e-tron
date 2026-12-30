@@ -115,7 +115,7 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
 	safety = followme.safety;
 	brakes = followme.brakeController;
 	panel = smartInstruments.smartInstruments;
-	setlistener(brakes.frontBrakeOutput, func(node) {
+	setlistener(brakes.autoBrake.getNode("brake-left-output", 1), func(node) {
 		if (watchAutoHold and node.getValue() < 0.99) pressureGap = 1;
 	});
 	safety.frontRadar.scan = func { return obstacle; };

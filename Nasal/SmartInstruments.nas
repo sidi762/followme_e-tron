@@ -37,6 +37,11 @@ var formatConsumption = func(kWhPer100Km) {
 	return (kWhPer100Km == nil ? "--" : sprintf("%.1f", kWhPer100Km)) ~ " kWh/100km";
 };
 
+# For the recuperated power and its level. The lamps' green glares at the size of the gauges.
+var regenGreen = "#54ab7f";
+# Advance widths of the digits 0 to 9 in the gauges' font at size 148.
+var gaugeDigitWidths = [102, 57, 88, 80, 88, 86, 90, 84, 93, 91];
+
 var panelText = func(group, x, y, height, align="center-center", font="ExoRegular-ymMe.ttf") {
     return group.createChild("text").setTranslation(x, y).setAlignment(align)
                 .setFont(font).setFontSize(height).setColor(1, 1, 1);
@@ -78,6 +83,37 @@ var RadarBumperDisplay = {
 	},
 };
 
+# The recuperation level, after NIO's indicator: three arrows round a bolt, of which as many
+# are green as the level, and none when it is off.
+var RegenSign = {
+	new: func(parent, x, y, radius) {
+		var m = {parents: [RegenSign], level: nil, arrows: []};
+		m.group = parent.createChild("group", "regen_sign").setTranslation(x, y).hide();
+		var at = func(angle, r) { return [r * math.sin(angle * D2R), -r * math.cos(angle * D2R)]; };
+		# In the order they light up: left, right, bottom.
+		foreach (var turn; [240, 0, 120]) {
+			var from = at(turn + 8, radius);
+			var to = at(turn + 106, radius);
+			var hook = at(turn + 106, 0.62 * radius);
+			append(m.arrows, m.group.createChild("path").moveTo(from[0], from[1])
+				.arcSmallCWTo(radius, radius, 0, to[0], to[1]).lineTo(hook[0], hook[1])
+				.set("fill", "none").set("stroke-width", 0.215 * radius).set("stroke-linejoin", "miter"));
+		}
+		m.bolt = m.group.createChild("path").moveTo(0.16 * radius, -0.62 * radius);
+		foreach (var p; [[0.11, -0.16], [0.41, -0.14], [-0.11, 0.62], [-0.12, 0.15], [-0.37, 0.14]])
+			m.bolt.lineTo(p[0] * radius, p[1] * radius);
+		m.bolt.close();
+		return m;
+	},
+	setLevel: func(level) {
+		if (level == me.level) return;
+		me.level = level;
+		var color = func(on) { return on ? regenGreen : "#5a616d"; };
+		forindex (var i; me.arrows) me.arrows[i].set("stroke", color(i < level));
+		me.bolt.set("fill", color(level > 0));
+	},
+};
+
 var SmartInstruments = {
 	parents: [TripComputer],
     new: func(placement) {
@@ -91,6 +127,8 @@ var SmartInstruments = {
         var digits = "trueno-font/Trueno-wml2.ttf";
         m.speedometer = panelText(m.gaugeGroup, 1205, 380, 148,"center-center", digits);
         m.power = panelText(m.gaugeGroup, 295, 380, 148,"center-center", digits);
+        # Shorter and thinner than the font's own minus sign; its right end is 11 off the digits.
+        m.powerMinus = m.gaugeGroup.createChild("path").rect(-37, -4.5, 26, 9).set("fill", regenGreen).hide();
         m.batteryRemainingDisplay = panelText(m.gaugeGroup, 312, 542, 30);
         m.gaugeGroup.createChild("image").setFile(artDir ~ "range-icon.png").setSize(24.4, 27).setTranslation(1155, 529);
         m.rangeDisplay = panelText(m.gaugeGroup, 1187, 542, 30, "left-center");
@@ -115,6 +153,7 @@ var SmartInstruments = {
         m.readySign = m.signGroup.getElementById("ready_sign");
         m.autopilotSign = m.signGroup.getElementById("zidongshengtian_sign");
         m.cruiseSign = m.signGroup.getElementById("cruise_sign");
+        m.regenSign = RegenSign.new(m.signGroup, 599, 627, 12.2);
 
 
         m.warningText = panelText(m.instrumentCanvas.createGroup(), 755, 102, 36).setColor(1, 0.22, 0.12);
@@ -356,6 +395,16 @@ var SmartInstruments = {
 		var estimateKm = me.estimatedRangeKm(followme.cSource.getRemainingInkWh());
 		return estimateKm == nil ? "--" : sprintf("%.0f", estimateKm);
 	},
+    # Green while the motor recuperates.
+    updatePower: func(kW) {
+        var text = sprintf("%i", math.abs(kW));
+        me.power.setText(text).set("fill", kW < 0 ? regenGreen : "#ffffff");
+        me.powerMinus.setVisible(kW < 0);
+        if (kW >= 0) return;
+        var width = 0;
+        for (var i = 0; i < size(text); i += 1) width += gaugeDigitWidths[text[i] - 48];
+        me.powerMinus.setTranslation(295 - width / 2, 380);
+    },
     updateGauges: func() {
         #//Speedometer
         var currentSpeedKMH = sprintf("%i", me.information.getSpeedKMH());
@@ -366,7 +415,7 @@ var SmartInstruments = {
             me.speedometer.setColor(1, 1, 1);
         }
         #//Power
-        me.power.setText(sprintf("%i", engine.engine_1.activePower_kW));
+        me.updatePower(int(engine.engine_1.activePower_kW));
         #//Battery and range
         me.batteryRemainingDisplay.setText(me.information.electrical.batteryRemainingPercent.getValue());
         me.rangeDisplay.setText(me.rangeText() ~ " km");
@@ -422,10 +471,17 @@ var SmartInstruments = {
         me.escSign.setVisible(now - me.escLastActive < 0.5 and math.mod(now, 0.4) < 0.2);
         me.escOffSign.setVisible(!me.tcEnabled.getBoolValue() or !me.escEnabled.getBoolValue());
     },
+    # Recuperation of the tyre model; without a value in the other variants.
+    regenLevel: props.getNode("/controls/regen-level", 1),
+    updateRegenSign: func(level) {
+        if (level != nil) me.regenSign.setLevel(level);
+        me.regenSign.group.setVisible(level != nil);
+    },
     updateLamps: func() {
         me.foglightSign.setVisible(followme.frontFogPowered.getBoolValue()
                                    or followme.rearFogPowered.getBoolValue());
         me.updateStabilityLamps();
+        me.updateRegenSign(me.regenLevel.getValue());
         var safety = followme.safety;
         me.airbagSign.setVisible(!safety.isOn or safety.frontAirbagProp.getBoolValue()
                                               or safety.sideAirbagProp.getBoolValue());
@@ -448,6 +504,7 @@ var SmartInstruments = {
                             me.autopilotSign, me.cruiseSign]) {
             sign.show();
         }
+        if (me.regenLevel.getValue() != nil) me.updateRegenSign(3);
     },
 
     startUp: func() {

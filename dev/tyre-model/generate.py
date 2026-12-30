@@ -93,7 +93,11 @@ DRIVELINE_PARAMS = [
     ("tip_out_rate_perf", 3000.0, "Performance mode torque ramp-down limit, N m/s"),
     ("tip_out_rate_comfort", 1500.0, "Comfort mode torque ramp-down limit, N m/s"),
     ("tip_out_rate_eco", 1000.0, "Low Power mode torque ramp-down limit, N m/s"),
-    ("coast_regen_nm", 24.0, "motor braking torque with the pedal released (matches the standard FDM's coast-down)"),
+    ("coast_low_nm", 24.0, "motor braking torque with the pedal released, low recuperation (matches the standard FDM's coast-down)"),
+    ("coast_medium_nm", 45.0, "the same for medium recuperation; slows the car at about 0.10 g"),
+    ("coast_high_nm", 70.0, "the same for high recuperation; about 0.15 g, as the strongest level of the Audi e-tron"),
+    ("coast_pedal_nm", 480.0, "the pedal takes off this much coast torque per unit of travel, so high ends at 15 % pedal, low at 5 %"),
+    ("coast_build_rate", 200.0, "coast torque ramp-up limit, N m/s"),
     ("coast_regen_fade_rad_sec", 100.0, "coast regen fades out below this motor speed"),
     ("brake_front_nm", 2300.0, "brake torque per front wheel at full pedal"),
     ("brake_rear_nm", None, "brake torque per rear wheel at full pedal; follows the CG, see rear_brake_nm() in generate.py"),
@@ -101,6 +105,9 @@ DRIVELINE_PARAMS = [
     ("parking_nm", 1500.0, "electric parking brake clamp torque per rear wheel"),
     ("epb_dynamic_mps", 2.0, "above this the parking brake switch brakes all four wheels hydraulically instead"),
     ("epb_dynamic_norm", 0.5, "service brake demand of that dynamic emergency braking"),
+    ("stop_lamp_on_mps2", 1.0, "motor braking that lights the stop lamps. GB 21670-2025 and UN R13-H ask for them above 1.3"
+                               " and allow them below; air and tyres add up to 0.3 at 100 km/h"),
+    ("stop_lamp_off_mps2", 0.7, "motor braking below which they go out again, well apart so that they do not flicker"),
     ("park_lock_nm", 1000.0, "holding torque per wheel while the motor is switched off"),
     ("disc_kg_front", 9.0, "front brake disc mass (estimate); for the disc temperature traction control watches"),
     ("disc_kg_rear", 7.0, "rear brake disc mass (estimate)"),
@@ -155,6 +162,7 @@ DRIVELINE_INPUTS = [
     ("motor_on", 1.0, "0 switches the motor off: no drive, no coast regen, park lock on"),
     ("drive_mode", 1.0, "1.0 = Performance, 0.65 = Comfort, 0.4 = Low Power (matches /controls/mode)"),
     ("regen_limit_w", 1e6, "shaft power the motor may brake with; what the battery can take"),
+    ("regen_level", 1.0, "recuperation with the pedal released: 0 = off, 1 = low, 2 = medium, 3 = high (matches /controls/regen-level)"),
 ]
 
 # The rear brakes are sized so that on equal grip the front axle reaches its
@@ -198,6 +206,14 @@ BRAKE_EQS = [
     ("service_rear", "max(pedal_rear, automatic, hold, epb_dynamic * epb_dynamic_norm)"),
     # Lever and parking clamp act on the rear wheels mechanically, past the hydraulics.
     ("mechanical_rear_nm", "max(handbrake * handbrake_nm, (parking - epb_dynamic) * parking_nm)"),
+    # Stop lamps for what brakes the car without the pedal: the motor, against
+    # the way it turns, and the parking brake switch while driving. Drag, rolling
+    # resistance and slopes alone must not light them, so they are left out.
+    ("motor_decel_mps2", "max(0.0, -1.0 * motor_torque_nm * ifthen(lt(motor_rad_sec, 0.0), -1.0, 1.0))"
+                         " * gear / radius_m / (mass_slugs * 14.5939)"),
+    ("motor_lamp", "ifthen(lt(stop_lamp_on_mps2, motor_decel_mps2), 1.0,"
+                   " motor_lamp * lt(stop_lamp_off_mps2, motor_decel_mps2))"),
+    ("stop_lamp", "max(motor_lamp, lt(0.0, epb_dynamic))"),
 ]
 
 # --------------------------------------------------------------------------
@@ -522,6 +538,7 @@ EXTERNAL = {
     "sim_dt": "simulation/channel-dt",
     "ny": "accelerations/Ny",
     "sim_time": "simulation/sim-time-sec",
+    "mass_slugs": "inertia/mass-slugs",
     "u_fps": "velocities/u-fps",
     "v_fps": "velocities/v-fps",
     "w_fps": "velocities/w-fps",
@@ -567,10 +584,14 @@ DRIVELINE_EQS = [
     # what the motor drives: the request, limited by traction control, and ESC's share of that
     ("drive_torque_nm", "request_torque_nm * min(1.0, motor_cap_nm / max(abs(request_torque_nm), 0.001))"
                         " * torque_factor"),
-    # pedal released: a small torque against the rotation, zero at standstill,
-    # and no more than the battery can take
-    ("coast_torque_nm", "-1.0 * min(coast_regen_nm, regen_limit_w / max(abs(motor_rad_sec), 1.0))"
-                        " * (1.0 - min(1.0, 20.0 * throttle_norm))"
+    # pedal released: the torque of the chosen recuperation level against the
+    # rotation. It builds up smoothly, lets go at once, fades out before the car
+    # stands still, and is no more than the battery can take
+    ("coast_level_nm", "lt(0.5, regen_level) * ifthen(lt(regen_level, 1.5), coast_low_nm,"
+                       " ifthen(lt(regen_level, 2.5), coast_medium_nm, coast_high_nm))"),
+    ("coast_request_nm", "motor_on * min(max(0.0, coast_level_nm - coast_pedal_nm * throttle_norm),"
+                         " coast_request_nm + coast_build_rate * dt_s)"),
+    ("coast_torque_nm", "-1.0 * min(coast_request_nm, regen_limit_w / max(abs(motor_rad_sec), 1.0))"
                         " * max(-1.0, min(1.0, motor_rad_sec / coast_regen_fade_rad_sec))"),
     # coast regen brakes the wheels outside ABS's control, so it lets go while ABS
     # works, and drag torque control scales it down when it makes a wheel slip
@@ -1064,7 +1085,8 @@ def build_system(stock_text):
             out.append('%s<property value="0.0">tyre/%s/%s</property>\n' % (INDENT, w.name, name))
         for name, value in (("brake_peak_slip", 0.1), ("drive_peak_slip", 0.1), ("mu_y", 1.0), ("disc_temp_c", ambient)):
             out.append('%s<property value="%r">tyre/%s/%s</property>\n' % (INDENT, value, w.name, name))
-    for name, value in (("abs/active", 0.0), ("driveline/request_torque_nm", 0.0), ("tc/engaged", 0.0),
+    for name, value in (("abs/active", 0.0), ("driveline/request_torque_nm", 0.0),
+                        ("driveline/coast_request_nm", 0.0), ("brakes/motor_lamp", 0.0), ("tc/engaged", 0.0),
                         ("tc/cap_nm", 0.0), ("tc/raw_slip_last", 0.0), ("tc/slip_rate", 0.0), ("tc/drag_factor", 1.0),
                         ("tc/lock_front_state_nm", 0.0), ("tc/lock_rear_state_nm", 0.0), ("esc/ref", 0.0), ("esc/ref_us", 0.0),
                         ("esc/damping", 1.0), ("esc/beta_was_active", 0.0), ("esc/hold_s", 0.0),

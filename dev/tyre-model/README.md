@@ -392,6 +392,7 @@ Inputs, written by `Nasal/engine.nas`:
 | `driveline/in/direction` | 1 forward, -1 reverse |
 | `driveline/in/motor_on` | 0: no drive, no coast regen, and a park lock below walking pace |
 | `driveline/in/regen_limit_w` | shaft power the motor may brake with, from what the battery can take |
+| `driveline/in/regen_level` | recuperation with the pedal released: 0 off, 1 low, 2 medium, 3 high |
 
 Steering needs nothing new: the model reads `fcs/steer-pos-deg`, which FlightGear fills from the
 rudder.
@@ -429,6 +430,7 @@ Outputs worth knowing, per wheel `fl`, `fr`, `bl`, `br`:
 | `tyre/<wheel>/brake_torque_nm` | all of it: service, mechanical, park lock, rolling resistance |
 | `brakes/service_front`, `service_rear` | service brake demand per axle, 0 to 1 |
 | `brakes/mechanical_rear_nm` | handbrake lever or parking clamp on each rear wheel |
+| `brakes/motor_decel_mps2`, `brakes/stop_lamp` | how hard the motor alone slows the car, and whether the stop lamps have to light without the pedal |
 | `abs/active`, `tyre/<wheel>/abs_active` | ABS working on any wheel, on this wheel |
 | `tyre/<wheel>/abs_mode` | -1 releasing, 0 holding, 1 rebuilding |
 | `tyre/<wheel>/abs_slip` | braking slip over the tyre's peak braking slip at its load |
@@ -457,6 +459,32 @@ takes at the moment as `/systems/electrical/e-tron/regen-limit-w`: 220 kW, less 
 plus what the car uses itself. The engine hands it to the FDM as `driveline/in/regen_limit_w`, so
 a full battery also means less drag. Anything else that brakes with the motor has to stay below
 this limit too; the energy is then booked without further work in Nasal.
+
+How much the car slows with the pedal released is chosen in the Vehicle window (In the Car, Driving)
+and kept in `/controls/regen-level`:
+
+| Level | motor torque | deceleration at 80 km/h | stop lamps |
+|---|---|---|---|
+| Off | 0 | 0.02 g, air and tyres only | off |
+| Low (default) | 24 N m | 0.07 g, as the standard FDM | off |
+| Medium | 45 N m | 0.11 g | off |
+| High | 70 N m | 0.15 g | on |
+
+The first part of the pedal travel takes the torque back in proportion, up to 5 % pedal in Low and
+15 % in High, so the pedal alone regulates the speed. The torque fades out below 12 km/h: the last
+bit to a standstill needs the brake pedal, as GB 21670-2025 asks for the default state of a car. It
+also asks for a permanent sign in any other state: the indicator beside the drive mode on the digital
+instrument cluster, after NIO's, always shows the level by the number of its three arrows that are
+green. Cabins with round gauges have none.
+
+The stop lamps follow the same standard and UN R13-H: always on when the service brakes work, by the
+pedal, automatically or by the parking brake switch while driving, and on when recuperation slows
+the car by more than 1.3 m/s². Below that they may light, and they must stay off when only drag,
+tyres or a slope slow the car. The FDM therefore looks at the motor's share alone: on above 1.0
+m/s², which with drag and tyres makes 1.3 at up to 100 km/h, and off below 0.7, so that they do not
+flicker. `Nasal/systems/brakes.nas` combines both in `/systems/BrakeController/stop-lamps`, which
+the lamps of all variants read as 0 or 1.
+
 `Nasal/steering.nas` skips turning the old drive forces when they do not exist.
 With the standard or the limo FDM neither property exists and both scripts behave as before: only
 rolling friction slows those cars when coasting, so there is nothing to recover.
@@ -553,7 +581,8 @@ model by hand yet.
   shared rotor that wheel loses torque as soon as the other spins up.
 - The brake disc temperature only decides when the differential locks fade out; the brakes
   themselves do not fade.
-- Coast regen is a fixed motor torque so that lifting off slows the car as the standard FDM does.
+- Recuperation is a fixed motor torque per level. Low is set so that lifting off slows the car as the
+  standard FDM does, High after the 0.15 g quoted for the Audi e-tron; Medium lies between them.
   The brake pedal does not use the motor yet.
 - On every reposition FlightGear 2020.3 prints "Property ... is already defined" once per
   parameter. JSBSim says that about any declared property that survives an FDM rebuild.

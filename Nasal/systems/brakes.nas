@@ -38,7 +38,10 @@ var BrakeController = {
 	autoBrake: props.getNode("/autopilot/autobrake", 1),
 	pedalPressed: props.getNode("/systems/BrakeController/pedal-pressed", 1),
 	pedalPosition: props.getNode("/systems/BrakeController/pedal-position-norm", 1),
-	frontBrakeOutput: props.getNode("/systems/BrakeController/front-brake-output", 1),
+	# 0 or 1; the exterior lamps read it from the multiplayer properties.
+	stopLamps: props.getNode("/systems/BrakeController/stop-lamps", 1),
+	pedalSlack: 0.02, # a joystick axis at rest must not light them
+	motorStopLamp: 0,
 	# Separate braking intents for the tyre model's FDM, which reads them with
 	# the pedals and the parking brake instead of the combined outputs below.
 	automaticOutput: props.getNode("/systems/BrakeController/automatic-norm", 1),
@@ -73,11 +76,25 @@ var BrakeController = {
 		me.autoBrake.setValue("brake-left-output", me.leftBrakeValue);
 		me.autoBrake.setValue("brake-right-output", me.rightBrakeValue);
 		me.autoBrake.setValue("engaged", automatic > 0 or me._manualHandBrakeIsPulled);
-		me.frontBrakeOutput.setDoubleValue(me.leftBrakeValue);
+		me.updateStopLamps();
 		# Static Auto Hold maintains wheel pressure with the driver's pedal free to return.
 		me.pedalPosition.setDoubleValue(math.max(left, right, me.aebDemand, me.cruiseDemand));
 		me.applyingFeetBrake = left > 0 or right > 0;
 		me.pedalPressed.setBoolValue(me.applyingFeetBrake);
+	},
+	# As GB 21670-2025 and UN R13-H ask: on with any use of the service brakes, by the
+	# driver or automatic, and when the motor alone slows the car as much. The handbrake lever
+	# is not a service brake.
+	updateStopLamps: func() {
+		var service = math.max(me.leftBrakeNode.getValue(), me.rightBrakeNode.getValue(),
+			me.aebDemand, me.holdDemand, me.cruiseDemand);
+		me.stopLamps.setDoubleValue(service > me.pedalSlack or me.motorStopLamp);
+	},
+	# From the tyre model, which knows how hard the motor brakes.
+	setMotorStopLamp: func(on) {
+		if (on == me.motorStopLamp) return;
+		me.motorStopLamp = on;
+		me.updateStopLamps();
 	},
 	applyBrakes: func(value) {
 		me.holdDemand = value;

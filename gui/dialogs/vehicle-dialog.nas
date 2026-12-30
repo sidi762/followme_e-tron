@@ -105,6 +105,10 @@ var vehicleDialog = {
 		var right = me._width - half;
 		var y = me._heading(0, me._t("驾驶模式", "Drive mode"));
 		me._choices(y, "/controls/mode", [[me._t("性能", "Performance"), 1], [me._t("舒适", "Comfort"), 0.65], [me._t("低功耗", "Low Power"), 0.4]]);
+		if (me._isTyreModel) {
+			y = me._heading(y + 50, me._t("动能回收", "Regenerative braking"));
+			me._choices(y, "/controls/regen-level", [[me._t("全关", "Off"), 0], [me._t("低", "Low"), 1], [me._t("中", "Medium"), 2], [me._t("高", "High"), 3]]);
+		}
 
 		y = me._heading(y + 50, me._t("驾驶辅助", "Driver assistance"));
 		me._checkbox(0, y, half, me._short("自动紧急制动", "AEB", "Auto braking (AEB)"), "/systems/safety/aeb_on", func followme.safety.toggleAEB());

@@ -159,7 +159,7 @@
 
             <float n="18" alias="/fdm/jsbsim/animation/steering_wheel_pos"/>
             <float n="19" alias="/controls/gear/brake-parking"/>
-            <float n="25" alias="/systems/BrakeController/front-brake-output"/>
+            <float n="25" alias="/systems/BrakeController/stop-lamps"/>
             <float n="37" alias="/systems/BrakeController/pedal-position-norm"/>
             <float n="38" alias="/controls/interior/leftlower_box/position-norm"/>
             <float n="39" alias="/fdm/jsbsim/animation/armrest-lid-pos"/>

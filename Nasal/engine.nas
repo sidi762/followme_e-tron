@@ -33,6 +33,8 @@ if(props.getNode("/fdm/jsbsim/driveline/in/throttle_norm") != nil){
         maxTorque: props.getNode("/fdm/jsbsim/driveline/par/max_torque_nm"),
         maxPower: props.getNode("/fdm/jsbsim/driveline/par/max_power_w"),
         regenLimit: props.getNode("/fdm/jsbsim/driveline/in/regen_limit_w"),
+        regenLevel: props.getNode("/fdm/jsbsim/driveline/in/regen_level"),
+        stopLamp: props.getNode("/fdm/jsbsim/brakes/stop_lamp"),
         motorTorque: props.getNode("/fdm/jsbsim/driveline/motor_torque_nm"),
         motorSpeed: props.getNode("/fdm/jsbsim/driveline/motor_rad_sec"),
     };
@@ -58,6 +60,7 @@ var Engine = {
         m.engineNode.isStarted = props.getNode("/controls/engines/engine/started",1);
         m.engineNode.direction = props.getNode("/controls/direction", 1);
         m.engineNode.mode = props.getNode("/controls/mode", 1);
+        m.engineNode.regenLevel = props.getNode("/controls/regen-level", 1); # 0 off, 1 low, 2 medium, 3 high; tyre model only
 
         followme.vInfo.lighting.reverseIndicator = props.getNode("/controls/lighting/reverse_indicator", 1);;
         m.reverseIndicatorNode = followme.vInfo.lighting.reverseIndicator;
@@ -261,6 +264,8 @@ var Engine = {
             tyreModel.maxTorque.setValue(me.maxTorque);
             tyreModel.maxPower.setValue(me.ratedPower * 1000);
             tyreModel.regenLimit.setValue(followme.regenLimitW / me.regenEfficiency);
+            tyreModel.regenLevel.setValue(me.engineNode.regenLevel.getValue());
+            followme.brakeController.setMotorStopLamp(tyreModel.stopLamp.getValue());
         }
 
         me.cmdTorque = throttle * me.maxTorque;
@@ -320,6 +325,7 @@ var Engine = {
         if(tyreModel != nil){
             tyreModel.throttle.setValue(0);
             tyreModel.motorOn.setValue(0);
+            followme.brakeController.setMotorStopLamp(0);
         }
         me.shaftW = 0;
         me.activePower_kW = 0;

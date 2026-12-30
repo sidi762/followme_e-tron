@@ -306,6 +306,79 @@ def test_coast_regen_brakes_with_no_more_than_the_battery_takes():
     assert coasting(0.0)[0] == 0.0
 
 
+def regen(level, **more):
+    return dict({"driveline/in/regen_level": float(level)}, **more)
+
+
+@pytest.mark.parametrize("level, decel_g", [(0, 0.02), (1, 0.065), (2, 0.105), (3, 0.15)])
+def test_recuperation_levels(level, decel_g):
+    car = Car("tyre", speed=80 * KMH, params=regen(level))
+    assert -mean(car.run(2.0)[120:], "ax_g") == pytest.approx(decel_g, abs=0.007)
+
+
+def test_the_first_part_of_the_pedal_eases_the_recuperation():
+    def ax(level, throttle):
+        return Car("tyre", speed=80 * KMH, params=regen(level), settle=1.0).run(1.0, throttle=throttle)[-1]["ax_g"]
+
+    high = [ax(3, throttle / 100) for throttle in range(0, 21, 2)]
+    assert all(0.0 < b - a < 0.04 for a, b in zip(high, high[1:]))
+    assert high[2] < -0.08                                                  # 4 % pedal still slows the car
+    assert ax(3, 0.16) == pytest.approx(ax(0, 0.16), abs=0.001)             # and 16 % drives it as ever
+
+
+def coast_with_lamp(car, down_to=0.5, seconds=60):
+    """Coast; returns the speed at which the stop lamp was on in each frame, and how often it switched."""
+    lit, switched, last = [], 0, car.fdm["brakes/stop_lamp"]
+    for _ in range(int(seconds / car.dt)):
+        car.step()
+        lamp, u = car.fdm["brakes/stop_lamp"], car.fdm["velocities/u-fps"] * FT
+        if lamp:
+            lit.append(u)
+        switched += lamp != last
+        last = lamp
+        if u < down_to:
+            break
+    return lit, switched
+
+
+@pytest.mark.parametrize("heavy", [False, True])
+def test_stop_lamps_light_while_the_motor_brakes_hard(heavy):
+    load = {"/systems/occupants/driver-kg": 90.0, "/systems/codriver-enable": 1.0} if heavy else {}
+    lit, switched = coast_with_lamp(Car("tyre", speed=100 * KMH, params=regen(3, **load)))
+    assert lit[0] > 95 * KMH and lit[-1] < 8 * KMH
+    assert switched == 2                                                    # on once, off once
+    for level in (0, 1, 2):
+        car = Car("tyre", speed=100 * KMH, params=regen(level, **load))
+        assert coast_with_lamp(car, seconds=5) == ([], 0)
+
+
+def test_stop_lamps_ignore_slopes_and_a_full_battery():
+    car = Car("tyre", speed=60 * KMH, params=regen(1), settle=1.0)
+    car.push(forward=-0.15)                                                 # uphill: slows at 0.2 g
+    assert coast_with_lamp(car, seconds=2) == ([], 0)
+    car = Car("tyre", speed=100 * KMH, params=regen(3, **{"driveline/in/regen_limit_w": 3000.0}))
+    assert coast_with_lamp(car, seconds=5) == ([], 0)
+
+
+def test_the_parking_brake_lights_the_stop_lamps_while_driving_only():
+    car = Car("tyre", speed=60 * KMH, params=regen(0), settle=0.5)
+    car.fdm["/controls/gear/brake-parking"] = 1.0
+    car.run(0.5)
+    assert car.fdm["brakes/stop_lamp"] == 1.0
+    car.run(6.0)
+    assert car.fdm["brakes/stop_lamp"] == 0.0
+
+
+def test_recuperation_never_locks_the_wheels_or_stops_the_car_on_ice():
+    car = Car("tyre", speed=40 * KMH, surface=0.1, params=regen(3))
+    rows = car.run(4.0)
+    assert min(r["slip_ratio_" + w] for r in rows for w in WHEELS) > -0.2
+    # GB 21670-2025: releasing the pedal alone must not brake the car to a stop
+    car = Car("tyre", speed=20 * KMH, params=regen(3))
+    car.push(forward=0.03)                                                  # a slope that just rolls the car
+    assert car.run(20.0)[-1]["u"] > 0.3
+
+
 def test_threshold_braking_beats_locked_wheels():
     locked, _ = stop("tyre", pedal=1.0, params=NO_ABS)
     # Pedals found by search: each axle just short of locking.
@@ -481,7 +554,7 @@ def test_parked_on_the_brakes_holds_on_a_slope(forward, right):
 
 
 def test_released_on_a_slope_it_rolls_downhill_but_not_sideways():
-    car = Car("tyre", params={"driveline/par/coast_regen_nm": 0.0})
+    car = Car("tyre", params={"driveline/in/regen_level": 0.0})
     car.push(forward=0.10)
     freewheeling = car.run(5.0)[-1]["u"]
     assert 3.8 < freewheeling < 4.4                # (0.10 - rolling resistance) g for 5 s
@@ -787,7 +860,7 @@ def test_hot_brake_discs_fade_the_differential_locks_out():
 
 def test_drag_torque_control_keeps_coast_regen_from_locking_the_driven_wheels():
     def worst_braking_slip(params):
-        car = Car("tyre", speed=40 * KMH, surface=0.1, params=dict(params, **{"driveline/par/coast_regen_nm": 300.0}))
+        car = Car("tyre", speed=40 * KMH, surface=0.1, params=dict(params, **{"driveline/par/coast_low_nm": 300.0}))
         car.run(0.5)
         worst = 0.0
         for _ in range(int(2.5 / car.dt)):

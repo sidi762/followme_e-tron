@@ -38,6 +38,10 @@
 		</generic>
 	</multiplay>
 </sim>
+<controls>
+	<!-- Recuperation with the accelerator released: 0 off, 1 low, 2 medium, 3 high. -->
+	<regen-level type="int">1</regen-level>
+</controls>
 <systems>
 	<!-- Read by the FDM on every frame (Systems/tyre-model.xml). The co-driver
 	     sits on the rear right seat and counts while "Enable co-driver model" is ticked. -->

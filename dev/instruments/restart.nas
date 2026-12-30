@@ -12,8 +12,9 @@ var checkBrakeCommands = func(left, right) {
         if (actual == nil or math.abs(actual - axle[1]) > 0.001)
             die(axle[0] ~ " brake: expected " ~ axle[1] ~ ", got " ~ actual);
     }
-    if (math.abs(getprop("/sim/multiplay/generic/float[25]") - left) > 0.001)
-        die("brake lights do not follow the effective front brake");
+    # Full brightness with either axle, however light the braking.
+    if (getprop("/sim/multiplay/generic/float[25]") != (math.max(left, right) > 0.02))
+        die("stop lamps do not follow the service brakes");
 };
 
 var checkPage = func(name) {
@@ -31,10 +32,11 @@ var checkPage = func(name) {
 # Read the displayed Canvas properties independently of the controller's cache.
 var checkLamps = func(expected = nil) {
     var lamps = panel.signGroup.getChildren();
-    if (!panel.signGroup.getVisible() or size(lamps) != 12) die("missing instrument lamps");
+    if (!panel.signGroup.getVisible() or size(lamps) != 13) die("missing instrument lamps");
     foreach (var lamp; lamps) {
         var id = lamp.get("id");
-        var lit = expected == nil or contains(expected, id);
+        # The recuperation sign is always on, but only the tyre model has it.
+        var lit = id == "regen_sign" ? getprop("/controls/regen-level") != nil : expected == nil or contains(expected, id);
         if (lamp.getVisible() != lit) die("incorrect visibility for " ~ id);
     }
 };

@@ -46,6 +46,7 @@ var settings = {
 	"als-lights": propertySetting("/systems/enable_als_lights"),
 
 	"drive-mode": propertySetting("/controls/mode"),
+	"regen-level": propertySetting("/controls/regen-level"),
 	"steering-travel": {
 		get: func steeringAssistance.steeringLimit,
 		set: func(value) setSteeringTravel(value),
