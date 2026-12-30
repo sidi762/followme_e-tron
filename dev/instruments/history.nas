@@ -9,10 +9,11 @@ var near = func(label, actual, expected) {
 };
 
 # Seed distinct reset points so that a swapped or lost trip baseline changes the readings.
+# Trip 2 has recovered energy since its reset, as on a long descent.
 var seedHistory = func(panel, pack) {
 	near("fresh odometer", panel.km, 0);
 	near("fresh pack", pack.getRemainingInkWh(), 90);
-	foreach (var reading; [["total", 5, 1], ["trip1", 10, 2], ["trip2", 20, 3]]) {
+	foreach (var reading; [["total", 5, 1], ["trip1", 10, 2], ["trip2", 20, 6]]) {
 		var (counter, km, kWh) = reading;
 		panel.km = km;
 		panel.kWh = kWh;
@@ -45,7 +46,7 @@ var check = func {
 	} elsif (stage == "restore") {
 		checkRestoredCounters(panel);
 		near("partly charged pack", pack.getRemainingInkWh(), 40);
-		near("trip 2 average", panel.consumption("trip2"), 40);
+		near("trip 2 average", panel.consumption("trip2"), -20);
 		panel.updatePage("range");
 		if (panel.rangeKm.getText() != "200") die("range unavailable before moving");
 		# The third process must distinguish these saved zeros from missing values.

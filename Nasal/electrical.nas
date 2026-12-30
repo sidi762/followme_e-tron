@@ -4,6 +4,7 @@
 io.include("lib_elec.nas");
 
 var cSource = VoltageSource.new(0.0136, 405, kWh2kWs(90), "Battery");#//Battery for engine, 90kWh, 405V
+cSource.maxChargeW = 220000; # recuperation limit of the Audi e-tron
 var circuit_1 = Circuit.new(cSource);#//Engine circuit
 
 var cSource_small = VoltageSource.new(0.0136, 12, kWh2kWs(0.72), "12V Battery");#//Battery for other systems, 60Ah, 12V

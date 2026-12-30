@@ -391,6 +391,7 @@ Inputs, written by `Nasal/engine.nas`:
 | `driveline/in/throttle_norm` | accelerator pedal, 0 to 1 |
 | `driveline/in/direction` | 1 forward, -1 reverse |
 | `driveline/in/motor_on` | 0: no drive, no coast regen, and a park lock below walking pace |
+| `driveline/in/regen_limit_w` | shaft power the motor may brake with, from what the battery can take |
 
 Steering needs nothing new: the model reads `fcs/steer-pos-deg`, which FlightGear fills from the
 rudder.
@@ -449,9 +450,16 @@ Parameters are listed with a comment each at the top of `Systems/tyre-model.xml`
 
 `Nasal/engine.nas` looks for `driveline/in/throttle_norm` when it loads. If it is there, the
 engine passes pedal, direction and gear ratio to the FDM and reads the motor speed back, instead
-of writing forces. The battery load uses `driveline/drive_torque_nm`, the torque after traction
-control. `Nasal/steering.nas` skips turning the old drive forces when they do not exist.
-With the standard or the limo FDM neither property exists and both scripts behave as before.
+of writing forces. The battery load is `driveline/motor_torque_nm` times the motor speed: the
+torque after traction control, and below zero while the motor brakes the car, which charges the
+battery with 90 % of that power. `Nasal/power-supply.nas` publishes how much the high-voltage bus
+takes at the moment as `/systems/electrical/e-tron/regen-limit-w`: 220 kW, less above 98 % charge,
+plus what the car uses itself. The engine hands it to the FDM as `driveline/in/regen_limit_w`, so
+a full battery also means less drag. Anything else that brakes with the motor has to stay below
+this limit too; the energy is then booked without further work in Nasal.
+`Nasal/steering.nas` skips turning the old drive forces when they do not exist.
+With the standard or the limo FDM neither property exists and both scripts behave as before: only
+rolling friction slows those cars when coasting, so there is nothing to recover.
 
 The pedal still reaches the FDM on the engine's 0.1 s timer, so it is up to 0.1 s late (one frame
 at low frame rates). What the FDM does with it is no longer tied to that timer.
@@ -545,8 +553,8 @@ model by hand yet.
   shared rotor that wheel loses torque as soon as the other spins up.
 - The brake disc temperature only decides when the differential locks fade out; the brakes
   themselves do not fade.
-- Coast regen is a fixed motor torque so that lifting off slows the car as the standard FDM does;
-  it does not charge the battery.
+- Coast regen is a fixed motor torque so that lifting off slows the car as the standard FDM does.
+  The brake pedal does not use the motor yet.
 - On every reposition FlightGear 2020.3 prints "Property ... is already defined" once per
   parameter. JSBSim says that about any declared property that survives an FDM rebuild.
 

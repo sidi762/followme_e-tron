@@ -32,7 +32,8 @@ if(props.getNode("/fdm/jsbsim/driveline/in/throttle_norm") != nil){
         gear: props.getNode("/fdm/jsbsim/driveline/par/gear"),
         maxTorque: props.getNode("/fdm/jsbsim/driveline/par/max_torque_nm"),
         maxPower: props.getNode("/fdm/jsbsim/driveline/par/max_power_w"),
-        driveTorque: props.getNode("/fdm/jsbsim/driveline/drive_torque_nm"),
+        regenLimit: props.getNode("/fdm/jsbsim/driveline/in/regen_limit_w"),
+        motorTorque: props.getNode("/fdm/jsbsim/driveline/motor_torque_nm"),
         motorSpeed: props.getNode("/fdm/jsbsim/driveline/motor_rad_sec"),
     };
     tyreModel.motorOn.setValue(0);#//The motor stays off until the engine is started
@@ -69,18 +70,24 @@ var Engine = {
         return m;
     },
 
-    # Motor/inverter is a power load on the DC bus.
+    # Motor/inverter is a power load on the DC bus, a negative one while the motor brakes the car.
     isPowerLoad: 1,
     resistance: 0,
 
+    # Share of the braking power at the shaft that reaches the bus. Driving is taken as lossless.
+    regenEfficiency: 0.9,
+    shaftW: 0, # of the classic drive, from update_engine; it never brakes with the motor
+
+    # Negative while the motor brakes. Sampled at the instant the electrical bus is solved.
+    shaftPowerW: func() {
+        if (tyreModel == nil) return me.shaftW;
+        return me.runningState ? tyreModel.motorTorque.getValue() * tyreModel.motorSpeed.getValue() : 0;
+    },
     loadPowerW: func() {
-        if (tyreModel != nil) {
-            # Sample the FDM at the instant the electrical bus is solved.
-            # Coasting and braking dissipate energy.
-            var shaftW = me.runningState ? tyreModel.driveTorque.getValue() * tyreModel.motorSpeed.getValue() : 0;
-            me.activePower_kW = math.max(0, shaftW) / 1000;
-        }
-        return 1000 * me.activePower_kW;
+        var shaftW = me.shaftPowerW();
+        var busW = shaftW > 0 ? shaftW : math.max(shaftW * me.regenEfficiency, -followme.regenLimitW);
+        me.activePower_kW = busW / 1000;
+        return busW;
     },
 
     runningState: 0,
@@ -253,6 +260,7 @@ var Engine = {
             tyreModel.gear.setValue(me.gear);
             tyreModel.maxTorque.setValue(me.maxTorque);
             tyreModel.maxPower.setValue(me.ratedPower * 1000);
+            tyreModel.regenLimit.setValue(followme.regenLimitW / me.regenEfficiency);
         }
 
         me.cmdTorque = throttle * me.maxTorque;
@@ -268,7 +276,7 @@ var Engine = {
         #//MAGIC
         if(direction * me.rpm > 0) me.torque = ((9549 * me.cmdPower) / me.rpm);
         else if(direction * me.rpm < 0) me.torque = ((9549 * me.cmdPower) / math.abs(me.rpm)) * direction;
-        if (tyreModel == nil) me.activePower_kW = math.abs(me.rpm * me.torque / 9549);
+        if (tyreModel == nil) me.shaftW = math.abs(me.rpm * me.torque / 9.549);
 
         var force = (1/me.wheel_radius) * me.torque * me.gear;#//unit: N
 
@@ -313,6 +321,7 @@ var Engine = {
             tyreModel.throttle.setValue(0);
             tyreModel.motorOn.setValue(0);
         }
+        me.shaftW = 0;
         me.activePower_kW = 0;
         me.runningState = 0;
         me.engineNode.isStarted.setValue(0);

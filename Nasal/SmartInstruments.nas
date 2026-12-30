@@ -143,6 +143,8 @@ var SmartInstruments = {
             .moveTo(-8, 0).lineTo(8, 0).lineTo(0, 16).close().setColorFill(0.7, 0.95, 1);
         m.flowArrows = m.details.flow.createChild("image").setFile(artDir ~ "energy-flow-arrows.png")
                                .setTranslation(663, 316).setSize(196, 120);
+        m.flowArrowsRegen = m.details.flow.createChild("image").setFile(artDir ~ "energy-flow-arrows-regen.png")
+                                    .setTranslation(663, 316).setSize(196, 120);
         m.flowPower = panelText(m.details.flow, 754, 504, 29);
 		# Half the degree sign's advance in Exo at size 36 keeps the three digits centered.
 		m.bearing = panelText(m.details.compass, 754 + 5.45, 297, 36);
@@ -329,6 +331,7 @@ var SmartInstruments = {
         } elsif (page == "flow") {
             var power = engine.engine_1.activePower_kW;
             me.flowArrows.setVisible(power >= 0.1);
+            me.flowArrowsRegen.setVisible(power <= -0.1);
             me.flowPower.setText(sprintf("%.1f kW", power));
         } elsif (page == "compass") {
             var heading = math.mod(me.information.getHeadingDEG()+360, 360);

@@ -294,6 +294,18 @@ def test_coasting_slows_the_car_like_the_standard_fdm():
     assert coast_decel("tyre") == pytest.approx(coast_decel("stock"), abs=0.01)
 
 
+def test_coast_regen_brakes_with_no_more_than_the_battery_takes():
+    def coasting(limit_w):
+        car = Car("tyre", speed=100 * KMH, params={"driveline/in/regen_limit_w": limit_w})
+        car.run(1.0)
+        fdm = car.fdm
+        return fdm["driveline/motor_torque_nm"], fdm["driveline/motor_torque_nm"] * fdm["driveline/motor_rad_sec"]
+
+    assert coasting(220000.0)[0] == pytest.approx(-24.0)
+    assert coasting(5000.0)[1] == pytest.approx(-5000.0, rel=0.01)
+    assert coasting(0.0)[0] == 0.0
+
+
 def test_threshold_braking_beats_locked_wheels():
     locked, _ = stop("tyre", pedal=1.0, params=NO_ABS)
     # Pedals found by search: each axle just short of locking.

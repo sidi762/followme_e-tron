@@ -22,6 +22,9 @@ cSource_small.onEnergyChanged = func {
 cSource_small.onEnergyChanged();
 var supplyCableConnected = getprop("/services/service-truck/connect");
 var linkVoltage = 0;
+# What the drive may feed into the high-voltage bus at the moment: as much as the pack
+# accepts plus what the car itself is using. Anything that brakes with the motor stays below it.
+var regenLimitW = 0;
 var powerState = "off";
 var setPowerState = func(state) {
     powerState = state;
@@ -106,6 +109,8 @@ var stepPowerSupply = func(dt) {
     auxBusPowered.setBoolValue(cSource_small.remaining > 0 or (converterOn and cSource.remaining > 0));
     if (powerState != "off" and (cSource.remaining <= 0 or !auxBusPowered.getBoolValue()))
         setPowerState("off");
+    regenLimitW = powerState == "ready" ? cSource.chargeLimitW() + supplyLoad.activePower : 0;
+    vInfo.electrical.setValue("regen-limit-w", regenLimitW);
     vInfo.electrical.setValue("dc-link-v", linkVoltage);
     vInfo.electrical.setValue("dc-dc-output-w", converterW);
     vInfo.electrical.setValue("accessory-demand-w", demandW);

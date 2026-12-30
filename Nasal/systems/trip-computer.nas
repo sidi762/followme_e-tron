@@ -29,8 +29,9 @@ var TripComputer = {
 		return 100 * usedKWh / distanceKm;
 	},
 	estimatedRangeKm: func(remainingKWh) {
-		# Wait for a kilometre of history before extrapolating from the first acceleration.
-		if (me.km < 1 or me.kWh <= 0) return nil;
+		# Wait for a kilometre of history before extrapolating from the first acceleration, and
+		# for a plausible average: a history of descents alone would promise thousands of kilometres.
+		if (me.km < 1 or me.kWh < 0.05 * me.km) return nil;
 		return remainingKWh * me.km / me.kWh;
 	},
 
@@ -54,11 +55,12 @@ var TripComputer = {
 	},
 
 	# FlightGear loads the history before the aircraft scripts run. Older records may omit seconds.
+	# The energy can go down, and below zero, on a long descent; distance and time cannot.
 	readMeter: func(node) {
 		var km = num(node.getValue("km"));
 		var kWh = num(node.getValue("kWh"));
 		var seconds = num(node.getValue("seconds")) or 0;
-		if (km != nil and kWh != nil and km >= 0 and kWh >= 0 and seconds >= 0)
+		if (km != nil and kWh != nil and km >= 0 and seconds >= 0)
 			return {km: km, kWh: kWh, seconds: seconds};
 		return {km: 0, kWh: 0, seconds: 0};
 	},
@@ -71,7 +73,7 @@ var TripComputer = {
 		me.counters = {};
 		foreach (var name; me.persistentCounters) {
 			var baseline = me.readMeter(me.history.getNode(name, 1));
-			if (baseline.km > me.km or baseline.kWh > me.kWh or baseline.seconds > me.seconds)
+			if (baseline.km > me.km or baseline.seconds > me.seconds)
 				me.resetCounter(name);
 			else
 				me.counters[name] = baseline;

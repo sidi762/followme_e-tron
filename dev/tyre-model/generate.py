@@ -154,6 +154,7 @@ DRIVELINE_INPUTS = [
     ("direction", 1.0, "1 = forward, -1 = reverse"),
     ("motor_on", 1.0, "0 switches the motor off: no drive, no coast regen, park lock on"),
     ("drive_mode", 1.0, "1.0 = Performance, 0.65 = Comfort, 0.4 = Low Power (matches /controls/mode)"),
+    ("regen_limit_w", 1e6, "shaft power the motor may brake with; what the battery can take"),
 ]
 
 # The rear brakes are sized so that on equal grip the front axle reaches its
@@ -566,8 +567,10 @@ DRIVELINE_EQS = [
     # what the motor drives: the request, limited by traction control, and ESC's share of that
     ("drive_torque_nm", "request_torque_nm * min(1.0, motor_cap_nm / max(abs(request_torque_nm), 0.001))"
                         " * torque_factor"),
-    # pedal released: a small torque against the rotation, zero at standstill
-    ("coast_torque_nm", "-1.0 * coast_regen_nm * (1.0 - min(1.0, 20.0 * throttle_norm))"
+    # pedal released: a small torque against the rotation, zero at standstill,
+    # and no more than the battery can take
+    ("coast_torque_nm", "-1.0 * min(coast_regen_nm, regen_limit_w / max(abs(motor_rad_sec), 1.0))"
+                        " * (1.0 - min(1.0, 20.0 * throttle_norm))"
                         " * max(-1.0, min(1.0, motor_rad_sec / coast_regen_fade_rad_sec))"),
     # coast regen brakes the wheels outside ABS's control, so it lets go while ABS
     # works, and drag torque control scales it down when it makes a wheel slip

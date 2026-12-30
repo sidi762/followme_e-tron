@@ -46,6 +46,7 @@ var Series = {
 
     # Solve U*I = P + R*I^2. The traction inverter draws the current
     # needed for its shaft power. Contactor and cable losses are in series.
+    # A load below zero generates: the current turns round and charges the source.
     solve: func() {
         var resistance = 0;
         var demandW = 0;
@@ -208,8 +209,18 @@ var VoltageSource = {
     remaining: 0, #//kWs
 
 
+    # Positive power leaves the source, negative power charges it.
     voltageSourceUpdate: func(powerW, dt) {
-        if (powerW > 0 and dt > 0) me.addToBattery(-powerW * dt / 1000);
+        if (powerW != 0 and dt > 0) me.addToBattery(-powerW * dt / 1000);
+    },
+
+    # Generators ask for this before they feed the source: it takes maxChargeW up to a
+    # state of charge of 1 - chargeTaper, and from there less and less, down to nothing when full.
+    maxChargeW: 0,
+    chargeTaper: 0.02,
+    chargeLimitW: func() {
+        var room = 1 - me.remaining / me.electricalCapacity;
+        return me.maxChargeW * math.clamp(room / me.chargeTaper, 0, 1);
     },
 
     # Source energy is stored in kW s. All writers pass through this boundary.

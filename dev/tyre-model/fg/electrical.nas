@@ -30,7 +30,26 @@ var checkElectrical = func {
     testBus.update(60);
     near("discharge clamps at empty", pack.getRemainingInkWh(), 0);
     pack.voltageSourceUpdate(-90000, 60);
-    near("no regenerative charging", pack.getRemainingInkWh(), 0);
+    near("negative power charges", pack.getRemainingInkWh(), 1.5);
+
+    # Recuperation: 90 kW fed back for a minute, first without and then with losses in the source.
+    pack.setRemainingKWh(45);
+    load.activePower_kW = -90;
+    testBus.update(60);
+    near("generator charges the pack", pack.getRemainingInkWh(), 46.5);
+    pack.resistance = 0.1;
+    testBus.update(0);
+    near("charging current", 405 * testBus.current - 0.1 * testBus.current * testBus.current, -90000, 1e-3);
+    if (testBus.voltage() <= 405) die("the bus must rise above the source while charging");
+    pack.resetRemainingToFull();
+    testBus.update(60);
+    near("full pack takes no more", pack.getRemainingInkWh(), 90);
+    near("sources refuse charging by default", pack.chargeLimitW(), 0);
+    pack.maxChargeW = 200000;
+    foreach (var step; [[1, 0], [0.99, 100000], [0.98, 200000], [0.5, 200000], [0, 200000]]) {
+        pack.setRemainingFraction(step[0]);
+        near("charge limit at " ~ step[0], pack.chargeLimitW(), step[1], 1);
+    }
     var before = lv.getRemainingInkWh();
     aux.update(60);
     near("unloaded 12 V current", aux.current, 0);
@@ -64,6 +83,24 @@ var checkElectrical = func {
          (90 - hv.getRemainingInkWh()) * 3600000, 0.5 * 0.002 * 405 * 405, 0.1);
     engine.engine_1.update_engine();
     near("traction enabled after precharge", engine.engine_1.isRunning(), 1);
+    # The drive may feed back what the pack accepts plus what the converter draws.
+    var motor = engine.engine_1;
+    hv.setRemainingFraction(0.5);
+    followme.advancePowerSupply(0);
+    near("recuperation limit", followme.regenLimitW, 220000 + followme.supplyLoad.activePower, 0.001);
+    var shaftPowerW = motor.shaftPowerW;
+    motor.shaftPowerW = func { return -50000; };
+    hvBefore = hv.getRemainingInkWh();
+    followme.advancePowerSupply(60);
+    near("motor braking on the bus", motor.activePower_kW, -45);
+    near("motor braking charges the pack", (hv.getRemainingInkWh() - hvBefore) * 60,
+         45 - followme.supplyLoad.activePower / 1000 - bus.current * bus.current * 0.0136 / 1000, 0.001);
+    hv.resetRemainingToFull();
+    followme.advancePowerSupply(0);
+    followme.advancePowerSupply(0);
+    near("full pack stops recuperation", -1000 * motor.activePower_kW, followme.supplyLoad.activePower, 0.001);
+    motor.shaftPowerW = shaftPowerW;
+    followme.advancePowerSupply(0);
     setprop("/services/service-truck/connect", 1);
     near("cannot connect a running vehicle", getprop("/services/service-truck/connect"), 0);
     lv.setRemainingFraction(0.5);
@@ -89,7 +126,7 @@ var checkElectrical = func {
     followme.save();
     hv.resetRemainingToFull();
     lv.resetRemainingToFull();
-    save.resume();
+    followme.resume();
     near("saved 12 V charge", lv.getRemainingInkWh(), savedAux);
     bus.update(2);
     near("restored charge survives next tick", hv.getRemainingInkWh(), 45);

@@ -116,6 +116,7 @@
 	<property value="1.0">driveline/in/direction</property> <!-- 1 = forward, -1 = reverse -->
 	<property value="1.0">driveline/in/motor_on</property> <!-- 0 switches the motor off: no drive, no coast regen, park lock on -->
 	<property value="1.0">driveline/in/drive_mode</property> <!-- 1.0 = Performance, 0.65 = Comfort, 0.4 = Low Power (matches /controls/mode) -->
+	<property value="1000000.0">driveline/in/regen_limit_w</property> <!-- shaft power the motor may brake with; what the battery can take -->
 
 	<!-- State: wheel speeds, and what the ABS and stability control channels read before the wheels compute it -->
 	<property value="0.0">tyre/fl/omega_rad_sec</property>
@@ -3115,12 +3116,23 @@
 				</product>
 			</function>
 		</fcs_function>
-		<!-- coast_torque_nm = -1.0 * coast_regen_nm * (1.0 - min(1.0, 20.0 * throttle_norm)) * max(-1.0, min(1.0, motor_rad_sec / coast_regen_fade_rad_sec)) -->
+		<!-- coast_torque_nm = -1.0 * min(coast_regen_nm, regen_limit_w / max(abs(motor_rad_sec), 1.0)) * (1.0 - min(1.0, 20.0 * throttle_norm)) * max(-1.0, min(1.0, motor_rad_sec / coast_regen_fade_rad_sec)) -->
 		<fcs_function name="driveline/coast_torque_nm">
 			<function>
 				<product>
 					<v>-1.0</v>
-					<p>driveline/par/coast_regen_nm</p>
+					<min>
+						<p>driveline/par/coast_regen_nm</p>
+						<quotient>
+							<p>driveline/in/regen_limit_w</p>
+							<max>
+								<abs>
+									<p>driveline/motor_rad_sec</p>
+								</abs>
+								<v>1.0</v>
+							</max>
+						</quotient>
+					</min>
 					<difference>
 						<v>1.0</v>
 						<min>
