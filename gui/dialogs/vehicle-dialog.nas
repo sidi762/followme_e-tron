@@ -197,6 +197,8 @@ var vehicleDialog = {
 			long(v != nil and math.abs(v - 900) < 1);
 			direct(v != nil and math.abs(v - 45) < 1);
 		});
+		y = me._heading(y + 50, me._t("转向灯", "Turn signals"));
+		me._checkbox(0, y, w, me._t("转弯后自动回正", "Cancel after a turn"), "/systems/indicator-self-cancel");
 		# The tyre model computes the rolling resistance itself.
 		if (!me._isTyreModel) {
 			y = me._heading(y + 50, me._t("轮胎", "Tyres"));

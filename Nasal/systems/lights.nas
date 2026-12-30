@@ -212,8 +212,35 @@ var IndicatorController = {
             elsif (pos == -1) m.setMode(modes.RIGHT_WITH_LED);
             elsif (m.mode == modes.LEFT_WITH_LED or m.mode == modes.RIGHT_WITH_LED)
                 m.setMode(modes.OFF);
+            m.watchSteering(math.abs(pos) == 1 ? pos : 0);
         }, 1, 0);
         return m;
+    },
+
+    # A cam on the steering column returns the latched stalk when the wheel comes back
+    # from a turn to that side. The keyboard turns the wheel in an instant, so the cam
+    # follows at the pace of a driver's hands and a tap to keep the lane is no turn.
+    # Steering is measured from 0 to 1 at full lock, 45 degrees at the front wheels.
+    selfCancel: props.globals.initNode("/systems/indicator-self-cancel", 1, "BOOL"),
+    steering: props.globals.getNode("/controls/flight/rudder", 1), # positive to the right
+    camTimer: nil,
+    watchSteering: func(side) {
+        if (me.camTimer != nil) me.camTimer.stop();
+        me.camTimer = nil;
+        if (!side) return;
+        var cam = 0;
+        var turned = 0;
+        me.camTimer = maketimer(0.1, func {
+            var wheel = math.clamp(-side * (me.steering.getValue() or 0), 0, 0.2);
+            cam += math.clamp(wheel - cam, -0.02, 0.04);
+            if (cam >= 0.12) turned = 1;
+            elsif (turned and cam <= 0.06) {
+                turned = 0;
+                if (me.selfCancel.getBoolValue() and me.stalkTarget == side) me.toggleStalk(side);
+            }
+        });
+        me.camTimer.simulatedTime = 1;
+        me.camTimer.start();
     },
 
     leftIndicator: Indicator.new("left"),

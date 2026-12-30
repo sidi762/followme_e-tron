@@ -44,6 +44,7 @@ var settings = {
 	"panel-brightness": propertySetting("/controls/lighting/instrument-brightness"),
 	"headlamp-level": propertySetting("/controls/lighting/headlight-level"),
 	"als-lights": propertySetting("/systems/enable_als_lights"),
+	"indicator-self-cancel": propertySetting("/systems/indicator-self-cancel"),
 
 	"drive-mode": propertySetting("/controls/mode"),
 	"regen-level": propertySetting("/controls/regen-level"),
