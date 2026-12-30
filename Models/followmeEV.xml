@@ -851,7 +851,8 @@
 	     shaders repeat the spindles, their axes, both angles and the reach of the blades. -->
 	<animation>
 		<type>rotate</type>
-		<object-name>frontwiper1-blade</object-name>
+		<object-name>frontwiper1-rubber</object-name>
+		<object-name>frontwiper1-frame</object-name>
 		<property>sim/multiplay/generic/int[18]</property>
 		<interpolation>
 			<entry><ind>0</ind><dep>0.0</dep></entry>
@@ -879,7 +880,8 @@
 	</animation>
 	<animation>
 		<type>rotate</type>
-		<object-name>frontwiper2-blade</object-name>
+		<object-name>frontwiper2-rubber</object-name>
+		<object-name>frontwiper2-frame</object-name>
 		<property>sim/multiplay/generic/int[18]</property>
 		<interpolation>
 			<entry><ind>0</ind><dep>0.0</dep></entry>

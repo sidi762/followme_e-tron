@@ -181567,7 +181567,7 @@ refs 4
 kids 0
 OBJECT group
 name "frontwiper1"
-kids 2
+kids 3
 OBJECT poly
 name "cylinder"
 crease 45.000000
@@ -182440,11 +182440,8 @@ refs 3
 85 0 0
 99 0 0
 kids 0
-OBJECT group
-name "frontwiper1-blade"
-kids 2
 OBJECT poly
-name "cylinder"
+name "frontwiper1-rubber"
 crease 45.000000
 numvert 29
 1.02454 1.06983 -0.504179
@@ -182661,7 +182658,7 @@ refs 4
 19 0 0
 kids 0
 OBJECT poly
-name "box"
+name "frontwiper1-frame"
 crease 45.000000
 numvert 20
 1.0241 1.06881 -0.512751
@@ -184621,7 +184618,7 @@ kids 0
 OBJECT group
 name "frontwiper2"
 loc 1.70275 -2.84339 -0.414215
-kids 2
+kids 3
 OBJECT poly
 name "cylinder"
 loc -1.62613 3.45751 1.50892
@@ -185495,11 +185492,8 @@ refs 3
 85 0 0
 99 0 0
 kids 0
-OBJECT group
-name "frontwiper2-blade"
-kids 2
 OBJECT poly
-name "cylinder"
+name "frontwiper2-rubber"
 loc -1.73349 3.38978 0.0198067
 crease 45.000000
 numvert 24
@@ -185670,7 +185664,7 @@ refs 4
 20 0 0
 kids 0
 OBJECT poly
-name "box"
+name "frontwiper2-frame"
 loc -0.608827 3.68327 5.44905
 crease 45.000000
 numvert 16
