@@ -119,7 +119,8 @@ Occupants -> Traction and stability control -> Driveline -> Brakes -> ABS -> Tyr
    鉴于电机逆变器具备毫秒级扭矩响应能力（S7），扭矩限制在当帧立即生效。`Nasal/engine.nas` 读取 `drive_torque_nm` 计算电池功率消耗。
 2. **滑行能量回收调节（`tc/drag_factor`）**：
    当 EDTC 检测到松油门滑行引发过大负滑移时，按比例削减 `driveline/coast_torque_nm`：
-   $$T_m = \text{motor\_on} \cdot \left[ T_{\text{drive}} + T_{\text{coast}} \cdot f_{\text{drag}} \cdot (1 - \text{abs\_any}) \right]$$
+   $$T_m = \text{motor\_on} \cdot \left[ T_{\text{drive}} + T_{\text{coast}} \cdot f_{\text{drag}} \cdot (1 - \text{regen\_off}) \right]$$
+   `driveline/regen_off` 在 ABS 工作时置位，并保持到松开制动为止（见第 6.6 节）。
 3. **稳定性主动制动叠加（`tyre/<w>/stab_brake_nm`）**：
    汇总各轮横向差速锁、纵向差速锁与 ESC 的制动力矩请求，经液压回流泵建压速率限幅（`tc/par/pump_time_s = 0.15 s` 建满全踏板力矩）后，在 ABS 之前与驾驶员制动请求相加。
 4. **驾驶员制动压力主动卸除（`esc/keep_<w>`）**：
@@ -251,7 +252,9 @@ $$f_{\text{temp},w} = \operatorname{clip}\!\left(\frac{T_{\text{off}} - T_{d,w}}
 
 $$f_{\text{drag}}[k] = \operatorname{clip}\!\left(f_{\text{drag}}[k-1] + \Delta t \begin{cases} -K_{\text{drag,cut}} & \text{若 } b_{\max} > 0.35 \\ +K_{\text{drag,restore}} & \text{若 } b_{\max} \le 0.35 \end{cases},\; 0,\; 1\right)$$
 
-将触发阈值设定在峰值制动滑移的 $35\%$（$b_{\text{drag}} = 0.35$），可确保在切除拖曳力矩时轮胎仍保留至少 $\sqrt{1 - 0.35^2} \approx 94\%$ 的侧向附着能力，防止冰面弯道松油门甩尾。
+将触发阈值设定在峰值制动滑移的 $35\%$（$b_{\text{drag}} = 0.35$），可确保在切除拖曳力矩时轮胎仍保留至少 $\sqrt{1 - 0.35^2} \approx 94\%$ 的侧向附着能力，防止冰面弯道松油门甩尾。该阈值与两个速率均为标定估计值。
+
+EDTC 仅在未踩制动时工作（S2，第 28 页）。使用行车制动期间 $f_{\text{drag}}$ 保持不变：此时的滑移来自制动本身，而制动操作不得削弱松开加速踏板所产生的制动效果（UN R13-H 5.2.18.3）。电机制动改由 ABS 控制（5.2.18.5）：ABS 一旦工作，即撤除电机滑行力矩，并将其加到同一车轮的液压制动请求中（`driveline/hydraulic_fill_nm`），使总需求始终等于液压制动与发电制动之和。松开制动后，电机力矩按 `coast_build_rate` 重新建立；该恢复时机未找到资料依据，属于估计。
 
 ---
 

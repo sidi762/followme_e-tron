@@ -181,6 +181,9 @@
 	<property value="0.0">abs/active</property>
 	<property value="0.0">driveline/request_torque_nm</property>
 	<property value="0.0">driveline/coast_request_nm</property>
+	<property value="0.0">driveline/regen_off</property>
+	<property value="0.0">brakes/service_front</property>
+	<property value="0.0">brakes/service_rear</property>
 	<property value="0.0">brakes/motor_lamp</property>
 	<property value="0.0">tc/engaged</property>
 	<property value="0.0">tc/cap_nm</property>
@@ -255,6 +258,18 @@
 					<max>
 						<p>/controls/gear/brake-left</p>
 						<p>/controls/gear/brake-right</p>
+					</max>
+				</lt>
+			</function>
+		</fcs_function>
+		<!-- service_braking = lt(0.02, max(service_front, service_rear)) -->
+		<fcs_function name="tc/service_braking">
+			<function>
+				<lt>
+					<v>0.02</v>
+					<max>
+						<p>brakes/service_front</p>
+						<p>brakes/service_rear</p>
 					</max>
 				</lt>
 			</function>
@@ -1931,34 +1946,38 @@
 				</max>
 			</function>
 		</fcs_function>
-		<!-- drag_factor = ifthen(tc_enabled, max(0.0, min(1.0, drag_factor + dt * ifthen(lt(tc_drag_slip, drag_slip_max), -1.0 * tc_drag_cut_rate, tc_drag_restore_rate))), 1.0) -->
+		<!-- drag_factor = ifthen(tc_enabled, ifthen(service_braking, drag_factor, max(0.0, min(1.0, drag_factor + dt * ifthen(lt(tc_drag_slip, drag_slip_max), -1.0 * tc_drag_cut_rate, tc_drag_restore_rate)))), 1.0) -->
 		<fcs_function name="tc/drag_factor">
 			<function>
 				<ifthen>
 					<p>tc/par/enabled</p>
-					<max>
-						<v>0.0</v>
-						<min>
-							<v>1.0</v>
-							<sum>
-								<p>tc/drag_factor</p>
-								<product>
-									<p>tc/dt</p>
-									<ifthen>
-										<lt>
-											<p>tc/par/drag_slip</p>
-											<p>tc/drag_slip_max</p>
-										</lt>
-										<product>
-											<v>-1.0</v>
-											<p>tc/par/drag_cut_rate</p>
-										</product>
-										<p>tc/par/drag_restore_rate</p>
-									</ifthen>
-								</product>
-							</sum>
-						</min>
-					</max>
+					<ifthen>
+						<p>tc/service_braking</p>
+						<p>tc/drag_factor</p>
+						<max>
+							<v>0.0</v>
+							<min>
+								<v>1.0</v>
+								<sum>
+									<p>tc/drag_factor</p>
+									<product>
+										<p>tc/dt</p>
+										<ifthen>
+											<lt>
+												<p>tc/par/drag_slip</p>
+												<p>tc/drag_slip_max</p>
+											</lt>
+											<product>
+												<v>-1.0</v>
+												<p>tc/par/drag_cut_rate</p>
+											</product>
+											<p>tc/par/drag_restore_rate</p>
+										</ifthen>
+									</product>
+								</sum>
+							</min>
+						</max>
+					</ifthen>
 					<v>1.0</v>
 				</ifthen>
 			</function>
@@ -3151,22 +3170,44 @@
 				</product>
 			</function>
 		</fcs_function>
-		<!-- coast_request_nm = motor_on * min(max(0.0, coast_level_nm - coast_pedal_nm * throttle_norm), coast_request_nm + coast_build_rate * dt_s) -->
+		<!-- coast_want_nm = max(0.0, coast_level_nm - coast_pedal_nm * throttle_norm) -->
+		<fcs_function name="driveline/coast_want_nm">
+			<function>
+				<max>
+					<v>0.0</v>
+					<difference>
+						<p>driveline/coast_level_nm</p>
+						<product>
+							<p>driveline/par/coast_pedal_nm</p>
+							<p>driveline/in/throttle_norm</p>
+						</product>
+					</difference>
+				</max>
+			</function>
+		</fcs_function>
+		<!-- regen_off = max(abs_any, regen_off * service_braking) -->
+		<fcs_function name="driveline/regen_off">
+			<function>
+				<max>
+					<p>abs/active</p>
+					<product>
+						<p>driveline/regen_off</p>
+						<p>tc/service_braking</p>
+					</product>
+				</max>
+			</function>
+		</fcs_function>
+		<!-- coast_request_nm = motor_on * (1.0 - regen_off) * min(coast_want_nm, coast_request_nm + coast_build_rate * dt_s) -->
 		<fcs_function name="driveline/coast_request_nm">
 			<function>
 				<product>
 					<p>driveline/in/motor_on</p>
+					<difference>
+						<v>1.0</v>
+						<p>driveline/regen_off</p>
+					</difference>
 					<min>
-						<max>
-							<v>0.0</v>
-							<difference>
-								<p>driveline/coast_level_nm</p>
-								<product>
-									<p>driveline/par/coast_pedal_nm</p>
-									<p>driveline/in/throttle_norm</p>
-								</product>
-							</difference>
-						</max>
+						<p>driveline/coast_want_nm</p>
 						<sum>
 							<p>driveline/coast_request_nm</p>
 							<product>
@@ -3178,37 +3219,49 @@
 				</product>
 			</function>
 		</fcs_function>
-		<!-- coast_torque_nm = -1.0 * min(coast_request_nm, regen_limit_w / max(abs(motor_rad_sec), 1.0)) * max(-1.0, min(1.0, motor_rad_sec / coast_regen_fade_rad_sec)) -->
+		<!-- coast_limit_nm = regen_limit_w / max(abs(motor_rad_sec), 1.0) -->
+		<fcs_function name="driveline/coast_limit_nm">
+			<function>
+				<quotient>
+					<p>driveline/in/regen_limit_w</p>
+					<max>
+						<abs>
+							<p>driveline/motor_rad_sec</p>
+						</abs>
+						<v>1.0</v>
+					</max>
+				</quotient>
+			</function>
+		</fcs_function>
+		<!-- coast_fade = max(-1.0, min(1.0, motor_rad_sec / coast_regen_fade_rad_sec)) -->
+		<fcs_function name="driveline/coast_fade">
+			<function>
+				<max>
+					<v>-1.0</v>
+					<min>
+						<v>1.0</v>
+						<quotient>
+							<p>driveline/motor_rad_sec</p>
+							<p>driveline/par/coast_regen_fade_rad_sec</p>
+						</quotient>
+					</min>
+				</max>
+			</function>
+		</fcs_function>
+		<!-- coast_torque_nm = -1.0 * min(coast_request_nm, coast_limit_nm) * coast_fade -->
 		<fcs_function name="driveline/coast_torque_nm">
 			<function>
 				<product>
 					<v>-1.0</v>
 					<min>
 						<p>driveline/coast_request_nm</p>
-						<quotient>
-							<p>driveline/in/regen_limit_w</p>
-							<max>
-								<abs>
-									<p>driveline/motor_rad_sec</p>
-								</abs>
-								<v>1.0</v>
-							</max>
-						</quotient>
+						<p>driveline/coast_limit_nm</p>
 					</min>
-					<max>
-						<v>-1.0</v>
-						<min>
-							<v>1.0</v>
-							<quotient>
-								<p>driveline/motor_rad_sec</p>
-								<p>driveline/par/coast_regen_fade_rad_sec</p>
-							</quotient>
-						</min>
-					</max>
+					<p>driveline/coast_fade</p>
 				</product>
 			</function>
 		</fcs_function>
-		<!-- motor_torque_nm = motor_on * (drive_torque_nm + coast_torque_nm * drag_factor * (1.0 - abs_any)) -->
+		<!-- motor_torque_nm = motor_on * (drive_torque_nm + coast_torque_nm * drag_factor) -->
 		<fcs_function name="driveline/motor_torque_nm">
 			<function>
 				<product>
@@ -3218,12 +3271,26 @@
 						<product>
 							<p>driveline/coast_torque_nm</p>
 							<p>tc/drag_factor</p>
-							<difference>
-								<v>1.0</v>
-								<p>abs/active</p>
-							</difference>
 						</product>
 					</sum>
+				</product>
+			</function>
+		</fcs_function>
+		<!-- hydraulic_fill_nm = motor_on * service_braking * regen_off * drag_factor * min(coast_want_nm, coast_limit_nm) * abs(coast_fade) -->
+		<fcs_function name="driveline/hydraulic_fill_nm">
+			<function>
+				<product>
+					<p>driveline/in/motor_on</p>
+					<p>tc/service_braking</p>
+					<p>driveline/regen_off</p>
+					<p>tc/drag_factor</p>
+					<min>
+						<p>driveline/coast_want_nm</p>
+						<p>driveline/coast_limit_nm</p>
+					</min>
+					<abs>
+						<p>driveline/coast_fade</p>
+					</abs>
 				</product>
 			</function>
 		</fcs_function>
@@ -3388,15 +3455,27 @@
 	</channel>
 
 	<channel name="ABS">
-		<!-- brake_request_nm = min(brake_front_nm, service_front * brake_front_nm * esc_keep_fl + stab_brake_nm) -->
+		<!-- brake_request_nm = min(brake_front_nm, (service_front * brake_front_nm + hydraulic_fill_nm * gear * front_torque_share / 2.0) * esc_keep_fl + stab_brake_nm) -->
 		<fcs_function name="tyre/fl/brake_request_nm">
 			<function>
 				<min>
 					<p>driveline/par/brake_front_nm</p>
 					<sum>
 						<product>
-							<p>brakes/service_front</p>
-							<p>driveline/par/brake_front_nm</p>
+							<sum>
+								<product>
+									<p>brakes/service_front</p>
+									<p>driveline/par/brake_front_nm</p>
+								</product>
+								<quotient>
+									<product>
+										<p>driveline/hydraulic_fill_nm</p>
+										<p>driveline/par/gear</p>
+										<p>driveline/par/front_torque_share</p>
+									</product>
+									<v>2.0</v>
+								</quotient>
+							</sum>
 							<p>esc/keep_fl</p>
 						</product>
 						<p>tyre/fl/stab_brake_nm</p>
@@ -3474,15 +3553,27 @@
 				</ifthen>
 			</function>
 		</fcs_function>
-		<!-- brake_request_nm = min(brake_front_nm, service_front * brake_front_nm * esc_keep_fr + stab_brake_nm) -->
+		<!-- brake_request_nm = min(brake_front_nm, (service_front * brake_front_nm + hydraulic_fill_nm * gear * front_torque_share / 2.0) * esc_keep_fr + stab_brake_nm) -->
 		<fcs_function name="tyre/fr/brake_request_nm">
 			<function>
 				<min>
 					<p>driveline/par/brake_front_nm</p>
 					<sum>
 						<product>
-							<p>brakes/service_front</p>
-							<p>driveline/par/brake_front_nm</p>
+							<sum>
+								<product>
+									<p>brakes/service_front</p>
+									<p>driveline/par/brake_front_nm</p>
+								</product>
+								<quotient>
+									<product>
+										<p>driveline/hydraulic_fill_nm</p>
+										<p>driveline/par/gear</p>
+										<p>driveline/par/front_torque_share</p>
+									</product>
+									<v>2.0</v>
+								</quotient>
+							</sum>
 							<p>esc/keep_fr</p>
 						</product>
 						<p>tyre/fr/stab_brake_nm</p>
@@ -3560,15 +3651,30 @@
 				</ifthen>
 			</function>
 		</fcs_function>
-		<!-- brake_request_nm = min(brake_rear_nm, service_rear * brake_rear_nm * esc_keep_bl + stab_brake_nm) -->
+		<!-- brake_request_nm = min(brake_rear_nm, (service_rear * brake_rear_nm + hydraulic_fill_nm * gear * (1.0 - front_torque_share) / 2.0) * esc_keep_bl + stab_brake_nm) -->
 		<fcs_function name="tyre/bl/brake_request_nm">
 			<function>
 				<min>
 					<p>driveline/par/brake_rear_nm</p>
 					<sum>
 						<product>
-							<p>brakes/service_rear</p>
-							<p>driveline/par/brake_rear_nm</p>
+							<sum>
+								<product>
+									<p>brakes/service_rear</p>
+									<p>driveline/par/brake_rear_nm</p>
+								</product>
+								<quotient>
+									<product>
+										<p>driveline/hydraulic_fill_nm</p>
+										<p>driveline/par/gear</p>
+										<difference>
+											<v>1.0</v>
+											<p>driveline/par/front_torque_share</p>
+										</difference>
+									</product>
+									<v>2.0</v>
+								</quotient>
+							</sum>
 							<p>esc/keep_bl</p>
 						</product>
 						<p>tyre/bl/stab_brake_nm</p>
@@ -3646,15 +3752,30 @@
 				</ifthen>
 			</function>
 		</fcs_function>
-		<!-- brake_request_nm = min(brake_rear_nm, service_rear * brake_rear_nm * esc_keep_br + stab_brake_nm) -->
+		<!-- brake_request_nm = min(brake_rear_nm, (service_rear * brake_rear_nm + hydraulic_fill_nm * gear * (1.0 - front_torque_share) / 2.0) * esc_keep_br + stab_brake_nm) -->
 		<fcs_function name="tyre/br/brake_request_nm">
 			<function>
 				<min>
 					<p>driveline/par/brake_rear_nm</p>
 					<sum>
 						<product>
-							<p>brakes/service_rear</p>
-							<p>driveline/par/brake_rear_nm</p>
+							<sum>
+								<product>
+									<p>brakes/service_rear</p>
+									<p>driveline/par/brake_rear_nm</p>
+								</product>
+								<quotient>
+									<product>
+										<p>driveline/hydraulic_fill_nm</p>
+										<p>driveline/par/gear</p>
+										<difference>
+											<v>1.0</v>
+											<p>driveline/par/front_torque_share</p>
+										</difference>
+									</product>
+									<v>2.0</v>
+								</quotient>
+							</sum>
 							<p>esc/keep_br</p>
 						</product>
 						<p>tyre/br/stab_brake_nm</p>

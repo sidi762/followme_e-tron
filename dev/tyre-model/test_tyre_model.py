@@ -380,9 +380,10 @@ def test_recuperation_never_locks_the_wheels_or_stops_the_car_on_ice():
 
 
 def test_threshold_braking_beats_locked_wheels():
-    locked, _ = stop("tyre", pedal=1.0, params=NO_ABS)
+    friction_only = dict(NO_ABS, **regen(0))
+    locked, _ = stop("tyre", pedal=1.0, params=friction_only)
     # Pedals found by search: each axle just short of locking.
-    threshold, _ = stop("tyre", pedal=0.80, rear_pedal=0.90, params=NO_ABS)
+    threshold, _ = stop("tyre", pedal=0.80, rear_pedal=0.90, params=friction_only)
     # The front wheels lock first; sliding, they brake less and the rear keeps rolling.
     assert locked["front_locked"]
     assert not threshold["front_locked"] and not threshold["rear_locked"]
@@ -695,11 +696,64 @@ def test_abs_releases_coast_regen_and_leaves_the_handbrake_alone():
     car.run(0.5, brake=1.0)
     assert car.fdm["abs/active"] == 1.0
     assert car.fdm["driveline/motor_torque_nm"] == 0.0
+    # it stays off until the brakes are released, and then builds up as after lifting off
+    car.run(0.5, brake=0.05)
+    assert car.fdm["abs/active"] == 0.0 and car.fdm["driveline/motor_torque_nm"] == 0.0
+    car.run(0.05)
+    assert -12.0 < car.fdm["driveline/motor_torque_nm"] < 0.0
+    car.run(0.5)
+    assert car.fdm["driveline/motor_torque_nm"] == pytest.approx(-24.0)
     # the lever bypasses the hydraulics: ABS does not stop it locking the rear wheels
     car = Car("tyre", speed=60 * KMH, settle=0.5)
     car.fdm["/systems/BrakeController/handbrake-norm"] = 1.0
     car.run(0.5)
     assert car.fdm["tyre/bl/slip_ratio"] < -0.9
+
+
+@pytest.mark.parametrize("surface, pedals", [(1.0, range(0, 85, 5)), (0.6, range(0, 55, 5))])
+def test_braking_never_takes_the_recuperation_away(surface, pedals):
+    """UN R13-H 5.2.18.3: the brake pedal must not reduce the braking that releasing the accelerator gives."""
+    last = 0.0
+    for pedal in pedals:
+        car = Car("tyre", speed=90 * KMH, surface=surface, params=regen(3), settle=0.7)
+        decel = -mean(car.run(1.2, brake=pedal / 100)[72:], "ax_g")
+        assert decel > last + 0.01, pedal
+        last = decel
+        if car.fdm["driveline/regen_off"] == 0.0:
+            assert car.fdm["driveline/motor_torque_nm"] == pytest.approx(-70.0)
+
+
+def test_the_hydraulics_take_over_what_abs_takes_from_the_motor():
+    """UN R13-H 5.2.18.5 and 5.2.10: at least 75 % of it within 1 s."""
+    car = Car("tyre", speed=80 * KMH, params=regen(3), settle=0.7)
+    fdm = car.fdm
+    front_nm, rear_nm = fdm["driveline/par/brake_front_nm"], fdm["driveline/par/brake_rear_nm"]
+    before = -mean(car.run(0.5, brake=0.3)[30:], "ax_g")
+    assert brake_torques(fdm, "service_brake_nm") == pytest.approx([0.3 * front_nm] * 2 + [0.3 * rear_nm] * 2)
+    fdm["ground/static-friction-factor"] = 0.3                              # a patch of ice starts ABS
+    car.run(0.3, brake=0.3)
+    assert fdm["driveline/motor_torque_nm"] == 0.0
+    fdm["ground/static-friction-factor"] = 1.0
+    rows = car.run(1.0, brake=0.3)
+    wheel_nm = 70.0 * fdm["driveline/par/gear"] / 4.0
+    assert fdm["driveline/motor_torque_nm"] == 0.0
+    assert brake_torques(fdm, "service_brake_nm") == pytest.approx(
+        [0.3 * front_nm + wheel_nm] * 2 + [0.3 * rear_nm + wheel_nm] * 2)
+    assert -mean(rows[90:], "ax_g") == pytest.approx(before, abs=0.01)
+
+
+@pytest.mark.parametrize("surface", [0.3, 0.1])
+def test_lifting_off_on_a_slippery_road(surface):
+    """UN R13-H Annex 3, 1.2.9 to 1.2.10: at up to 120 km/h no wheel locks and the car stays stable."""
+    car = Car("tyre", speed=120 * KMH, surface=surface, params=regen(3))
+    car.run(1.0, throttle=0.3)
+    heading = car.fdm["attitude/psi-deg"]
+    rows = car.run(5.0)
+    assert min(r["slip_ratio_" + w] for r in rows for w in WHEELS) > -0.1
+    # The rule allows 120 deg of steering in the first 2 s. Nobody steers here, and the driver sits
+    # on one side.
+    assert abs((car.fdm["attitude/psi-deg"] - heading + 180.0) % 360.0 - 180.0) < 5.0
+    assert max(abs(r["v"] / r["u"]) for r in rows) < math.tan(math.radians(3.0))
 
 
 def split_grip_stop(params, steer_against_yaw):

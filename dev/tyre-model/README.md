@@ -208,17 +208,21 @@ handbrake lever and the parking clamp bypass it.
   time to steer against it.
 - **When.** It engages when a wheel first needs releasing and lets go when the request goes, when
   the pressure is back up to the request, or below `min_speed_mps` (9 km/h), where it lets the
-  wheels lock as real systems do. Ordinary braking never reaches it. Coast regen drops out while
-  it works, because the motor brakes the wheels outside its control.
+  wheels lock as real systems do. Ordinary braking never reaches it.
+- **The motor.** Braking adds to the recuperation and never takes it away (UN R13-H 5.2.18.3). ABS
+  controls it too (5.2.18.5): once it works the motor stops braking, as in most production cars (US
+  9156358 B2), and the hydraulics take its torque over on the same wheels (Audi A3 e-tron,
+  self-study programme 970253). No source was found for when it comes back; here that is when the
+  brakes are released.
 
 Its parameters are under `/fdm/jsbsim/abs/par`; `abs/par/enabled` = 0 switches it off.
 
 | Full pedal from 100 km/h | Without ABS | With ABS |
 |---|---|---|
-| Dry | 43.5 m, front wheels locked | 36.5 m, rolling (16% shorter) |
-| Grip x0.6 | 75.6 m | 60.5 m (20% shorter) |
+| Dry | 42.7 m, front wheels locked | 36.5 m, rolling (14% shorter) |
+| Grip x0.6 | 75.8 m | 60.4 m (20% shorter) |
 | Grip x0.3 | 150.1 m | 119.9 m (20% shorter) |
-| Dry, 6.75° of steering | turns at 0.5°/s | turns at 21.7°/s |
+| Dry, 6.75° of steering | turns at 0.9°/s | turns at 21.7°/s |
 
 For comparison, NHTSA measured nine production cars stopping 10 to 13% shorter with ABS than
 with a test driver's best braking without it on dry concrete, and 11 to 17% on wet asphalt (SAE
@@ -252,7 +256,8 @@ driveline, one frame behind the wheels like ABS. Each controller regulates one t
   lock never brakes harder than the drive torque the driver's pedal asks for at that wheel, nor
   harder than the full-pedal brake torque; past the brake limit the motor takes over smoothly.
 - **Drag torque control**: when coast regen makes a driven wheel brake-slip past `drag_slip` (0.35)
-  of its peak, it is scaled down quickly and comes back slowly, keeping lateral grip available.
+  of its peak, it is scaled down quickly and comes back slowly, keeping lateral grip available. It
+  works with the brakes released only (Audi SSP 475, p. 28). The threshold and rates are estimates.
 
 The brakes do the part where wheels slip differently, the motor the part they share. A lock's
 request (`stab_brake_nm`) is added to the driver's in front of ABS, built up by the hydraulic pump

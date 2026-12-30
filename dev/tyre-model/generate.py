@@ -238,8 +238,10 @@ ABS_PARAMS = [
 
 # Pass one, every wheel: the request and what this wheel alone would need.
 ABS_WHEEL_EQS = [
-    # the driver's service brakes plus traction or stability control's request
-    ("brake_request_nm", "min({brake_par}, {service_cmd} * {brake_par} * {esc_keep} + stab_brake_nm)"),
+    # the driver's service brakes, with what they take over from the motor, plus traction or
+    # stability control's request
+    ("brake_request_nm", "min({brake_par}, ({service_cmd} * {brake_par} + hydraulic_fill_nm * gear * {axle_share} / 2.0)"
+                         " * {esc_keep} + stab_brake_nm)"),
     # braking slip over the tyre's peak braking slip: above 1 the wheel is past its grip peak
     ("abs_slip", "max(0.0, -1.0 * slip_ratio * ifthen(lt(vx_wheel_mps, 0.0), -1.0, 1.0)) / brake_peak_slip"),
     ("abs_slip_rate", "(abs_slip - abs_slip_last) / dt_s"),
@@ -313,6 +315,7 @@ TC_PRE_EQS = [
     ("speed_kmh", "abs(u_fps) * 1.09728"),
     # VW SSP 374: the brake pedal switches the differential locks off at once
     ("driver_braking", "lt(0.02, max(pedal_front, pedal_rear))"),
+    ("service_braking", "lt(0.02, max(service_front, service_rear))"),
     ("lock_allowed", "tc_enabled * lt(0.01, throttle_norm) * (1.0 - driver_braking)"),
     ("front_driven", "lt(0.0, front_torque_share)"),
     ("rear_driven", "lt(front_torque_share, 1.0)"),
@@ -405,11 +408,13 @@ TC_MOTOR_EQS = [
     ("motor_cap_nm", "ifthen(engaged, max(0.0, cap_nm - tc_p_gain * error * max_torque_nm), 1000000.0)"),
     ("active", "max(engaged * lt(motor_cap_nm, request_nm - 0.5),"
                " lt(1.0, max(tc_lock_nm_fl, tc_lock_nm_fr, tc_lock_nm_bl, tc_lock_nm_br, lock_front_nm, lock_rear_nm)))"),
-    # Drag torque control: coast regen must not lock the driven wheels.
+    # Drag torque control: coast regen must not lock the driven wheels. It works with the
+    # brakes released (Audi SSP 475, p. 28); once they are used the slip is theirs, and
+    # braking must not take away what releasing the accelerator gives (UN R13-H 5.2.18.3).
     ("drag_slip_max", "max(front_driven * max(tc_brake_slip_fl, tc_brake_slip_fr),"
                       " rear_driven * max(tc_brake_slip_bl, tc_brake_slip_br))"),
-    ("drag_factor", "ifthen(tc_enabled, max(0.0, min(1.0, drag_factor + dt * ifthen(lt(tc_drag_slip, drag_slip_max),"
-                    " -1.0 * tc_drag_cut_rate, tc_drag_restore_rate))), 1.0)"),
+    ("drag_factor", "ifthen(tc_enabled, ifthen(service_braking, drag_factor, max(0.0, min(1.0, drag_factor + dt"
+                    " * ifthen(lt(tc_drag_slip, drag_slip_max), -1.0 * tc_drag_cut_rate, tc_drag_restore_rate)))), 1.0)"),
 ]
 
 # --------------------------------------------------------------------------
@@ -589,13 +594,20 @@ DRIVELINE_EQS = [
     # stands still, and is no more than the battery can take
     ("coast_level_nm", "lt(0.5, regen_level) * ifthen(lt(regen_level, 1.5), coast_low_nm,"
                        " ifthen(lt(regen_level, 2.5), coast_medium_nm, coast_high_nm))"),
-    ("coast_request_nm", "motor_on * min(max(0.0, coast_level_nm - coast_pedal_nm * throttle_norm),"
-                         " coast_request_nm + coast_build_rate * dt_s)"),
-    ("coast_torque_nm", "-1.0 * min(coast_request_nm, regen_limit_w / max(abs(motor_rad_sec), 1.0))"
-                        " * max(-1.0, min(1.0, motor_rad_sec / coast_regen_fade_rad_sec))"),
-    # coast regen brakes the wheels outside ABS's control, so it lets go while ABS
-    # works, and drag torque control scales it down when it makes a wheel slip
-    ("motor_torque_nm", "motor_on * (drive_torque_nm + coast_torque_nm * drag_factor * (1.0 - abs_any))"),
+    ("coast_want_nm", "max(0.0, coast_level_nm - coast_pedal_nm * throttle_norm)"),
+    # ABS controls the electric braking too (UN R13-H 5.2.18.5). It takes the motor off, as most
+    # production cars do (US 9156358 B2, background), until the brakes are released (estimate).
+    ("regen_off", "max(abs_any, regen_off * service_braking)"),
+    ("coast_request_nm", "motor_on * (1.0 - regen_off) * min(coast_want_nm, coast_request_nm + coast_build_rate * dt_s)"),
+    ("coast_limit_nm", "regen_limit_w / max(abs(motor_rad_sec), 1.0)"),
+    ("coast_fade", "max(-1.0, min(1.0, motor_rad_sec / coast_regen_fade_rad_sec))"),
+    ("coast_torque_nm", "-1.0 * min(coast_request_nm, coast_limit_nm) * coast_fade"),
+    # drag torque control scales it down when it makes a wheel slip
+    ("motor_torque_nm", "motor_on * (drive_torque_nm + coast_torque_nm * drag_factor)"),
+    # What the motor no longer gives while braking the hydraulics take over, on the same wheels:
+    # demand = hydraulic + generator braking (Audi A3 e-tron, programme 970253, p. 22-23).
+    ("hydraulic_fill_nm", "motor_on * service_braking * regen_off * drag_factor * min(coast_want_nm, coast_limit_nm)"
+                          " * abs(coast_fade)"),
     ("axle_torque_front_nm", "motor_torque_nm * gear * front_torque_share"),
     ("axle_torque_rear_nm", "motor_torque_nm * gear * (1.0 - front_torque_share)"),
 ]
@@ -1086,7 +1098,8 @@ def build_system(stock_text):
         for name, value in (("brake_peak_slip", 0.1), ("drive_peak_slip", 0.1), ("mu_y", 1.0), ("disc_temp_c", ambient)):
             out.append('%s<property value="%r">tyre/%s/%s</property>\n' % (INDENT, value, w.name, name))
     for name, value in (("abs/active", 0.0), ("driveline/request_torque_nm", 0.0),
-                        ("driveline/coast_request_nm", 0.0), ("brakes/motor_lamp", 0.0), ("tc/engaged", 0.0),
+                        ("driveline/coast_request_nm", 0.0), ("driveline/regen_off", 0.0), ("brakes/service_front", 0.0),
+                        ("brakes/service_rear", 0.0), ("brakes/motor_lamp", 0.0), ("tc/engaged", 0.0),
                         ("tc/cap_nm", 0.0), ("tc/raw_slip_last", 0.0), ("tc/slip_rate", 0.0), ("tc/drag_factor", 1.0),
                         ("tc/lock_front_state_nm", 0.0), ("tc/lock_rear_state_nm", 0.0), ("esc/ref", 0.0), ("esc/ref_us", 0.0),
                         ("esc/damping", 1.0), ("esc/beta_was_active", 0.0), ("esc/hold_s", 0.0),

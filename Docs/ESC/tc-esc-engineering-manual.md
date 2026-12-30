@@ -183,7 +183,8 @@ Following Bosch's vehicle dynamics hierarchy (S1), the control architecture is s
 2. **Coast Regeneration Scaling (`tc/drag_factor`)**:
    Attenuates `driveline/coast_torque_nm` toward zero when EDTC detects excessive negative wheel
    slip during coasting:
-   $$T_m = \text{motor\_on} \cdot \left[ T_{\text{drive}} + T_{\text{coast}} \cdot f_{\text{drag}} \cdot (1 - \text{abs\_any}) \right]$$
+   $$T_m = \text{motor\_on} \cdot \left[ T_{\text{drive}} + T_{\text{coast}} \cdot f_{\text{drag}} \cdot (1 - \text{regen\_off}) \right]$$
+   `driveline/regen_off` is set while ABS works and holds until the brakes are released (Section 6.6).
 3. **Stability Brake Addition (`tyre/<w>/stab_brake_nm`)**:
    The sum of the transversal lock, longitudinal lock, and ESC brake torque requests on wheel $w$,
    rate-limited on pressure build-up by the hydraulic return pump (`tc/par/pump_time_s = 0.15 s` for
@@ -391,7 +392,15 @@ $$f_{\text{drag}}[k] = \operatorname{clip}\!\left(f_{\text{drag}}[k-1] + \Delta 
 
 Setting $b_{\text{drag}} = 0.35$ (35% of peak longitudinal braking slip) ensures coast regeneration
 is released while at least $\sqrt{1 - 0.35^2} \approx 94\%$ of the tyre's lateral friction capacity
-remains available for cornering stability.
+remains available for cornering stability. The threshold and both rates are calibrated estimates.
+
+EDTC works only with the brakes released (S2, p. 28). While the service brakes are used
+$f_{\text{drag}}$ is held, because the slip is then theirs and braking must not reduce the effect of
+releasing the accelerator (UN R13-H, 5.2.18.3). ABS controls the electric braking instead
+(5.2.18.5): once it works, the motor's coast torque is taken off and added to the hydraulic request
+of the same wheels, `driveline/hydraulic_fill_nm`, so that the demand stays the sum of hydraulic and
+generator braking. The motor's part returns after the brakes are released, at `coast_build_rate`;
+no source was found for that moment, so it is an estimate.
 
 ---
 
