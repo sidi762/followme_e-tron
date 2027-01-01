@@ -976,12 +976,12 @@
 
 <!-- COMPOSITOR LIGHTS -->
 	<light include="fog-light.xml">
-		<name>left-front-fog</name>
-		<position><x-m>0.12</x-m><y-m>-0.56</y-m><z-m>0.44</z-m></position>
+		<name>left-all-weather</name>
+		<position><x-m>0.15</x-m><y-m>-0.57</y-m><z-m>0.7</z-m></position>
 	</light>
 	<light include="fog-light.xml">
-		<name>right-front-fog</name>
-		<position><x-m>0.12</x-m><y-m>0.56</y-m><z-m>0.44</z-m></position>
+		<name>right-all-weather</name>
+		<position><x-m>0.15</x-m><y-m>0.57</y-m><z-m>0.7</z-m></position>
 	</light>
 	<light include="fog-light.xml">
 		<name>rear-fog</name>
@@ -993,9 +993,12 @@
 	</light>
 	<animation>
 		<type>select</type>
-		<object-name>left-front-fog</object-name>
-		<object-name>right-front-fog</object-name>
-		<condition><property>sim/multiplay/generic/bool[14]</property></condition>
+		<object-name>left-all-weather</object-name>
+		<object-name>right-all-weather</object-name>
+		<condition>
+			<property>sim/multiplay/generic/bool[14]</property>
+			<equals><property>sim/multiplay/generic/int[3]</property><value>2</value></equals>
+		</condition>
 	</animation>
 	<animation>
 		<type>select</type>

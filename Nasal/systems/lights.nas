@@ -56,8 +56,21 @@ setlistener(vInfo.lighting.headlight, func(n) {
 		headlightSelector.setIntValue(level == 0 ? 0 : level + 1);
 }, 1);
 
-# Fog switches retain their positions if the auxiliary bus loses power.
-var frontFogPowered = poweredAuxSwitch("/controls/lighting/front-fog");
+# The key with the rain cloud is the headlamps' mode for rain and fog, Audi's all-weather light. It
+# works with the dial on AUTO or dipped beam. The car has no front fog lamps; the property keeps its name.
+var allWeatherLight = props.globals.getNode("/controls/lighting/front-fog", 1);
+poweredAuxSwitch("/controls/lighting/front-fog");
+var allWeatherAvailable = func {
+	var detent = headlightSelector.getValue();
+	return detent == 1 or detent == 3;
+};
+var toggleAllWeatherLight = func {
+	if (allWeatherAvailable()) allWeatherLight.setBoolValue(!allWeatherLight.getBoolValue());
+	else gui.popupTip("All-weather light needs AUTO or dipped beam");
+};
+setlistener(headlightSelector, func { if (!allWeatherAvailable()) allWeatherLight.setBoolValue(0); });
+
+# The switch keeps its position if the auxiliary bus loses power.
 var rearFogPowered = poweredAuxSwitch("/controls/lighting/rear-fog");
 
 # The front strip is blue-green, or white when the daytime lights add red to it.

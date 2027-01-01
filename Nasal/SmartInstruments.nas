@@ -478,8 +478,7 @@ var SmartInstruments = {
         me.regenSign.group.setVisible(level != nil);
     },
     updateLamps: func() {
-        me.foglightSign.setVisible(followme.frontFogPowered.getBoolValue()
-                                   or followme.rearFogPowered.getBoolValue());
+        me.foglightSign.setVisible(followme.rearFogPowered.getBoolValue());
         me.updateStabilityLamps();
         me.updateRegenSign(me.regenLevel.getValue());
         var safety = followme.safety;

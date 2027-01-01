@@ -1,3 +1,4 @@
+<!-- The headlamps' mode for rain and fog -->
 <PropertyList>
 	<type>pick</type>
 	<object-name>front_foglight_switch</object-name>
@@ -5,8 +6,8 @@
 		<button>0</button>
 		<repeatable>false</repeatable>
 		<binding>
-			<command>property-toggle</command>
-			<property>/controls/lighting/front-fog</property>
+			<command>nasal</command>
+			<script>followme.toggleAllWeatherLight()</script>
 		</binding>
 	</action>
 </PropertyList>
