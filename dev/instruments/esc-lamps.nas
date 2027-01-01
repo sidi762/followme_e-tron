@@ -1,5 +1,5 @@
-# Checks the ESC and ESC OFF lamps, the recuperation sign and the power reading of the tyre model in
-# a running FlightGear:
+# Checks the ESC and ESC OFF lamps, the recuperation sign and rocker, the U key and the power reading
+# of the tyre model in a running FlightGear:
 #   --aircraft=followme_e-tron-tyre --prop:/nasal/esclamps/file=<this file>
 # Every result line starts with ESCLAMPS so it can be picked out of the log.
 
@@ -47,6 +47,41 @@ var steps = [
 	[1.5, func check("after the start: ESC lamp out", !dash().escSign.getVisible())],
 ];
 foreach (var level; [3, 2, 0, 1]) regen(level);
+# Every cabin's rocker: a click goes round the levels, the wheel stops at the ends.
+append(steps, [0.1, func {
+	foreach (var cabin; ["404Design", "404Design2", "404Design5", "404Design2023", "404Design2025", "404Design_offroad", "luxury2"]) {
+		var xml = io.read_properties(getprop("/sim/aircraft-dir") ~ "/Models/Interior/InteriorX/" ~ cabin ~ ".xml", nil, 1);
+		var press = {};
+		foreach (var anim; xml.getChildren("animation")) {
+			if (anim.getValue("type") != "pick" or anim.getValue("object-name") != "recycle_switch") continue;
+			foreach (var action; anim.getChildren("action")) press[num(action.getValue("button"))] = action.getNode("binding");
+		}
+		setprop("/controls/regen-level", 1);
+		var levels = "";
+		foreach (var button; [0, 0, 0, 0, 3, 3, 3, 4, 4, 4, 4]) {
+			if (contains(press, button)) fgcommand(press[button].getValue("command"), press[button]);
+			levels ~= getprop("/controls/regen-level");
+		}
+		check("recuperation rocker in " ~ cabin ~ " " ~ levels, levels == "23012332100");
+	}
+	setprop("/controls/regen-level", 1);
+}]);
+# The headlamps' mode for rain and fog has no lamp in the cluster; the rear fog lamps do.
+append(steps, [0.1, func { setprop("/controls/lighting/headlight-selector", 0); followme.toggleAllWeatherLight(); }]);
+append(steps, [0.3, func { check("all-weather light refused with the dial off", !getprop("/sim/multiplay/generic/bool[14]"));
+                           setprop("/controls/lighting/headlight-selector", 3); followme.toggleAllWeatherLight(); }]);
+append(steps, [0.3, func { check("all-weather light on, no fog lamp sign", getprop("/sim/multiplay/generic/bool[14]") and !dash().foglightSign.getVisible());
+                           setprop("/controls/lighting/rear-fog", 1); }]);
+append(steps, [0.3, func { check("rear fog lamps on, sign lit", dash().foglightSign.getVisible());
+                           setprop("/controls/lighting/rear-fog", 0); setprop("/controls/lighting/headlight-selector", 0); }]);
+append(steps, [0.3, func check("dial off ends the all-weather light", !getprop("/sim/multiplay/generic/bool[14]") and !dash().foglightSign.getVisible())]);
+# U: holding it swaps the trip in the gauges, a short press goes back a page.
+var page = nil;
+var tripShown = func(trip) substr(dash().tripDisplay.getText(), 0, 6) == "TRIP " ~ trip;
+append(steps, [0.1, func { page = dash().displayPage; check("trip 1 at first", tripShown(1)); dash().previousPageKey(1); }]);
+append(steps, [1.2, func { dash().previousPageKey(0); check("U held: trip 2, same page", tripShown(2) and dash().displayPage == page); dash().previousPageKey(1); }]);
+append(steps, [1.2, func { dash().previousPageKey(0); check("U held again: trip 1", tripShown(1) and dash().displayPage == page); dash().previousPageKey(1); }]);
+append(steps, [0.2, func { dash().previousPageKey(0); check("U short: previous page, trip 1", tripShown(1) and dash().displayPage != page); dash().nextCenterScreen(); }]);
 append(steps, [0.1, func {
 	var (d, ok) = [dash(), 1];
 	foreach (var row; [[-57, "57", smartInstruments.regenGreen], [0, "0", "#ffffff"], [-134, "134", smartInstruments.regenGreen], [88, "88", "#ffffff"]]) {

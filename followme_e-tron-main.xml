@@ -497,8 +497,14 @@
                 <repeatable>false</repeatable>
                 <binding>
                     <command>nasal</command>
-                    <script>smartInstruments.smartInstruments.previousCenterScreen();</script>
+                    <script>smartInstruments.smartInstruments.previousPageKey(1);</script>
                 </binding>
+                <mod-up>
+                    <binding>
+                        <command>nasal</command>
+                        <script>smartInstruments.smartInstruments.previousPageKey(0);</script>
+                    </binding>
+                </mod-up>
             </key>
             <key n="73">
                 <name>I</name>

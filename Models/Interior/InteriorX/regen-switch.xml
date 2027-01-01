@@ -1,0 +1,29 @@
+<!-- Recuperation rocker: a click goes round the levels, the mouse wheel steps up or down. -->
+<PropertyList>
+	<animation>
+		<type>pick</type>
+		<object-name>recycle_switch</object-name>
+		<action>
+			<button>0</button>
+			<repeatable>false</repeatable>
+			<binding>
+				<command>nasal</command>
+				<script>followme.cycleRegenLevel()</script>
+			</binding>
+		</action>
+		<action>
+			<button>3</button>
+			<binding>
+				<command>nasal</command>
+				<script>followme.adjustRegenLevel(1)</script>
+			</binding>
+		</action>
+		<action>
+			<button>4</button>
+			<binding>
+				<command>nasal</command>
+				<script>followme.adjustRegenLevel(-1)</script>
+			</binding>
+		</action>
+	</animation>
+</PropertyList>

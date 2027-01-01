@@ -221,6 +221,8 @@ var SmartInstruments = {
         m.phaseTimer.singleShot = 1;
         m.lampTestTimer = maketimer(0.5, func m.updateLamps());
         m.lampTestTimer.singleShot = 1;
+        m.tripKeyTimer = maketimer(0.8, func m.toggleGaugeTrip());
+        m.tripKeyTimer.singleShot = 1;
         m.updateTimer = maketimer(0.1, func m.update());
         m.update();
         m.updateTimer.start();
@@ -246,6 +248,7 @@ var SmartInstruments = {
     },
     startupSoundIsEnabled: 0, startupSound: nil, showingWarningMessage: 0,
     keyDown: nil, showAebPrompt: 0,
+    gaugeTrip: props.globals.initNode("/instrumentation/smart-dashboard/gauge-trip", 1, "INT"),
     enableStartupSound: func(){
         me.startupSoundIsEnabled = 1;
     },
@@ -299,6 +302,19 @@ var SmartInstruments = {
                 me.update();
             } else me.nextCenterScreen();
         }
+    },
+    # U: a short press goes back a page, holding it swaps the trip shown below the power gauge.
+    previousPageKey: func(down) {
+        if (down) me.tripKeyTimer.restart(0.8);
+        elsif (me.tripKeyTimer.isRunning) {
+            me.tripKeyTimer.stop();
+            me.previousCenterScreen();
+        }
+    },
+    toggleGaugeTrip: func() {
+        if (!me.gaugeGroup.getVisible()) return;
+        me.gaugeTrip.setIntValue(me.gaugeTrip.getValue() == 1 ? 2 : 1);
+        me.updateGauges();
     },
     selectPage: func() {
         if (!followme.auxBusPowered.getBoolValue()) return "off";
@@ -447,7 +463,8 @@ var SmartInstruments = {
         if(minute < 10) minute = "0"~minute;
         me.timeDisplay.setText(hour~":"~minute);
 
-        me.tripDisplay.setText(sprintf("TRIP 1   %.1f km", me.counterDistanceKm("trip1")));
+        var trip = me.gaugeTrip.getValue();
+        me.tripDisplay.setText(sprintf("TRIP %d   %.1f km", trip, me.counterDistanceKm("trip" ~ trip)));
         me.distanceDisplay.setText(sprintf("TOTAL   %.1f km", me.km));
     },
     # Traction and stability control of the tyre model's FDM; nil with the standard FDM.

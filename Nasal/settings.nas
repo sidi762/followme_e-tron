@@ -41,6 +41,7 @@ var settings = {
 	"codriver": propertySetting("/systems/codriver-enable"),
 	"driver-kg": propertySetting("/systems/occupants/driver-kg"),
 	"map": propertySetting("/systems/screen-enable"),
+	"gauge-trip": propertySetting("/instrumentation/smart-dashboard/gauge-trip"),
 	"panel-brightness": propertySetting("/controls/lighting/instrument-brightness"),
 	"headlamp-level": propertySetting("/controls/lighting/headlight-level"),
 	"als-lights": propertySetting("/systems/enable_als_lights"),

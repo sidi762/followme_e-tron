@@ -562,6 +562,7 @@
 <!-- Brake pedal -->
 <animation include="../Instruments/brake-pedal.xml"/>
 	<controls include="esc-switch.xml" omit-node="y"/>
+	<controls include="regen-switch.xml" omit-node="y"/>
 	<controls include="panel-brightness.xml" omit-node="y"/>
 	<animation include="../display-power.xml">
 		<object-name>limo_screen</object-name><object-name>rear_display</object-name><object-name>climate_panel</object-name>

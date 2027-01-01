@@ -126,6 +126,18 @@ var toggleStabilityControl = func {
 	gui.popupTip(escControl.getBoolValue() ? "ESC ON" : "ESC OFF");
 };
 
+# The cabin's recuperation rocker. Only the tyre model gives the property a value.
+var regenLevel = props.globals.getNode("/controls/regen-level", 1);
+var setRegenLevel = func(level) {
+	if (regenLevel.getValue() != level) regenLevel.setIntValue(level);
+	gui.popupTip("RECUPERATION " ~ ["OFF", "LOW", "MEDIUM", "HIGH"][level]);
+};
+var adjustRegenLevel = func(delta) {
+	if (regenLevel.getValue() == nil) gui.popupTip("Recuperation requires the tyre model");
+	else setRegenLevel(math.clamp(regenLevel.getValue() + delta, 0, 3));
+};
+var cycleRegenLevel = func adjustRegenLevel(regenLevel.getValue() == 3 ? -3 : 1);
+
 # Brakes
 io.include("systems/brakes.nas");
 var brakeController = BrakeController.new();

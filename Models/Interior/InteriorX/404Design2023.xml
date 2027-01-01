@@ -75,6 +75,7 @@
 		<axis><x>0.7755673</x><y>-0.0000046</y><z>0.6312648</z></axis>
 	</animation>
 	<controls include="esc-switch.xml" omit-node="y"/>
+	<controls include="regen-switch.xml" omit-node="y"/>
 	<controls include="panel-brightness.xml" omit-node="y"/>
 	<animation include="../display-power.xml">
 		<object-name>center_display</object-name><object-name>climate_panel</object-name>

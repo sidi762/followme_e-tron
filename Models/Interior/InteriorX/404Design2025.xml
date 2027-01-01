@@ -92,6 +92,7 @@
 		<emission><red>0</red><green>-0.341</green><blue>-0.614</blue><factor-prop>sim/multiplay/generic/bool[15]</factor-prop><offset>0.682</offset></emission>
 	</animation>
 	<controls include="esc-switch.xml" omit-node="y"/>
+	<controls include="regen-switch.xml" omit-node="y"/>
 	<controls include="panel-brightness.xml" omit-node="y"/>
 	<animation>
 		<type>pick</type><object-name>beam_up</object-name>

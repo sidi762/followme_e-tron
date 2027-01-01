@@ -511,6 +511,7 @@
 		<axis><x>0.9784557</x><y>0.1354214</y><z>0.1558384</z></axis>
 	</animation>
 	<controls include="esc-switch.xml" omit-node="y"/>
+	<controls include="regen-switch.xml" omit-node="y"/>
 	<controls include="panel-brightness.xml" omit-node="y"/>
 	<animation include="../display-power.xml">
 		<object-name>screen</object-name><object-name>center_display</object-name><object-name>climate_panel</object-name>

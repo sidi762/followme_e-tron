@@ -2,6 +2,7 @@
 	<path>404Design_offroad.ac</path>
 	<controls include="404Design-driving-controls.xml" omit-node="y"/>
 	<controls include="esc-switch.xml" omit-node="y"/>
+	<controls include="regen-switch.xml" omit-node="y"/>
 	<animation include="../Instruments/armrest-pick.xml"/>
 	<animation>
 		<type>rotate</type>

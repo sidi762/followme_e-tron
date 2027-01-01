@@ -29,6 +29,7 @@
 
 	<controls include="driver-controls.xml" omit-node="y"/>
 	<controls include="esc-switch.xml" omit-node="y"/>
+	<controls include="regen-switch.xml" omit-node="y"/>
 
 	<animation>
 		<type>rotate</type>
