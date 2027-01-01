@@ -14,13 +14,44 @@ CORNER = np.radians(66) # a chain of sharp edges that turns more than this has a
 
 
 def triangulate(v, idx):
-    """Triangles of a convex or nearly convex polygon, as positions in idx"""
+    """Triangles of a polygon, as positions in idx. Fills no notch and no hole that a slit joins to the edge"""
     n = len(idx)
     if n == 3: return [(0, 1, 2)]
-    if n == 4:
-        p = v[idx]
+    p = v[idx]; e = p[1:] - p[0]
+    turns = np.cross(e[:-1], e[1:]); normal = turns.sum(0); size = np.linalg.norm(normal)
+    if size < 1e-12: return [(0, k - 1, k) for k in range(2, n)]
+    normal /= size
+    corners = np.cross(p - np.roll(p, 1, 0), np.roll(p, -1, 0) - p) @ normal
+    if corners.min() >= -1e-6 * size and (turns @ normal).min() >= -1e-6 * size:
+        if n > 4: return [(0, k - 1, k) for k in range(2, n)]
         return [(0, 1, 2), (0, 2, 3)] if np.sum((p[0] - p[2]) ** 2) <= np.sum((p[1] - p[3]) ** 2) else [(0, 1, 3), (1, 2, 3)]
-    return [(0, k - 1, k) for k in range(2, n)]
+    return clip_ears(p, normal)
+
+
+def clip_ears(p, normal):
+    """Triangles of a concave polygon: cuts off one corner after the other, the best shaped first"""
+    a = np.cross(normal, np.eye(3)[np.argmin(np.abs(normal))]); a /= np.linalg.norm(a)
+    q = np.c_[p @ a, p @ np.cross(normal, a)]
+    area = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    span = np.ptp(q, axis=0).max(); eps = 1e-9 * span * span
+    left, out = list(range(len(p))), []
+    while len(left) > 3:
+        best = None
+        for k in range(len(left)):
+            i, j, l = left[k - 1], left[k], left[(k + 1) % len(left)]; A, B, C = q[i], q[j], q[l]
+            s = area(A, B, C)
+            if s < -eps: continue
+            sides = [np.sum((x - y) ** 2) for x, y in ((A, B), (B, C), (C, A))]
+            quality = s / max(max(sides), 1e-18)
+            # no other corner may lie in the triangle. The two ends of a slit share their place with one of its corners.
+            if s > eps and any(area(A, B, q[m]) >= -eps and area(B, C, q[m]) >= -eps and area(C, A, q[m]) >= -eps
+                               and min(np.sum((q[m] - x) ** 2) for x in (A, B, C)) > 1e-12
+                               for m in left if m not in (i, j, l)): quality -= 10
+            if best is None or quality > best[0]: best = (quality, k, (i, j, l))
+        if best is None: break
+        out.append(best[2]); left.pop(best[1])
+    if len(left) == 3: out.append(tuple(left))
+    return out
 
 
 def weld(points):

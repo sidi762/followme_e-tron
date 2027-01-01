@@ -1,30 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Headlamp: reflector bowls and a projector lens behind clear glass -->
+<!-- Headlamp: silver frame, reflector and bulb behind fluted glass -->
 <PropertyList>
   <name>Aircraft/followme_e-tron/Models/Effects/pbr/head-lamp</name>
   <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/paint</inherits-from>
   <parameters>
-    <lamp-color type="vec3d">1.0 1.0 1.0</lamp-color>
-    <lamp-reflector type="bool">true</lamp-reflector>
-    <emissive-gain type="float">40</emissive-gain>
+    <!-- Shape of the opening, dev/next/make_lamp.py. No mipmaps, as the shader
+         follows rays through it -->
+    <texture n="4">
+      <type>2d</type>
+      <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/headlamp.png</image>
+      <filter>linear</filter>
+      <wrap-s>clamp-to-edge</wrap-s>
+      <wrap-t>clamp-to-edge</wrap-t>
+      <internal-format>normalized</internal-format>
+    </texture>
+    <emissive-gain type="float">14</emissive-gain>
     <road-film type="float">0.0</road-film>
     <coat-roughness type="float">0.03</coat-roughness>
   </parameters>
   <technique n="109">
     <pass>
       <program>
-        <fragment-shader n="0">Aircraft/followme_e-tron/Models/Effects/Shaders/pbr-lamp.frag</fragment-shader>
+        <fragment-shader n="0">Aircraft/followme_e-tron/Models/Effects/Shaders/pbr-headlamp.frag</fragment-shader>
       </program>
-      <uniform n="320">
-        <name>lamp_color</name>
-        <type>float-vec3</type>
-        <value><use>lamp-color</use></value>
-      </uniform>
-      <uniform n="321">
-        <name>lamp_reflector</name>
-        <type>bool</type>
-        <value><use>lamp-reflector</use></value>
-      </uniform>
     </pass>
   </technique>
 </PropertyList>

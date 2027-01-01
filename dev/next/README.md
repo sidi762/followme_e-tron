@@ -12,6 +12,7 @@ then
 
     python3 dev/next/build_models.py followme     # or any part of a file name, or nothing for all
     python3 dev/next/bake_ao.py                   # if the body or the seats changed shape
+    python3 dev/next/make_lamp.py                 # if the headlamps changed shape
 
 The source files stay as they are. FlightGear loads the `*-next.ac` files that
 `build_models.py` writes beside them, so never edit those by hand.
@@ -23,6 +24,7 @@ The source files stay as they are. FlightGear loads the `*-next.ac` files that
 | `bake_ao.py`, `ao_rays.c` | Ambient occlusion over the volume of the car, one for the EV and one for the limousine |
 | `make_details.py` | Grain of leather, cloth, plastic and so on, and the seams of the seats |
 | `make_tyre.py` | Tread and lettering of the tyres |
+| `make_lamp.py` | Opening of the headlamps, for the shader that traces their inside |
 | `paint_finish.py` | Writes the finish of each livery into its alpha channel |
 
 ## Materials
@@ -36,6 +38,8 @@ material, change `material()` or `texture_material()` in `build_models.py`.
   is loaded on its own needs a small XML file around it, see
   `Models/Interior/rearview_mirror.xml`.
 - Brightness counts in units of 683 cd/m2, luminous intensity in 683 cd.
+- Displays (`screen.eff`) dim in the dark by themselves. A lit display that stays
+  bright at night pulls the exposure down and turns the road black.
 - Animate colors, light and pictures with `<type>pbr</type>`.
 
 ## Liveries

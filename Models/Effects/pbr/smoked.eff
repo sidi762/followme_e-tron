@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark glass to look through: the crystal of the clock, bottles, lids -->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/smoked</name>
+  <inherits-from>Effects/model-pbr-transparent</inherits-from>
+  <parameters>
+    <base-color-factor type="vec4d">0.02 0.03 0.05 0.25</base-color-factor>
+    <metallic-factor type="float">0.0</metallic-factor>
+    <roughness-factor type="float">0.04</roughness-factor>
+    <shadow-alpha-cutoff type="float">0.5</shadow-alpha-cutoff>
+  </parameters>
+</PropertyList>

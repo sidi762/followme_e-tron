@@ -1,9 +1,9 @@
 $FG_GLSL_VERSION
 
-// Inside of a lamp. The mesh only has the outer glass; what lies behind it is
-// found by following the line of sight into the housing, so the reflectors
-// keep their depth as the camera moves. The glass itself is the clear coat of
-// Effects/pbr/paint, which this effect inherits.
+// Lamps with colored or ribbed glass. The mesh only has the outer glass; what
+// lies behind it is found by following the line of sight into the housing. The
+// outer face of the glass is the clear coat of Effects/pbr/paint, which this
+// effect inherits. Headlamps have a shader of their own, pbr-headlamp.frag.
 
 in VS_OUT {
     float flogz;
@@ -20,7 +20,7 @@ in VS_OUT {
 uniform vec3 emissive_factor;
 uniform float emissive_gain;
 uniform vec3 lamp_color;      // color of the glass, linear
-uniform bool lamp_reflector;  // headlamp with reflector bowls, otherwise a prism lens
+uniform bool lamp_reflector;  // the reflector shows through the front turn signals
 
 // gbuffer_pack.glsl
 void gbuffer_pack_pbr_opaque(vec3 normal, vec3 base_color, float metallic,
@@ -30,21 +30,6 @@ float logdepth_encode(float z);
 // pbr-common.glsl
 float car_visibility(vec3 p, vec3 dir);
 vec3 ground_reflection(vec3 base_color, float metallic, float roughness, vec3 n, vec3 view, float around, float mirrored);
-
-// Where the ray meets a bowl x = vertex.x - r^2 / (4 f) that opens forward (-x).
-// at is relative to the vertex.
-bool bowl(vec3 p, vec3 d, vec3 vertex, float f, float radius, out vec3 n, out vec3 at)
-{
-    vec3 o = p - vertex;
-    float k = 0.25 / f;
-    float a = k * dot(d.yz, d.yz), b = d.x + 2.0 * k * dot(o.yz, d.yz), c = o.x + k * dot(o.yz, o.yz);
-    float q = b * b - 4.0 * a * c;
-    if (q < 0.0) return false;
-    float t = a < 1e-5 ? -c / b : (-b + sqrt(q)) / (2.0 * a);
-    at = o + t * d;
-    n = normalize(vec3(-1.0, -2.0 * k * at.yz));
-    return t > 0.0 && dot(at.yz, at.yz) < radius * radius;
-}
 
 bool ball(vec3 p, vec3 d, vec3 center, float radius, out vec3 n)
 {
@@ -71,47 +56,38 @@ void main()
     vec3 color = lamp_color;
     float metallic = 1.0, roughness = 0.12, glow = 0.0, occlusion = 1.0;
 
-    if (lamp_reflector) {
-        // One aluminized reflector fills the housing, as in the lamps of the
-        // first Kangoo: a wide bowl around the bulb that runs out into a
-        // bright surround, all of it cut into upright facets
-        float side = p.y < 0.0 ? -1.0 : 1.0;
-        vec3 mirror_side = vec3(1.0, side, 1.0);
-        vec3 q = p * mirror_side, e = normalize(mix(d, into, 0.5)) * mirror_side, g = car_n * mirror_side;
-        // Upright flutes in the glass spread the light. They run over the whole
-        // lamp and bend what is seen behind them sideways.
-        float flute = q.y * 105.0, bow = fract(flute) - 0.5;
-        float fluted = flutes_seen(flute);
-        vec3 spread = vec3(0.0, 0.42 * bow * fluted, 0.0);
-        // A level line divides the glass into the fields for main and dipped beam
-        float field = smoothstep(0.0012, 0.0024, abs(q.z - 0.742));
-
-        const vec3 VERTEX = vec3(0.266, 0.578, 0.742), FORWARD = vec3(-1.0, 0.0, 0.18);
-        const float FOCUS = 0.040, RIM = 0.088;
-        vec3 m, at;
-        if (ball(q, e, VERTEX - vec3(0.034, 0.0, 0.0), 0.0125, m)) {
-            // cap in front of the bulb
-            n = normalize(m + spread * 0.5); color = vec3(0.72, 0.73, 0.75); roughness = 0.14; glow = 0.9;
-        } else if (bowl(q, e, VERTEX, FOCUS, RIM, m, at)) {
-            float r = length(at.yz);
-            // Light bounces between the walls until it leaves forward, so the
-            // steep parts look nearly as bright as the flat ones
-            n = normalize(mix(m, FORWARD, 0.62) + spread);
-            color = vec3(0.90, 0.91, 0.925);
-            color *= mix(0.14, 1.0, smoothstep(0.012, 0.022, r));           // hole of the bulb
-            color *= mix(1.0, 0.55, smoothstep(RIM - 0.006, RIM, r));       // rolled rim
-            metallic = 0.80; roughness = 0.20;
-            glow = 0.012 + 0.70 * exp(-r * r / 0.0012);
-        } else {
-            // the bright surround, 30 mm behind the glass
-            n = normalize(mix(g, FORWARD, 0.40) + spread * 0.8);
-            color = vec3(0.80, 0.81, 0.83);
-            metallic = 0.85; roughness = 0.26;
-            glow = 0.004;
+    vec3 side = vec3(1.0, p.y < 0.0 ? -1.0 : 1.0, 1.0);
+    if (lamp_reflector && p.x < 0.5) {
+        // Turn signal below the headlamp: a trough of chromed plastic runs
+        // along behind the glass, with a round bowl for the bulb
+        vec3 q = p * side, g = car_n * side, v = d * side;
+        vec3 out_ = normalize(vec3(g.xy, 0.0)), along = vec3(-out_.y, out_.x, 0.0);
+        float u = q.y * 400.0, sharp = flutes_seen(u), row = (q.z - 0.637) / 0.0155, rows = flutes_seen(row * 2.0);
+        float flute = cos(u * 6.2832) * sharp, pillow = (fract(row + 0.5) - 0.5) * rows;
+        vec3 slope = along * 0.15 * flute + vec3(0.0, 0.0, 0.30 * pillow);
+        vec3 e = normalize(v + 0.5 * slope);
+        const float MIDDLE = 0.637;
+        vec3 h = q + e * (0.026 / max(-dot(e, out_), 0.30));
+        float off = h.y - 0.580, up = h.z - MIDDLE;
+        float bowl = 1.0 - smoothstep(0.022, 0.028, abs(off));
+        float facet = fract(h.y / 0.019) - 0.5;
+        vec3 m = normalize(out_ - vec3(0.0, 0.0, 26.0 * up) - along * mix(0.38 * facet, 22.0 * off, bowl));
+        vec3 r = normalize(reflect(e, m) + 0.5 * slope), b;
+        n = normalize((dot(r, g) > 0.05 ? r : g) - v);
+        color = lamp_color * lamp_color * 0.86;
+        color *= mix(0.72, 1.0, smoothstep(0.0, 0.10, abs(abs(facet) - 0.5) + bowl));   // joints of the facets
+        color *= mix(0.50, 1.0, smoothstep(0.029, 0.021, abs(up)));                      // rim of the trough
+        metallic = 0.62; roughness = 0.17 + 0.10 * (1.0 - sharp);
+        glow = 0.30 + 1.1 * exp(-(off * off + up * up) / 9e-4);
+        vec3 bulb = vec3(0.0, 0.580, MIDDLE);
+        bulb.x = q.x + (bulb.y - q.y) * -out_.y / min(out_.x, -0.2) + 0.016;
+        if (ball(q, e, bulb, 0.0085, b)) {
+            // the ribs blur the bulb
+            n = normalize(n + 0.8 * b + 2.0 * slope); color = mix(color, lamp_color * lamp_color * vec3(0.95, 1.35, 1.0), 0.6); glow = 1.4;
         }
-        color *= mix(0.72, 1.0, field) * mix(1.0, 0.90 + 0.10 * smoothstep(0.5, 0.40, abs(bow)), fluted);
-        n *= mirror_side;
-        color *= lamp_color;
+        // The glass is thicker at its edges
+        color = mix(color, lamp_color * vec3(0.80, 0.62, 0.50), 0.75 * smoothstep(0.0255, 0.0285, abs(q.z - MIDDLE)));
+        n *= side;
     } else {
         // Colored glass with fine upright flutes in front of a reflector. Light
         // passes it twice, which makes the glass glow in its own color.

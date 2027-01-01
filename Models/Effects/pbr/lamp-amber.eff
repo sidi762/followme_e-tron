@@ -5,7 +5,7 @@
   <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/paint</inherits-from>
   <parameters>
     <lamp-color type="vec3d">1.0 0.37 0.025</lamp-color>
-    <lamp-reflector type="bool">false</lamp-reflector>
+    <lamp-reflector type="bool">true</lamp-reflector>
     <emissive-gain type="float">12</emissive-gain>
     <road-film type="float">0.0</road-film>
     <coat-roughness type="float">0.03</coat-roughness>

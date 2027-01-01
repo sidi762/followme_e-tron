@@ -62,6 +62,10 @@ def rgb(mat):
     return np.array([float(x) for x in m.groups()])
 
 
+def emission(mat):
+    return float(re.search(r'emis (\S+)', mat).group(1))
+
+
 def trans(mat):
     return float(re.search(r'trans (\S+)', mat).group(1))
 
@@ -86,8 +90,10 @@ def texture_material(tex, uv):
 
 def material(name, path, tex, mat, uv):
     """Name of the material in Models/Effects/pbr, or None to leave the object to its own effect"""
-    if trans(mat) > 0.3 and not name.startswith(('glass_', 'Cone')): return 'clear' if rgb(mat).min() > 0.5 else 'lamp-red'
-    c = rgb(mat); wheel = any(re.match(r'Tyre\d', p) for p in path + (name,))
+    c = rgb(mat)
+    if trans(mat) > 0.3 and not name.startswith(('glass_', 'Cone')):
+        return 'clear' if c.min() > 0.5 else ('lamp-red' if c[0] > 2 * max(c[1], c[2]) else 'smoked')
+    wheel = any(re.match(r'Tyre\d', p) for p in path + (name,))
     if name.startswith(('glass_', 'Cone')) or name in ('face', 'back'): return None
     if name == 'sign': return 'led-sign'
     if name == 'back_plate': return 'plate' if c.min() > 0.7 else 'trim'
@@ -117,6 +123,43 @@ def material(name, path, tex, mat, uv):
 
 
 BODIES = 'followme', 'followme-limo'
+
+
+def amber_corner(root):
+    """The turn signal of the Kangoo runs on below the headlamp to its outer edge.
+    Hands it the strip of glass there, which the model counts to the headlamp."""
+    nodes = [(o, off) for o, _, off in ac3d.walk(root) if len(o.v)]
+    lamp, at = next((o, off) for o, off in nodes if o.name == 'head_lights')
+    for side in (-1, 1):
+        amber, off = next((o, off) for o, off in nodes if o.name in ('indicater_left', 'indicater_right')
+                          and (o.v + off)[:, 0].max() < 0.5 and (o.v + off)[0, 2] * side > 0)
+        v = lamp.v + at; top = (amber.v + off)[:, 1].max()
+        points = {tuple(np.round(p, 4)): i for i, p in enumerate(amber.v + off)}
+        new, mat = [], amber.surfs[0][1]
+
+        def add(p):
+            key = tuple(np.round(p, 4))
+            if key not in points: points[key] = len(amber.v) + len(new); new.append(p - off)
+            return points[key]
+
+        keep, lower = [], []
+        for f, m, idx, uv in lamp.surfs:
+            p = v[idx]
+            if (p[:, 2] * side).min() < 0.676 or p[:, 1].min() > top - 1e-4: keep.append((f, m, idx, uv)); continue
+            for sign, out in ((1, keep), (-1, lower)):
+                h, poly = sign * (p[:, 1] - top), []
+                for i in range(len(p)):
+                    j = (i + 1) % len(p)
+                    if h[i] >= 0: poly.append(p[i])
+                    if h[i] * h[j] < 0: poly.append(p[i] + (p[j] - p[i]) * h[i] / (h[i] - h[j]))
+                if len(poly) < 3: continue
+                if out is lower: lower.append((f, mat, [add(q) for q in poly], [(0, 0)] * len(poly)))
+                else:
+                    n = len(lamp.v); lamp.v = np.vstack([lamp.v, np.array(poly) - at])
+                    keep.append((f, m, list(range(n, n + len(poly))), [(0, 0)] * len(poly)))
+        lamp.surfs = keep
+        amber.surfs += lower
+        if new: amber.v = np.vstack([amber.v, new])
 
 
 def liner(o):
@@ -196,8 +239,14 @@ def sort_surfaces(o, path, mats, v, surfs, off=None):
             # the limousine's wheel is one object with one picture
             c = (v[s[2]] + off).mean(0); m = 'rubber' if min(np.hypot(c[0] - x, c[1] - 0.287) for x in (0.682, 4.690)) > 0.225 else m
         if m == 'paint' and off is not None and arch_lip(v[s[2][:3]] + off): m = 'rubber'
+        # marks and hands that the model lights up: they are lit like the switches
+        if m == 'satin' and off is None and emission(mats[s[1]]) > 0.3 and np.ptp(v, axis=0).max() < 0.045: m = 'legend'
         groups[m].append(s)
     for m, ss in groups.items():
+        if m == 'smoked':
+            # a pane that is open at the back has to face the seats
+            area = sum(np.cross(v[s[2][i]] - v[s[2][0]], v[s[2][i + 1]] - v[s[2][0]]) for s in ss for i in range(1, len(s[2]) - 1))
+            if area[0] < -1e-5: ss = [(f, mt, idx[::-1], uv[::-1]) for f, mt, idx, uv in ss]
         used = sorted({i for s in ss for i in s[2]}); new = {i: k for k, i in enumerate(used)}
         q = ac3d.Obj('poly', o.name); q.v, q.loc, q.rot = v[used], o.loc, o.rot
         q.texture, q.texrep, q.texoff, q.crease = o.texture, o.texrep, o.texoff, o.crease
@@ -347,6 +396,7 @@ def build(file):
         return nodes
 
     new, = convert(root, ())
+    if file in BODIES: amber_corner(new)
     ac3d.write(ROOT + file + '-next.ac', mats, new)
     count = lambda r: sum(len(o.surfs) for o, _, _ in ac3d.walk(r))
     names = defaultdict(int)
