@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<PropertyList>
+<sim>
+	<model>
+		<livery>
+			<name type="string">FG Road Trip S01-G4</name>
+			<texture>Messages/FGRT-S01-G4.png</texture>
+		</livery>
+	</model>
+</sim>
+</PropertyList>
