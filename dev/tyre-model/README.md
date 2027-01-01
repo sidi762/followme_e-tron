@@ -503,11 +503,14 @@ after a reposition.
 
 ## Hazard lights and sounds
 
-An emergency stop switches the hazard lights on, after UN Regulation 48's emergency stop signal:
-braking above 50 km/h with ABS working, or at more than 6 m/s². They go off again if the driver
-lets go of the brake before the car stops; after a stop they stay on until the car drives off
-above 10 km/h. Pressing the hazard button switches them off for the rest of that stop, and hazard
-lights the driver or another system switched on are left alone. It is `EmergencyStopSignal` in
+Braking hard above 50 km/h gives the emergency stop signal of UN Regulations 13-H (5.2.23) and 48
+(6.23): all direction indicators flash at 4 Hz, from 6 m/s² until the deceleration has fallen below
+2.5 m/s², or while ABS works in full cycles. With ABS switched off only the deceleration counts. When
+that braking has brought the car to rest, the hazard lights come on at their usual rate, as
+Regulation 48 allows after the signal (6.6.7.2). The hazard button switches them off; otherwise they
+stay on until the car drives off above 10 km/h, which is an estimate, as are the 0.5 s for which ABS
+must have worked. Hazard lights the driver or another system switched on are left alone and
+take the place of the signal. It is `EmergencyStopSignal` in
 `Nasal/systems/brakes.nas` and serves both FDMs: the standard one has no ABS, so there only the
 deceleration counts. It replaces the old double blink after 0.6 s at full pedal.
 

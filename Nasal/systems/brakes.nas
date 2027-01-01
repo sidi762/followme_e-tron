@@ -172,12 +172,12 @@ var BrakeController = {
     },
 };
 
-# Emergency stop signal, after UN Regulation 48: braking hard above 50 km/h,
-# with ABS working or decelerating at more than 6 m/s^2, switches the hazard
-# lights on. Letting go of the brake before stopping switches them off again;
-# after a stop they stay on until the car drives off. The driver's hazard
-# button overrides it either way. Only the tyre model's FDM has ABS; with the
-# standard one the deceleration alone triggers it.
+# Emergency stop signal. The braking system asks for it from 6 m/s^2 until the deceleration has
+# fallen below 2.5 m/s^2, or above 50 km/h while ABS works in full cycles (UN R13-H 5.2.23, GB 21670-2025
+# 5.2.23). It starts above 50 km/h only, flashes all direction indicators at 4 Hz and gives way
+# to the hazard lights (UN R48 6.23.7). Once it is over, the hazard lights may come on by
+# themselves and the driver can switch them off (6.6.7.2): here they do when the same braking
+# has brought the car to rest, until it drives off. The standard FDM has no ABS.
 var EmergencyStopSignal = {
 	new: func(indicators) {
 		var m = {parents: [EmergencyStopSignal], indicators: indicators};
@@ -187,51 +187,52 @@ var EmergencyStopSignal = {
 		return m;
 	},
 	activationKmh: 50,
-	decelerationMps2: 6,
+	startMps2: 6,
+	endMps2: 2.5,
+	# One release of the pressure does not count as full cycling (UN R13-H Annex 6, 2.7). It keeps
+	# ABS at work for up to 0.12 s in the tyre model, repeated ones for as long as they last.
+	fullCyclingSec: 0.5,
 	stoppedKmh: 1,
-	resumeKmh: 10,
-	active: 0,      # the hazard lights are on because of an emergency stop
-	stopped: 0,     # and that stop has brought the car to rest
-	overridden: 0,  # the driver switched them off; leave them until this braking ends
+	resumeKmh: 10,   # an estimate: the regulations leave open when the hazard lights go off
+	hard: 0,         # the deceleration asks for the signal
+	absSince: nil,
+	active: 0,
+	given: 0,        # this braking has given the signal
+	hazards: 0,      # the hazard lights are on because of such a stop
 	pedal: props.getNode("/systems/BrakeController/pedal-position-norm", 1),
 
 	update: func {
 		var kmh = vInfo.getSpeedKMH();
 		var braking = me.pedal.getValue() > 0;
-		if (!braking) me.overridden = 0;
-		if (!me.active) {
-			var decel = -(getprop("/fdm/jsbsim/accelerations/udot-ft_sec2") or 0) * 0.3048;
-			var absActive = getprop("/fdm/jsbsim/abs/active") or 0;
-			if (braking and !me.overridden and kmh > me.activationKmh
-					and (absActive > 0.5 or decel > me.decelerationMps2))
-				me.switchOn();
-			return;
+		var now = getprop("/sim/time/elapsed-sec");
+		var decel = -(getprop("/fdm/jsbsim/accelerations/udot-ft_sec2") or 0) * 0.3048;
+		me.hard = braking and decel >= (me.hard ? me.endMps2 : me.startMps2);
+		if (!braking or (getprop("/fdm/jsbsim/abs/active") or 0) < 0.5) me.absSince = nil;
+		elsif (me.absSince == nil) me.absSince = now;
+		var cycling = me.absSince != nil and now - me.absSince >= me.fullCyclingSec;
+
+		var signal = (me.hard or cycling) and (me.active or kmh > me.activationKmh)
+			and !me.indicators.falseLight;
+		if (signal != me.active) {
+			me.active = signal;
+			me.indicators.emergencyStopSignal(signal);
 		}
-		if (!me.indicators.falseLight) {
-			me.reset();             # the driver switched the hazard lights off
-			me.overridden = braking;
-		} elsif (me.stopped) {
-			if (kmh > me.resumeKmh) me.switchOff();
-		} elsif (kmh < me.stoppedKmh) {
-			me.stopped = 1;
-		} elsif (!braking) {
-			me.switchOff();
+		if (!braking) me.given = 0;
+		elsif (signal) me.given = 1;
+
+		if (me.hazards) {
+			if (!me.indicators.falseLight) me.hazards = 0; # the driver switched them off
+			elsif (kmh > me.resumeKmh) {
+				me.indicators.falseLightOff(1);
+				me.hazards = 0;
+			}
+		} elsif (me.given and !signal and kmh < me.stoppedKmh) {
+			me.given = 0;
+			# Hazard lights already on (the driver's button, an airbag, AEB) are not ours to switch off.
+			if (me.indicators.falseLight) return;
+			me.indicators.falseLightOn(1);
+			me.hazards = 1;
 		}
-	},
-	switchOn: func {
-		# Hazard lights already on (the driver's button, an airbag, AEB) are not ours to switch off.
-		if (me.indicators.falseLight) return;
-		me.indicators.falseLightOn(1);
-		me.active = 1;
-		me.stopped = 0;
-	},
-	switchOff: func {
-		me.indicators.falseLightOff(1);
-		me.reset();
-	},
-	reset: func {
-		me.active = 0;
-		me.stopped = 0;
 	},
 };
 

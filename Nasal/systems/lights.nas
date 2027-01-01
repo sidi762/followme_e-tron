@@ -197,7 +197,18 @@ var IndicatorController = {
         # Successive clicks in indicatorFlashing.wav are 0.4 seconds apart.
         var timer = maketimer(0.4, func { setPhase(-relay.getValue()); });
         timer.simulatedTime = 1;
+        # The emergency stop signal flashes every direction indicator at 4 Hz, whatever the stalk
+        # says (UN R48 6.23.7.1). It does not run over the relay and so makes no clicks.
+        var signalLit = 0;
+        var flashSignal = func {
+            signalLit = !signalLit;
+            left.lamp.setBoolValue(signalLit and lightingBus.getBoolValue());
+            right.lamp.setBoolValue(signalLit and lightingBus.getBoolValue());
+        };
+        var signalTimer = maketimer(0.125, flashSignal);
+        signalTimer.simulatedTime = 1;
         var refresh = func {
+            if (signalTimer.isRunning) return;
             var phase = relay.getValue();
             if (left.powered.getBoolValue() or right.powered.getBoolValue()) {
                 if (!timer.isRunning) {
@@ -212,6 +223,21 @@ var IndicatorController = {
         };
         setlistener(left.powered, refresh, 0, 0);
         setlistener(right.powered, refresh, 1, 0);
+        m.emergencyStopSignal = func(on) {
+            if (on == signalTimer.isRunning) return;
+            if (on) {
+                if (timer.isRunning) {
+                    timer.stop();
+                    setPhase(-1);
+                }
+                signalLit = 0;
+                flashSignal();
+                signalTimer.start();
+            } else {
+                signalTimer.stop();
+                refresh();
+            }
+        };
 
         m.stalkPosition = vInfo.lighting.indicator.getNode("stalk-position-norm", 1);
         m.stalkPosition.setDoubleValue(0);
