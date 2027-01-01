@@ -124,7 +124,7 @@ var NoSwapPage = {
 		var m = {parents: [NoSwapPage, VehiclePage], _group: page};
 		m._label(page, 182, 170, m._t("该车型无法换电", "This vehicle cannot swap batteries"), 18, m._ink, 1, "center-center");
 		m._label(page, 182, 202, m._t("可以使用服务车充电，或在地图上查看换电站", "Charge from the service truck, or see the stations on the map"),
-			hasHanFont ? 13 : 12, m._muted, 0, "center-center");
+			isChinese ? 13 : 12, m._muted, 0, "center-center");
 		return m;
 	},
 };

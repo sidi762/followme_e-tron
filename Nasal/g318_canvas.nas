@@ -64,7 +64,7 @@ var G318SwapPage = {
     _steps: [["正在松开电池螺栓", "Loosening the old battery"], ["正在取下旧电池", "Taking the old battery out"],
              ["正在装入新电池", "Putting the new battery in"], ["正在锁紧并自检", "Locking and checking"]],
     _say: func(text) {
-        if (hasHanFont and me._alerts[text]!=nil) return me._alerts[text];
+        if (isChinese and me._alerts[text]!=nil) return me._alerts[text];
         return text=="" ? "" : string.uc(substr(text,0,1))~substr(text,1);
     },
     # What the car waits for: the others before it, or a vehicle in the way.
@@ -315,8 +315,8 @@ var G318SwapPage = {
             n.signal.set("fill",color);
             n.fill.set("fill",color);
             n.target.set("stroke",ready?"#56e6bc":"#64c5ff");
-            var title=phase[hasHanFont?0:1];
-            var hint=phase[hasHanFont?2:3];
+            var title=phase[isChinese?0:1];
+            var hint=phase[isChinese?2:3];
             if (state=="approach" and layout.side)
                 hint=me._t("停入侧方蓝框，车身与站房平行","Park parallel to the station in the blue box.");
             if (state=="reversing" and layout.side)
@@ -325,7 +325,7 @@ var G318SwapPage = {
                 hint=me._t("正在沿原路驶回侧方待命位","Returning along the curve to the blue box.");
             if (straightExit and state=="exiting")
                 hint=me._t("正在直行驶出换电舱，请留意前方","Driving straight out. Keep watch ahead.");
-            if (state=="swapping" and step>=0) hint=me._steps[step][hasHanFont?0:1];
+            if (state=="swapping" and step>=0) hint=me._steps[step][isChinese?0:1];
             if (state=="done") {
                 if (!me._read("pack-changed",0)) {
                     title=me._t("已驶出","Outside");
@@ -345,7 +345,7 @@ var G318SwapPage = {
             elsif (missed) title=me._t("过号已退出","Turn missed");
             elsif (held and state=="ready") title=me._t("请稍等","Please wait");
             me._put("phase",title);
-            me._put("ticket",hasHanFont and ticket and !called?sprintf("%d",ticket):"");
+            me._put("ticket",isChinese and ticket and !called?sprintf("%d",ticket):"");
             me._hint=hint;
             n.arrows.setRotation(stage=="exiting" or state=="done"?math.pi:0);
             var label=reset?me._t("复位","Reset"):(active?me._t("自动控制中","In progress"):me._t("开始换电","Start swap"));
@@ -381,7 +381,7 @@ var G318SwapPage = {
         name=g318Stations.name(key,name);
         if (name=="") name=me._t("G318 川藏线","G318   /   Sichuan to Tibet");
         if (me._cache["place"]!=name) {
-            var width=hasHanFont ? size(name)/3 : size(name)*0.58;
+            var width=isChinese ? size(name)/3 : size(name)*0.58;
             n.place.set("character-size",math.min(14,325/math.max(1,width)));
             me._put("place",name);
         }
@@ -453,7 +453,7 @@ var G318SwapPage = {
         var progress=math.clamp(me._read("progress",0),0,1);
         var sec=math.max(0,math.ceil(me._read("remaining-sec",0)));
         var msg=me._read("message","");
-        if (absent and !ticket) me._put("phase",dist!=nil and dist>=0?me._t("前往换电站","Drive to station"):phase[hasHanFont?0:1]);
+        if (absent and !ticket) me._put("phase",dist!=nil and dist>=0?me._t("前往换电站","Drive to station"):phase[isChinese?0:1]);
         if (paused)
             msg=needs!=""?me._say(needs):(inBay?me._t("可以继续换电","Ready to continue."):
                 me._t("可以继续，也可以自己把车开走","Continue, or drive the car yourself."));
@@ -469,7 +469,7 @@ var G318SwapPage = {
         elsif (held and !ticket and dist!=nil and dist>G318Queue.reach)
             msg=sprintf(me._t("距换电站 %.0f m，%d m 内可以取号","%.0f m away. Take a number within %d m."),dist,G318Queue.reach);
         elsif (state=="fault") {
-            if (hasHanFont and me._alerts[msg]!=nil) msg=me._alerts[msg];
+            if (isChinese and me._alerts[msg]!=nil) msg=me._alerts[msg];
             elsif (size(msg)>48) msg=substr(msg,0,45)~"...";
             if (msg=="") msg=me._t("请确认车辆已停稳","Make sure the vehicle has stopped.");
         } elsif (state=="approach" and known and math.abs(da)>6)

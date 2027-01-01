@@ -199,7 +199,7 @@ var SettingsDialog = {
 		me._listeners = me._pages = me._captions = nil;
 	},
 
-	_t: func(zh, en) { return hasHanFont ? zh : en; },
+	_t: func(zh, en) { return isChinese ? zh : en; },
 	_text: func(parent, x, y, value, size, color, bold=0, align="left-center") {
 		var font = bold ? me._bold : me._font;
 		for (var i = 0; i < utf8.size(value); i += 1) if (utf8.strc(value, i) >= 0x2e80) { font = hanFont; break; }
