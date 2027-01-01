@@ -17,11 +17,7 @@ var SettingsDialog = {
 	_ink: "#1d1d1f",
 	_secondary: "#515158",
 	_blue: "#005bc4",
-	_font: "LiberationFonts/LiberationSans-Regular.ttf",
-	_bold: "LiberationFonts/LiberationSans-Bold.ttf",
 
-	# FlightGear owns the named dialog lifecycle. Its XML open/close hooks
-	# call the two Canvas methods below, including during a GUI reset.
 	open: func(page=nil) {
 		if (me._window != nil) {
 			me._window.raise();
@@ -29,19 +25,16 @@ var SettingsDialog = {
 			return;
 		}
 		if (page != nil) me._page = page;
-		fgcommand("dialog-show", props.Node.new({"dialog-name": me._dialogName}));
+		me._openCanvas();
 	},
 
 	close: func {
-		if (me.is_open()) fgcommand("dialog-close", props.Node.new({"dialog-name": me._dialogName}));
+		me._closeCanvas();
 	},
 
 	_openCanvas: func {
-		# FlightGear next moved the Canvas desktop to /canvas/desktop; 2024.1 uses /sim/gui/canvas.
 		var desktopW = getprop("/canvas/desktop/size[0]");
 		var desktopH = getprop("/canvas/desktop/size[1]");
-		if (desktopW == nil) desktopW = getprop("/sim/gui/canvas/size[0]");
-		if (desktopH == nil) desktopH = getprop("/sim/gui/canvas/size[1]");
 		var w = math.min(540, desktopW - 16);
 		me._width = w - me._side - 48;
 		me._listeners = [];
@@ -201,10 +194,8 @@ var SettingsDialog = {
 
 	_t: func(zh, en) { return hasHanFont ? zh : en; },
 	_text: func(parent, x, y, value, size, color, bold=0, align="left-center") {
-		var font = bold ? me._bold : me._font;
-		for (var i = 0; i < utf8.size(value); i += 1) if (utf8.strc(value, i) >= 0x2e80) { font = hanFont; break; }
 		return parent.createChild("text").setText(value).setAlignment(align)
-			.setFont(font).set("character-size", size)
+			.setFont(fontFor(value, bold)).set("character-size", size)
 			.set("font-resolution", size * 2).set("fill", color)
 			.setTranslation(x, y);
 	},

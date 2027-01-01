@@ -10,10 +10,11 @@ var styleVehicleWindow = func(win) {
 	win.set("blend-source-rgb", "one").set("blend-destination-rgb", "one-minus-src-alpha");
 	var deco = win.getCanvasDecoration();
 	deco.setBool("mipmapping", 1);
-	win._frame.hide();
-	win._top_line.hide();
+	# FlightGear lays out its title bar with widgets, whose parts change between versions.
+	# Hide it as a whole and draw the title, the close button and the drag area here.
 	var decoration = deco.getGroup("decoration");
-	var bar = decoration.getElementById("title_bar");
+	decoration.getElementById("title_bar").hide();
+	var bar = decoration.createChild("group", "vehicle-title-bar");
 	var images = getprop("/sim/aircraft-dir") ~ "/gui/images/";
 	# One image draws the header, its divider and the soft shadow. Skip the center:
 	# FlightGear places the content canvas inside the frame, above the decoration.
@@ -21,7 +22,7 @@ var styleVehicleWindow = func(win) {
 		.setFile(images ~ "window-frame.png").set("z-index", -1)
 		.set("slice", "64 24 16").set("slice-width", "32 12 8")
 		.set("fill", "#f5f5f7");
-	var dragArea = win._title_bar_bg.set("fill-opacity", 0).set("z-index", 1);
+	var dragArea = bar.createChild("path", "drag-area").setColorFill(0, 0, 0, 0).set("z-index", 1);
 	win._resizeDecoration = func {
 		var (w, h) = win.getSize();
 		w += 4;
@@ -33,10 +34,11 @@ var styleVehicleWindow = func(win) {
 	};
 	win._resizeDecoration();
 	# Align the 14 px headline's capitals with the close icon, independent of descenders.
-	win._title.setFont("LiberationFonts/LiberationSans-Bold.ttf")
+	var title = bar.createChild("text", "title").setText(win.get("title") or "")
+		.setFont("LiberationFonts/LiberationSans-Bold.ttf")
 		.setAlignment("left-baseline").setTranslation(40, centerY + 4.75)
-		.set("character-size", 14).set("font-resolution", 28);
-	bar.getElementById("WindowButton-close").hide();
+		.set("character-size", 14).set("font-resolution", 28)
+		.set("z-index", 2).setBool("capture-events", 0);
 	var close = bar.createChild("group", "options-close").setTranslation(5, centerY - 13).set("z-index", 2);
 	var hit = close.createChild("path").rect(0, 0, 28, 26, {"border-radius": 6}).set("fill", "#f5f5f7");
 	var glyph = close.createChild("image").setFile(images ~ "close-mask.png")
@@ -66,7 +68,7 @@ var styleVehicleWindow = func(win) {
 	dragArea.addEventListener("dragend", release);
 	dragArea.addEventListener("mouseup", release);
 	var tint = func(active) {
-		win._title.set("fill", active ? "#1d1d1f" : "#65656b");
+		title.set("fill", active ? "#1d1d1f" : "#65656b");
 		glyph.set("fill", active ? "#575960" : "#77777d");
 	};
 	tint(win._focused);

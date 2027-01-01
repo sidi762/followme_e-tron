@@ -22,7 +22,7 @@ var askText = func(title, label, text, position, done) {
 	input.setText(text);
 	input.setGeometry([14, 30, 272, 28]);
 	var ok = func finish(string.trim(input.text()));
-	input.listen("editingFinished", ok);
+	input.listen("editing-finished", ok);
 	display.addEventListener("keydown", func(e) { if (e.key == "Escape" or e.key == "Esc") finish(nil); });
 	call(VehiclePage._smallButton, [root, 16, 72, 130, 32, "ask-cancel", func finish(nil)], VehiclePage)
 		.configure(VehiclePage._t("取消", "Cancel"), 1, "plain");

@@ -1,15 +1,16 @@
 # Drawing helpers for pages of a vehicle window. A page draws into any group,
 # so a display in the car can hold it as well as a dialog. Whoever shows it
 # calls update() while it is visible; a hidden page does no work.
-# FlightGear ships Latin glyphs only. This installation may add CJK glyphs to
-# the extended Liberation font, and other installations use the English texts.
-var hanFont = "LiberationFonts/LiberationSans-BoldItalic.ttf";
-var hasHanFont = func {
-	var file = resolvepath("Fonts/" ~ hanFont);
-	if (file == nil or file == "") return 0;
-	var info = io.stat(file);
-	return info != nil and info[7] > 4000000;
-}();
+# FlightGear 2024.2 ships a font with Chinese glyphs. Its Latin letters are all equally
+# wide, so it is kept for texts that hold Chinese. Without it the texts are English.
+var hanFont = func(bold=0) { return "Noto/NotoSansCJK/NotoSansMonoCJK-" ~ (bold ? "Bold" : "Regular") ~ ".otf"; };
+var latinFont = func(bold=0) { return "LiberationFonts/LiberationSans-" ~ (bold ? "Bold" : "Regular") ~ ".ttf"; };
+var hasHanFont = (resolvepath("Fonts/" ~ hanFont()) or "") != "";
+var holdsHan = func(text) {
+	for (var i = 0; i < utf8.size(text); i += 1) if (utf8.strc(text, i) >= 0x2e80) return 1;
+	return 0;
+};
+var fontFor = func(text, bold=0) { return hasHanFont and holdsHan(text) ? hanFont(bold) : latinFont(bold); };
 
 var VehiclePage = {
 	_ink: "#16283a", _muted: "#515d6e", _blue: "#005bc4", _green: "#027b65", _red: "#be2838",
@@ -29,10 +30,9 @@ var VehiclePage = {
 		return g.createChild("path").moveTo(x, y).lineTo(u, v).set("fill", "none")
 			.set("stroke", color).set("stroke-width", width);
 	},
-	# latin: the text never holds Chinese, so use the upright face for it.
+	# A text that is set later may hold Chinese, unless latin tells that it never does.
 	_label: func(g, x, y, text, px, color, bold=0, align="left-center", latin=0) {
-		var font = hasHanFont and !latin ? hanFont
-			: "LiberationFonts/LiberationSans-" ~ (bold ? "Bold" : "Regular") ~ ".ttf";
+		var font = text == "" and hasHanFont and !latin ? hanFont(bold) : fontFor(text, bold);
 		return g.createChild("text").setText(text).setFont(font).setAlignment(align)
 			.set("character-size", px).set("font-resolution", 2*px)
 			.set("fill", color).setTranslation(x, y).setBool("capture-events", 0);
@@ -46,9 +46,7 @@ var VehiclePage = {
 	# For a name that may or may not hold Chinese.
 	_putName: func(name, text, bold=0) {
 		if (me._cache[name] == text) return;
-		var han = 0;
-		for (var i = 0; i < size(text); i += 1) if (text[i] > 127) { han = 1; break; }
-		me._nodes[name].setFont(han and hasHanFont ? hanFont : "LiberationFonts/LiberationSans-" ~ (bold ? "Bold" : "Regular") ~ ".ttf");
+		me._nodes[name].setFont(fontFor(text, bold));
 		me._put(name, text);
 	},
 	# instant: act on the press instead of the release, for a stop button.

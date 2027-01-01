@@ -34,7 +34,7 @@ var PlaceList = {
 		var row = {group: g, entry: nil};
 		if (i) me._line(g, 16, 0, 316, 0, me._gray);
 		me._nodes["title" ~ i] = me._label(g, 16, 18, "", 15, me._ink, 1);
-		# Chinese text stands apart from the numbers, as its font has only slanted digits.
+		# Chinese text stands apart from the numbers, as its font spaces digits widely.
 		me._nodes["han" ~ i] = me._label(g, 16, 37, "", 12, me._muted);
 		me._nodes["plain" ~ i] = me._label(g, 16, 37, "", 12, me._muted, 0, "left-center", 1);
 		row.key = me._smallButton(g, 240, 10, 76, 32, "place-go-" ~ i, func if (row.entry != nil) row.entry.run());
@@ -63,12 +63,14 @@ var PlaceList = {
 		me._put("empty", title);
 		me._put("hint", hint);
 	},
-	# About how wide a text is. A Chinese character is as wide as it is high.
+	# About how wide a text is. A Chinese character is as wide as it is high, and the
+	# other characters of its font are half as wide.
 	_wide: func(text, px) {
 		var units = 0;
+		var han = hasHanFont and holdsHan(text);
 		for (var i = 0; i < utf8.size(text); i += 1) {
 			var c = utf8.strc(text, i);
-			units += c > 255 ? 1 : (c == ` ` ? 0.3 : 0.58);
+			units += c > 255 ? 1 : (han ? 0.5 : (c == ` ` ? 0.3 : 0.58));
 		}
 		return math.max(1, units * px);
 	},

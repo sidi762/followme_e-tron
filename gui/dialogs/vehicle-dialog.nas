@@ -6,7 +6,6 @@ io.include("base/settings-dialog.nas");
 # and the teleport window can also be used from here.
 var vehicleDialog = {
 	parents: [SettingsDialog],
-	_dialogName: "vehicle-dialog",
 	_id: "followme-vehicle",
 	_title: "Vehicle",
 	_page: "driving",
@@ -210,7 +209,7 @@ var vehicleDialog = {
 		}
 		y = me._heading(y + 50, me._t("气囊与碰撞检测", "Airbags and crash detection"));
 		me._safetyState = me._text(me._body, w, y - 12, "", 12, me._secondary, 0, "right-center");
-		if (hasHanFont) me._safetyState.setFont(hanFont);
+		if (hasHanFont) me._safetyState.setFont(hanFont());
 		me._button(0, y, half, me._t("更换气囊并开启", "Replace Airbags"), func { followme.safety.init(); vehicleDialog._tick("chassis"); });
 		me._button(w - half, y, half, me._t("关闭", "Switch Off"), func { followme.safety.reset(); vehicleDialog._tick("chassis"); });
 		me._text(me._body, 0, y + 37, me._t("关闭后一直停用，直到更换气囊", "Once off, it stays off until the airbags are replaced."), 12, me._secondary);

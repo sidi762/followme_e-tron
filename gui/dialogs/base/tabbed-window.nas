@@ -43,10 +43,8 @@ var TabbedWindow = {
 		var win = me._window = canvas.Window.new([me._width, me._height], "dialog", me._id, 0);
 		win.setTitle(me._title);
 		win.onClose = func w.close();
-		# The new window is centred, which gives the size of the desktop. Leave the view of
-		# the road clear, including on narrow or short displays.
-		var (x, y) = win.getPosition();
-		var (dw, dh) = [2*x + me._width + 2, 2*y + me._height + 24];
+		# Leave the view of the road clear, including on narrow or short displays.
+		var (dw, dh) = [getprop("/canvas/desktop/size[0]"), getprop("/canvas/desktop/size[1]")];
 		var k = me._scale = math.min(1, (dw - 12) / me._width, (dh - 62) / me._height);
 		var (cw, ch) = [int(k * me._width), int(k * me._height)];
 		var start = me._position == nil ? [dw - cw - 20, 54] : me._position;
