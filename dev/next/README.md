@@ -38,6 +38,8 @@ material, change `material()` or `texture_material()` in `build_models.py`.
   is loaded on its own needs a small XML file around it, see
   `Models/Interior/rearview_mirror.xml`.
 - Brightness counts in units of 683 cd/m2, luminous intensity in 683 cd.
+- Give every `<light>` an `<intensity>` taken from the real lamp. Without one FlightGear
+  uses 1, which is 683 cd: a floodlight.
 - Displays (`screen.eff`) dim in the dark by themselves. A lit display that stays
   bright at night pulls the exposure down and turns the road black.
 - Animate colors, light and pictures with `<type>pbr</type>`.

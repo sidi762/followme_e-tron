@@ -33,18 +33,34 @@
 			<blue><expression><product><property>controls/lighting/interior/powered</property><value>0.79</value></product></expression></blue>
 		</emissive-factor>
 	</animation>
+	<!-- A 5 W bulb (W5W) gives 50 lm, of which the diffuser lets some 35 lm into the
+	     cabin. It radiates like a matte surface: 35 lm / pi = 11 cd straight down.
+	     Intensity counts in 683 cd. -->
 	<light>
 		<name>interior-light-source</name>
-		<type>point</type>
+		<type>spot</type>
 		<position><x-m>1.58</x-m><y-m>0</y-m><z-m>1.49</z-m></position>
-		<diffuse><r>0.86</r><g>0.78</g><b>0.61</b><a>1</a></diffuse>
-		<specular><r>0.18</r><g>0.16</g><b>0.12</b><a>1</a></specular>
-		<attenuation><c>1</c><l>0.6</l><q>1.8</q></attenuation>
-		<range-m>1.6</range-m>
+		<direction><pitch-deg>0</pitch-deg><roll-deg>0</roll-deg><heading-deg>0</heading-deg></direction>
+		<spot-exponent>1</spot-exponent>
+		<spot-cutoff>85</spot-cutoff>
+		<!-- Lights cast no shadow here, so it has to end before the front wheels -->
+		<range-m>1.7</range-m>
+		<color><r>1.0</r><g>0.80</g><b>0.55</b></color>
+		<intensity>0.016</intensity>
+	</light>
+	<!-- What the edge of the diffuser spills and seats and floor throw back at the lining -->
+	<light>
+		<name>interior-light-bounce</name>
+		<type>point</type>
+		<position><x-m>2.0</x-m><y-m>0</y-m><z-m>1.05</z-m></position>
+		<range-m>1.4</range-m>
+		<color><r>1.0</r><g>0.78</g><b>0.52</b></color>
+		<intensity>0.0022</intensity>
 	</light>
 	<animation>
 		<type>select</type>
 		<object-name>interior-light-source</object-name>
+		<object-name>interior-light-bounce</object-name>
 		<condition><property>controls/lighting/interior/powered</property></condition>
 	</animation>
 	<animation>
