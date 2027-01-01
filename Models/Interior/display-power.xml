@@ -1,9 +1,10 @@
 <PropertyList>
-	<!-- Displays go black with the drive, and dim in the dark. A cabin adds its object names. -->
+	<!-- Displays go black with the drive. A cabin adds its object names. The material
+	     (Effects/pbr/screen) dims them in the dark. -->
 	<type>pbr</type>
 	<emissive-factor>
-		<red><expression><product><property>sim/multiplay/generic/bool[20]</property><table><property>/sim/time/sun-angle-rad</property><entry><ind>1.45</ind><dep>1.0</dep></entry><entry><ind>1.68</ind><dep>0.05</dep></entry></table></product></expression></red>
-		<green><expression><product><property>sim/multiplay/generic/bool[20]</property><table><property>/sim/time/sun-angle-rad</property><entry><ind>1.45</ind><dep>1.0</dep></entry><entry><ind>1.68</ind><dep>0.05</dep></entry></table></product></expression></green>
-		<blue><expression><product><property>sim/multiplay/generic/bool[20]</property><table><property>/sim/time/sun-angle-rad</property><entry><ind>1.45</ind><dep>1.0</dep></entry><entry><ind>1.68</ind><dep>0.05</dep></entry></table></product></expression></blue>
+		<red><expression><property>sim/multiplay/generic/bool[20]</property></expression></red>
+		<green><expression><property>sim/multiplay/generic/bool[20]</property></expression></green>
+		<blue><expression><property>sim/multiplay/generic/bool[20]</property></expression></blue>
 	</emissive-factor>
 </PropertyList>

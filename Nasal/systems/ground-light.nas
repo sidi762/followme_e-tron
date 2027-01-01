@@ -64,11 +64,14 @@ var groundLight = {
 		var sky = math.pow(math.clamp((height * R2D + 6.0) / 66.0, 0.0, 1.0), 1.6);
 		var depth = [0.10, 0.16, 0.30];
 		var blue = [15.0, 19.0, 26.0];
+		var (weights, total) = [[0.21, 0.72, 0.07], 0];
 		forindex (var i; me.out) {
 			# 128 klx outside the atmosphere
 			var light = 187.0 * 0.92 * math.exp(-depth[i] * air) * up * left + blue[i] * sky;
 			me.out[i].setDoubleValue(me.albedo[i] * light / math.pi);
+			total += weights[i] * light;
 		}
+		cabinViewSystem.setLight(total);
 	},
 };
 

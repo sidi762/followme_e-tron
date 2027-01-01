@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A display: black glass over a picture that gives light. About 1000 cd/m2 at full white -->
+<!-- A display: black glass over a picture that gives light. Full white is about
+     1400 cd/m2 in daylight and 12 cd/m2 at night -->
 <PropertyList>
   <name>Aircraft/followme_e-tron/Models/Effects/pbr/screen</name>
   <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/surface</inherits-from>
@@ -9,6 +10,7 @@
     <base-color-factor type="vec4d">0.03 0.03 0.03 1.0</base-color-factor>
     <material-color-amount type="float">0</material-color-amount>
     <emissive-factor type="vec3d">1.0 1.0 1.0</emissive-factor>
-    <emissive-gain type="float">1.5</emissive-gain>
+    <emissive-gain type="float">2.0</emissive-gain>
+    <night-dimming type="float">1.0</night-dimming>
   </parameters>
 </PropertyList>

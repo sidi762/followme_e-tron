@@ -1149,11 +1149,11 @@
             <roll-deg>0</roll-deg>
             <heading-deg>0</heading-deg>
         </direction>
-        <spot-exponent>10</spot-exponent>
+        <spot-exponent>14</spot-exponent>
         <spot-cutoff>50</spot-cutoff>
-        <range-m>50</range-m>
+        <range-m>120</range-m>
         <color><r>1.0</r><g>0.96</g><b>0.9</b></color>
-        <intensity>32</intensity>
+        <intensity>44</intensity>
     </light>
     <light>
         <name>right-headlight-compositor</name>
@@ -1168,11 +1168,11 @@
             <roll-deg>0</roll-deg>
             <heading-deg>0</heading-deg>
         </direction>
-        <spot-exponent>10</spot-exponent>
+        <spot-exponent>14</spot-exponent>
         <spot-cutoff>50</spot-cutoff>
-        <range-m>50</range-m>
+        <range-m>120</range-m>
         <color><r>1.0</r><g>0.96</g><b>0.9</b></color>
-        <intensity>32</intensity>
+        <intensity>44</intensity>
     </light>
     <light>
         <name>left-highbeam-compositor</name>
@@ -1189,9 +1189,9 @@
         </direction>
         <spot-exponent>40</spot-exponent>
         <spot-cutoff>30</spot-cutoff>
-        <range-m>150</range-m>
+        <range-m>300</range-m>
         <color><r>1.0</r><g>0.96</g><b>0.9</b></color>
-        <intensity>90</intensity>
+        <intensity>110</intensity>
     </light>
     <light>
         <name>right-highbeam-compositor</name>
@@ -1208,9 +1208,9 @@
         </direction>
         <spot-exponent>40</spot-exponent>
         <spot-cutoff>30</spot-cutoff>
-        <range-m>150</range-m>
+        <range-m>300</range-m>
         <color><r>1.0</r><g>0.96</g><b>0.9</b></color>
-        <intensity>90</intensity>
+        <intensity>110</intensity>
     </light>
     <light>
         <name>left-marker-compositor</name>

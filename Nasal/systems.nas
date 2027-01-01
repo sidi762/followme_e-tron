@@ -107,6 +107,7 @@ io.include("systems/wiper.nas");
 var frontWiper = wiper.new("/controls/wiper/frontwiper");
 var rearWiper = wiper.new("/controls/wiper/rearwiper", 1);
 io.include("systems/rain-glass.nas");
+io.include("systems/cabin-view.nas");
 io.include("systems/ground-light.nas");
 
 # Lights

@@ -28,6 +28,9 @@ uniform float metallic_factor;
 uniform float roughness_factor;
 uniform vec3 emissive_factor;
 uniform float emissive_gain;
+uniform float night_dimming;    // 1 for displays
+uniform float sun_angle;        // from the zenith, radians
+uniform float ao_constant, ao_length;   // pbr-common.glsl
 uniform float alpha_cutoff;
 uniform float material_color_amount;
 uniform float picture_amount;   // 0 on parts that share the name, and so the livery, of a painted one
@@ -84,6 +87,14 @@ float through_cabin(vec3 p, vec3 r, out float lining)
                       box(row.yz, vec2(0.0, 0.72), vec2(0.66, 0.33), 0.06, 0.006));
     lining = mix(lining, 0.16, seats);
     return open * (1.0 - seats);
+}
+
+// 1 inside the cabin. The limousine is longer behind the front seats.
+float in_cabin(vec3 p)
+{
+    vec3 low = vec3(1.05, -0.77, p.x < 2.80 ? 0.28 : 0.62), high = vec3(3.68 + ao_length - 4.4, 0.77, 1.76);
+    vec3 d = min(p - low, high - p);
+    return smoothstep(0.0, 0.03, min(d.x, min(d.y, d.z)));
 }
 
 void main()
@@ -157,7 +168,14 @@ void main()
 
     vec3 emissive = eotf_inverse_sRGB(texture(emissive_tex, fs_in.texcoord).rgb)
         * picture * emissive_factor * emissive_gain
+        // down to 1/110 from the sun at 20 degrees above to 6 degrees below the horizon
+        * exp2(-6.8 * night_dimming * pow(clamp((sun_angle - 1.22) / 0.46, 0.0, 1.0), 1.7))
         + ground_reflection(base_color, metallic, roughness, n, view_car, around * opening, mirrored * opening);
+    // What comes in through the windows bounces on between seats, doors and lining
+    float closed = ao_constant < 0.0 ? in_cabin(fs_in.car_pos) : 0.0;
+    vec3 f0 = mix(vec3(0.04), base_color, metallic);
+    emissive += ground_radiance() * 0.30 * closed * opening * orm.r
+        * (base_color * (1.0 - metallic) * (1.0 - around) + f0 * (1.0 - mirrored));
 
     if (cabin_mirror) {
         // Adjusted for the driver, whatever the tilt of the modelled glass: halfway

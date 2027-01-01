@@ -25,6 +25,9 @@
     <metallic-factor type="float">0.0</metallic-factor>
     <roughness-factor type="float">0.5</roughness-factor>
     <emissive-gain type="float">1.0</emissive-gain>
+    <!-- 1: a display, which dims in the dark -->
+    <night-dimming type="float">0.0</night-dimming>
+    <sun-angle><use>/sim/time/sun-angle-rad</use></sun-angle>
     <material-color-amount type="float">1.0</material-color-amount>
     <detail-scale type="float">0.0</detail-scale>
     <detail-slope type="float">0.0</detail-slope>
@@ -187,6 +190,16 @@
         <name>grille_pitch</name>
         <type>float</type>
         <value><use>grille-pitch</use></value>
+      </uniform>
+      <uniform n="333">
+        <name>night_dimming</name>
+        <type>float</type>
+        <value><use>night-dimming</use></value>
+      </uniform>
+      <uniform n="334">
+        <name>sun_angle</name>
+        <type>float</type>
+        <value><use>sun-angle</use></value>
       </uniform>
       <uniform n="309">
         <name>detail_brightness</name>
