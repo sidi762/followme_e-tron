@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Grained leather -->
+<!-- Grained leather. The cells of the grain are 1.9 mm wide -->
 <PropertyList>
   <name>Aircraft/followme_e-tron/Models/Effects/pbr/leather</name>
   <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/surface</inherits-from>
@@ -14,9 +14,9 @@
       <wrap-t>repeat</wrap-t>
       <internal-format>normalized</internal-format>
     </texture>
-    <detail-scale type="float">9</detail-scale>
-    <detail-slope type="float">0.26</detail-slope>
+    <detail-scale type="float">18</detail-scale>
+    <detail-slope type="float">0.19</detail-slope>
     <detail-roughness type="float">0.14</detail-roughness>
-    <detail-brightness type="float">0.14</detail-brightness>
+    <detail-brightness type="float">0.10</detail-brightness>
   </parameters>
 </PropertyList>

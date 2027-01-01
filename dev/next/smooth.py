@@ -253,11 +253,26 @@ class Mesh:
             return edge_pt[key]
         bent = {e: np.linalg.norm(T[0] - T[1]) / 8 > flat for e, T in self.tan.items()}
         tris, uvs, src = [], [], []
+        ring = lambda w: [(min(w[i], w[j]), max(w[i], w[j])) for i, j in ((0, 1), (1, 2), (2, 0))]
+        curved = [not flat or any(bent[e] for e in ring(w)) for w in self.tri]
+        divided = {e for w, c in zip(self.tri, curved) if c for e in ring(w)}
         for t, w in enumerate(self.tri):
             uv = self.uv[t]
             if self.sign[t] < 0: w, uv = w[::-1], uv[::-1]
-            if flat and not any(bent[min(w[i], w[j]), max(w[i], w[j])] for i, j in ((0, 1), (1, 2), (2, 0))):
-                tris.append(list(w)); uvs.append([uv[0], uv[1], uv[2]]); src.append(self.src[t]); continue
+            if not curved[t]:
+                if not any(e in divided for e in ring(w)):
+                    tris.append(list(w)); uvs.append([uv[0], uv[1], uv[2]]); src.append(self.src[t]); continue
+                # A flat triangle beside a divided one takes over the points on their common edge.
+                # Otherwise light shines through between them in single pixels.
+                rim = []
+                for i, j in ((0, 1), (1, 2), (2, 0)):
+                    rim.append((w[i], uv[i]))
+                    if (min(w[i], w[j]), max(w[i], w[j])) in divided:
+                        rim += [(on_edge(w[i], w[j], k), (uv[i] * (n - k) + uv[j] * k) / n) for k in range(1, n)]
+                middle = len(p); p.append(self.p[list(w)].mean(0))
+                for (a, ua), (b, ub) in zip(rim, rim[1:] + rim[:1]):
+                    tris.append([middle, a, b]); uvs.append([uv.mean(0), ua, ub]); src.append(self.src[t])
+                continue
             c, M = self.control(t, w); P = self.p[list(w)]
             grid = {}
             for i in range(n + 1):

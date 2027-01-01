@@ -155,4 +155,8 @@
     <object-name>pbr:smoked</object-name>
     <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/smoked</inherits-from>
   </effect>
+  <effect n="938">
+    <object-name>pbr:wheel-leather</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/wheel-leather</inherits-from>
+  </effect>
 </PropertyList>

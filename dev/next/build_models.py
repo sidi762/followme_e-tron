@@ -112,9 +112,14 @@ def material(name, path, tex, mat, uv):
     if name == 'Mesh76.004' and c.max() < 0.01: return 'headliner'
     if tex and ('Liveries/' in tex or tex.startswith('limo-')): return 'paint' if c.min() > 0.7 else ('trim' if uv[0] < 0.13 and uv[1] < 0.13 else 'door-trim')     # the swatch in the corner is for trim
     if tex and 'followmewheel' in tex: return 'alloy'
-    if tex: return texture_material(tex, uv)
+    if tex:
+        m = texture_material(tex, uv)
+        # a hand feels the finer grain of a steering wheel
+        if m == 'leather' and (name in WHEELS or 'steering_leather' in tex): return 'wheel-leather'
+        return m
     if np.allclose(c, (0.447368, 0, 0), atol=0.01): return 'lamp-red'
     if np.allclose(c, (0.768627, 0.576471, 0.0627), atol=0.01): return 'lamp-amber'
+    if name in WHEELS and not tex: return 'satin' if c.min() > 0.5 else 'wheel-leather'
     if wheel:
         return 'alloy' if c.min() > 0.9 else ('dark-metal' if c.min() > 0.4 else 'gloss-plastic')
     if re.match(r'Mesh(37|39)', name): return 'carpet'
@@ -123,6 +128,7 @@ def material(name, path, tex, mat, uv):
 
 
 BODIES = 'followme', 'followme-limo'
+WHEELS = 'steer', 'steeringwheel', 'wheel_rim'
 
 
 def amber_corner(root):
@@ -171,6 +177,7 @@ def rounds(file, o, path, tris):
     """Subdivision steps for an object, 0 to leave it as it is"""
     if file not in BODIES:
         if not len(o.v) or not o.surfs or o.name.startswith('glass_') or 'display' in o.name: return 0
+        if o.name in WHEELS: return 3      # right in front of the driver
         longest = np.sort([max(np.linalg.norm(o.v[a] - o.v[b]) for a, b in zip(s[2], s[2][1:] + s[2][:1])) for s in o.surfs if len(s[2]) > 2] or [0])
         return 0 if longest[int(len(longest) * 0.7)] < 0.05 or len(o.surfs) < 13 else (3 if len(o.surfs) < 220 else 2)
     if not len(o.v) or o.name.startswith('Cone') or o.name in ('sign', 'back_plate', 'ldoor_baowenbei'): return 0
@@ -270,7 +277,9 @@ def refine(items, n, mats, outwards):
     def label(k, s):
         o, path, _ = items[k]
         return material(o.name, path, o.texture, mats[o.surfs[s][1]], np.mean(o.surfs[s][3], axis=0))
-    mesh = Mesh([(o.v + off, o.surfs) for o, _, off in items], core=core if outwards else None, label=label)
+    # The thumb rests of a steering wheel have soft folds, which would buckle if they were rounded as well
+    crease = 32.0 if items[0][0].name in WHEELS else 40.0
+    mesh = Mesh([(o.v + off, o.surfs) for o, _, off in items], crease=crease, core=core if outwards else None, label=label)
     return (mesh,) + mesh.refine(n, 0.0 if outwards else 0.0003)[:4]
 
 
