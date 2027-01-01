@@ -4,12 +4,12 @@
 # FlightGear ships Latin glyphs only. This installation may add CJK glyphs to
 # the extended Liberation font, and other installations use the English texts.
 var hanFont = "LiberationFonts/LiberationSans-BoldItalic.ttf";
-var hasHanFont = func {
+var hasHanFont = (func {
 	var file = resolvepath("Fonts/" ~ hanFont);
 	if (file == nil or file == "") return 0;
 	var info = io.stat(file);
 	return info != nil and info[7] > 4000000;
-}();
+})();
 
 var VehiclePage = {
 	_ink: "#16283a", _muted: "#515d6e", _blue: "#005bc4", _green: "#027b65", _red: "#be2838",
