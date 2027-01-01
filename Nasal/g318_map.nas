@@ -46,7 +46,7 @@ var g318Stations = {
         return me._ranking;
     },
     name: func(key,name) {
-        if (!hasHanFont or name=="") return me._names[key]==nil?key:me._names[key];
+        if (!isChinese or name=="") return me._names[key]==nil?key:me._names[key];
         # Every catalogue name ends in the same five characters.
         var cut=size(name)-size("蔚来换电站");
         return cut>0 and substr(name,cut)=="蔚来换电站" ? substr(name,0,cut) : name;
@@ -151,7 +151,7 @@ var G318Map = {
                 .set("fill","#6ad8c3").set("stroke","#142538").set("stroke-width",1.5)};
             var names = contains(me._labels,r.station.key) ? me._labels[r.station.key] : [r.station.key,r.station.key];
             pin.text = me._t(names[0],names[1]);
-            pin.width = hasHanFont ? size(pin.text)/3*11 : size(pin.text)*5.8;
+            pin.width = isChinese ? size(pin.text)/3*11 : size(pin.text)*5.8;
             pin.label = me._label(me._layer,0,0,pin.text,11,"#dcebf6",0,"center-center");
             append(me._stations,pin);
         }
@@ -231,19 +231,25 @@ var G318Map = {
         var taken = [];
         foreach (var pin; order) {
             var p = pin.at;
+            # In the overview a long name moves in from the edge.
+            var x = p[0];
+            if (me._zoom == 0) {
+                var most = math.max(0,(me._w-pin.width)/2-6);
+                x = math.clamp(x,-most,most);
+            }
             var side = nil;
             foreach (var dy; [15,-15]) {
                 var free = 1;
                 foreach (var t; taken)
-                    if (math.abs(p[0]-t[0]) < (pin.width+t[2])/2+6 and math.abs(p[1]+dy-t[1]) < 14) free = 0;
+                    if (math.abs(x-t[0]) < (pin.width+t[2])/2+6 and math.abs(p[1]+dy-t[1]) < 14) free = 0;
                 foreach (var other; me._stations)
-                    if (math.abs(p[0]-other.at[0]) < pin.width/2+5 and math.abs(p[1]+dy-other.at[1]) < 11) free = 0;
+                    if (math.abs(x-other.at[0]) < pin.width/2+5 and math.abs(p[1]+dy-other.at[1]) < 11) free = 0;
                 if (free) { side = dy; break; }
             }
             pin.label.setVisible(side != nil);
             if (side == nil) continue;
-            pin.label.setTranslation(p[0],p[1]+side);
-            append(taken,[p[0],p[1]+side,pin.width]);
+            pin.label.setTranslation(x,p[1]+side);
+            append(taken,[x,p[1]+side,pin.width]);
         }
         var perKm = me._perDegree()/111.2;
         var km = 0.1;
@@ -289,6 +295,8 @@ var G318Map = {
             if (row.entry == nil) continue;
             var compass = me._compass[math.mod(int((row.entry.course+22.5)/45),8)];
             var name = g318Stations.name(row.entry.station.key,row.entry.station.name);
+            var width = isChinese ? size(name)/3*14 : size(name)*7.7;
+            row.name.set("character-size",math.min(14,14*208/math.max(1,width)));
             var shown = [name,me._t(compass[0],compass[1]),me.distanceText(row.entry.metres)];
             forindex (var j; shown) {
                 if (row["shown"] != nil and row.shown[j] == shown[j]) continue;

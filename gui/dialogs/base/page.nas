@@ -12,6 +12,16 @@ var holdsHan = func(text) {
 };
 var fontFor = func(text, bold=0) { return hasHanFont and holdsHan(text) ? hanFont(bold) : latinFont(bold); };
 
+# The texts are Chinese or English: 0 follows the language of the system, 1 is Chinese,
+# 2 is English. Chinese needs the font as well. language.nas draws open windows again.
+var languageChoice = props.globals.initNode("/systems/language", 0, "INT");
+var wantsChinese = func {
+	var choice = languageChoice.getValue();
+	if (choice == 0) choice = substr(getprop("/sim/intl/current-locale") or "", 0, 2) == "zh" ? 1 : 2;
+	return hasHanFont and choice == 1;
+};
+var isChinese = wantsChinese();
+
 var VehiclePage = {
 	_ink: "#16283a", _muted: "#515d6e", _blue: "#005bc4", _green: "#027b65", _red: "#be2838",
 	_bg: "#f5f5f7", _gray: "#d7dce3",
@@ -22,7 +32,7 @@ var VehiclePage = {
 		red: ["#be2838", "#a91d2c", "#851427"],
 		slate: ["#5a6878", "#4d5a69", "#3e4955"],
 	},
-	_t: func(zh, en) { return hasHanFont ? zh : en; },
+	_t: func(zh, en) { return isChinese ? zh : en; },
 	_box: func(g, x, y, w, h, fill, r=0) {
 		return g.createChild("path").rect(x, y, w, h, r > 0 ? {"border-radius": r} : nil).set("fill", fill);
 	},
@@ -32,7 +42,7 @@ var VehiclePage = {
 	},
 	# A text that is set later may hold Chinese, unless latin tells that it never does.
 	_label: func(g, x, y, text, px, color, bold=0, align="left-center", latin=0) {
-		var font = text == "" and hasHanFont and !latin ? hanFont(bold) : fontFor(text, bold);
+		var font = text == "" and isChinese and !latin ? hanFont(bold) : fontFor(text, bold);
 		return g.createChild("text").setText(text).setFont(font).setAlignment(align)
 			.set("character-size", px).set("font-resolution", 2*px)
 			.set("fill", color).setTranslation(x, y).setBool("capture-events", 0);

@@ -57,7 +57,7 @@ var vehicleDialog = {
 	_addCover: func {
 		me._closed = me._canvas.createGroup("workshop-closed").hide();
 		var middle = me._side + 28 + int(me._width / 2);
-		me._text(me._closed, middle, 180, me._t("请先停车", "The workshop needs the car to stand still"), hasHanFont ? 18 : 15, me._ink, 1, "center-center");
+		me._text(me._closed, middle, 180, me._t("请先停车", "The workshop needs the car to stand still"), isChinese ? 18 : 15, me._ink, 1, "center-center");
 		me._text(me._closed, middle, 206, me._t("修理店只能改装停着的车", "Stop the car to change its parts."), 13, me._secondary, 0, "center-center");
 	},
 	# The workshop is heard when the car leaves it.
@@ -97,7 +97,7 @@ var vehicleDialog = {
 		forindex (var i; items) me._choice(int(i * (w + 6)), y, int(w), items[i][0], path, items[i][1]);
 	},
 	# A title with an abbreviation, which stands upright beside the Chinese text.
-	_short: func(zh, letters, en) { return hasHanFont ? [zh, letters] : en; },
+	_short: func(zh, letters, en) { return isChinese ? [zh, letters] : en; },
 
 	_driving: func {
 		var half = int((me._width - 6) / 2);
@@ -137,6 +137,9 @@ var vehicleDialog = {
 			func(name) messages.applyTexture(name));
 		y = me._heading(y + 50, me._t("中控屏", "Center screen"));
 		me._checkbox(0, y, w, me._short("实时地图，仅限", "404Design 2025", "Live OSM map (404Design 2025)"), "/systems/screen-enable");
+		y = me._heading(y + 50, me._t("语言", "Language"));
+		if (hasHanFont) me._choices(y, "/systems/language", [[me._t("跟随系统", "System"), 0], ["中文", 1], ["English", 2]]);
+		else me._text(me._body, 0, y + 12, "English. Chinese needs a font with Chinese characters.", 12, me._secondary);
 		y = me._heading(y + 50, me._t("启动时的欢迎语", "Welcome message at startup"));
 		me._choices(y, "/systems/welcome-message", [[me._t("关", "Off"), 0], [me._t("中文", "Chinese"), 1], [me._t("英文", "English"), 2], [me._t("特别版", "Special"), 3]]);
 		y = me._heading(y + 50, me._t("启动音", "Startup sound"));
@@ -209,7 +212,7 @@ var vehicleDialog = {
 		}
 		y = me._heading(y + 50, me._t("气囊与碰撞检测", "Airbags and crash detection"));
 		me._safetyState = me._text(me._body, w, y - 12, "", 12, me._secondary, 0, "right-center");
-		if (hasHanFont) me._safetyState.setFont(hanFont());
+		if (isChinese) me._safetyState.setFont(hanFont());
 		me._button(0, y, half, me._t("更换气囊并开启", "Replace Airbags"), func { followme.safety.init(); vehicleDialog._tick("chassis"); });
 		me._button(w - half, y, half, me._t("关闭", "Switch Off"), func { followme.safety.reset(); vehicleDialog._tick("chassis"); });
 		me._text(me._body, 0, y + 37, me._t("关闭后一直停用，直到更换气囊", "Once off, it stays off until the airbags are replaced."), 12, me._secondary);

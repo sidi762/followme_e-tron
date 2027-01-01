@@ -192,7 +192,7 @@ var SettingsDialog = {
 		me._listeners = me._pages = me._captions = nil;
 	},
 
-	_t: func(zh, en) { return hasHanFont ? zh : en; },
+	_t: func(zh, en) { return isChinese ? zh : en; },
 	_text: func(parent, x, y, value, size, color, bold=0, align="left-center") {
 		return parent.createChild("text").setText(value).setAlignment(align)
 			.setFont(fontFor(value, bold)).set("character-size", size)

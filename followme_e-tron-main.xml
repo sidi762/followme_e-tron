@@ -594,6 +594,7 @@
             <file>Aircraft/followme_e-tron/gui/dialogs/vehicle-dialog.nas</file>
             <file>Aircraft/followme_e-tron/gui/dialogs/battery-window.nas</file>
 			<file>Aircraft/followme_e-tron/gui/dialogs/teleport-window.nas</file>
+            <file>Aircraft/followme_e-tron/gui/dialogs/language.nas</file>
         </dialogs>
     </nasal>
 

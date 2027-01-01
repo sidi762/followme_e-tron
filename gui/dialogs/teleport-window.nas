@@ -207,7 +207,7 @@ var teleportWindow = {
 			var here = geo.aircraft_position();
 			var way = w._compass[math.mod(int(here.course_to(spot) / 45 + 0.5), 8)];
 			var far = w._far(here.distance_to(spot)) ~ more;
-			if (hasHanFont) return [(kind == "" ? "" : kind ~ "  ") ~ way[0], far];
+			if (isChinese) return [(kind == "" ? "" : kind ~ "  ") ~ way[0], far];
 			return ["", (kind == "" ? "" : kind ~ "   ") ~ way[1] ~ "   " ~ far];
 		};
 	},
@@ -453,8 +453,10 @@ var teleportWindow = {
 		me._cache["arrived"] = arrived;
 
 		var (message, whom) = me._message(obstacle);
-		me._put("status", hasHanFont or whom == "" ? message : message ~ " " ~ whom);
-		me._putName("whom", hasHanFont ? whom : "");
+		# A kept place may have a Chinese name while the texts are English.
+		if (isChinese or whom == "") me._put("status", message);
+		else me._putName("status", message ~ " " ~ whom);
+		me._putName("whom", isChinese ? whom : "");
 		# The name follows the Chinese text, whose glyphs are 13 wide.
 		if (whom != "") me._nodes.whom.setTranslation(22 + 13 * utf8.size(message), 364);
 		var back = followme.teleport.origin == nil or obstacle != nil ? 0 : (me._armed("#back") ? 2 : 1);
