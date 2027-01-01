@@ -1,0 +1,16 @@
+<PropertyList>
+	<mode>once</mode>
+	<position><x>0.94</x><y>0</y><z>1.02</z></position>
+	<reference-dist>1.2</reference-dist>
+	<max-dist>12</max-dist>
+	<volume>
+		<property>systems/electrical/e-tron/aux-bus-powered</property>
+		<factor>0.62</factor>
+	</volume>
+	<!-- A normal recording spans a 1.4 s sweep. The motor retains its rate through parking. -->
+	<pitch>
+		<property>controls/wiper/frontwiper/sweeps-per-sec</property>
+		<factor>1.4</factor>
+		<offset>0</offset>
+	</pitch>
+</PropertyList>

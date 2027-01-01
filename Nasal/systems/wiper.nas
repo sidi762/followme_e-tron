@@ -25,6 +25,11 @@ var wiper = {
 		m.switchNode = m.node.initNode("switch", 0, "BOOL");
 		m.rateNode = m.node.getNode("sweeps-per-sec", 1);
 		m.pauseNode = m.node.getNode("pause-sec", 1);
+		m.soundNode = m.node.initNode("sound", "", "STRING");
+		m.stroke = 0;
+		# The glass tracker publishes local crank phase, including the last sweep after OFF.
+		var glass = "/environment/followme-glass/" ~ (rear ? "rear" : "front") ~ "-wiper";
+		setlistener(glass ~ "/phase", func(n) { m.updateSound(n.getDoubleValue()); });
 		poweredAuxSwitch(path ~ "/switch");
 		setlistener(m.modeNode, func(n) { m.setMode(n.getIntValue()); }, 1);
 		# A direct write to the original on/off switch still operates the motor.
@@ -32,6 +37,26 @@ var wiper = {
 			if (n.getBoolValue() != (m.mode != 0)) m.setMode(n.getBoolValue() ? 3 : 0);
 		});
 		return m;
+	},
+
+	# Latch the surface for a full sweep. Each change triggers one positional sample.
+	updateSound: func(phase) {
+		var stroke = phase <= 0 ? 0 : (phase < 0.5 ? 1 : -1);
+		if (stroke == me.stroke) return;
+		if (!stroke) {
+			# A continuous motor can also pass through zero for one frame.
+			var stopping = me.mode == me.WIPER_MODE.STOP or me.mode == me.WIPER_MODE.SLOW;
+			me.soundNode.setValue(stopping ? "park" : "");
+		} else {
+			if (stroke == 1 or !me.stroke) {
+				# Include light rain and the film left behind while the glass dries.
+				var wet = getprop("/environment/followme-glass/wetness") > 0.01
+					or getprop("/environment/rain-norm") > 0.02;
+				me.surface = wet ? "wet" : "dry";
+			}
+			me.soundNode.setValue(me.surface ~ (stroke == 1 ? "-out" : "-back"));
+		}
+		me.stroke = stroke;
 	},
 
 	setMode: func(mode) {

@@ -186,58 +186,52 @@ var IndicatorController = {
         var m = { parents: [IndicatorController] };
         var left = m.leftIndicator;
         var right = m.rightIndicator;
-        var relay = props.globals.getNode("/sim/model/lights/indicator-relay", 1);
-        # 0 is silent at startup. +1 and -1 select the two recorded contacts.
-        relay.setIntValue(0);
-        var setPhase = func(phase) {
-            left.lamp.setBoolValue(phase == 1 and left.powered.getBoolValue());
-            right.lamp.setBoolValue(phase == 1 and right.powered.getBoolValue());
-            relay.setIntValue(phase);
-        };
-        # Successive clicks in indicatorFlashing.wav are 0.4 seconds apart.
-        var timer = maketimer(0.4, func { setPhase(-relay.getValue()); });
-        timer.simulatedTime = 1;
-        # The emergency stop signal flashes every direction indicator at 4 Hz, whatever the stalk
-        # says (UN R48 6.23.7.1). It does not run over the relay and so makes no clicks.
-        var signalLit = 0;
-        var flashSignal = func {
-            signalLit = !signalLit;
-            left.lamp.setBoolValue(signalLit and lightingBus.getBoolValue());
-            right.lamp.setBoolValue(signalLit and lightingBus.getBoolValue());
-        };
-        var signalTimer = maketimer(0.125, flashSignal);
-        signalTimer.simulatedTime = 1;
-        var refresh = func {
-            if (signalTimer.isRunning) return;
-            var phase = relay.getValue();
-            if (left.powered.getBoolValue() or right.powered.getBoolValue()) {
-                if (!timer.isRunning) {
-                    phase = 1;
-                    timer.start();
-                }
-            } elsif (timer.isRunning) {
-                timer.stop();
-                phase = -1;
-            }
-            setPhase(phase);
-        };
-        setlistener(left.powered, refresh, 0, 0);
-        setlistener(right.powered, refresh, 1, 0);
-        m.emergencyStopSignal = func(on) {
-            if (on == signalTimer.isRunning) return;
-            if (on) {
-                if (timer.isRunning) {
-                    timer.stop();
-                    setPhase(-1);
-                }
-                signalLit = 0;
-                flashSignal();
-                signalTimer.start();
-            } else {
-                signalTimer.stop();
-                refresh();
-            }
-        };
+		var relay = props.globals.getNode("/sim/model/lights/indicator-relay", 1);
+		# 0 is silent at startup. +1 and -1 select the two recorded contacts.
+		relay.setIntValue(0);
+		# Both flash rates drive the same pair of recorded relay contacts.
+		var setPhase = func(phase, emergency = 0) {
+			if (emergency and !lightingBus.getBoolValue()) phase = 0;
+			left.lamp.setBoolValue(phase == 1 and (emergency or left.powered.getBoolValue()));
+			right.lamp.setBoolValue(phase == 1 and (emergency or right.powered.getBoolValue()));
+			relay.setIntValue(phase);
+		};
+		# Successive clicks in indicatorFlashing.wav are 0.4 seconds apart.
+		var timer = maketimer(0.4, func { setPhase(-relay.getValue()); });
+		timer.simulatedTime = 1;
+		# The emergency stop signal flashes both sides at 4 Hz regardless of the stalk.
+		var signalTimer = maketimer(0.125, func {
+			setPhase(relay.getValue() == 1 ? -1 : 1, 1);
+		});
+		signalTimer.simulatedTime = 1;
+		var refresh = func {
+			if (signalTimer.isRunning) return;
+			var phase = relay.getValue();
+			if (left.powered.getBoolValue() or right.powered.getBoolValue()) {
+				if (!timer.isRunning) {
+					phase = 1;
+					timer.start();
+				}
+			} else {
+				if (timer.isRunning) timer.stop();
+				# Release a closed contact even if the fast timer was the last one running.
+				if (phase == 1) phase = -1;
+			}
+			setPhase(phase);
+		};
+		setlistener(left.powered, refresh, 0, 0);
+		setlistener(right.powered, refresh, 1, 0);
+		m.emergencyStopSignal = func(on) {
+			if (on == signalTimer.isRunning) return;
+			if (on) {
+				if (timer.isRunning) timer.stop();
+				setPhase(1, 1);
+				signalTimer.start();
+			} else {
+				signalTimer.stop();
+				refresh();
+			}
+		};
 
         m.stalkPosition = vInfo.lighting.indicator.getNode("stalk-position-norm", 1);
         m.stalkPosition.setDoubleValue(0);
@@ -397,7 +391,7 @@ var IndicatorController = {
         me.toggleStalk(1);
     },
 
-    # quiet: switched by a system rather than the driver's button, so no click
+	# Automatic activation skips the button sound. The relay still follows the lamps.
     falseLightOn: func(quiet=0){
         if(!quiet and isInternalView()) playAudio("electric_handbrake.wav");
         me.falseLight = 1;

@@ -411,6 +411,78 @@
             </volume>
         </abs>
 
+		<!-- The blade changes direction halfway through a sweep. Only a full stop adds a park sound. -->
+		<wiper include="wiper-front.xml">
+			<name>wiper-front-dry-out</name>
+			<path>Aircraft/followme_e-tron/Sounds/wiper-front-dry-out.wav</path>
+			<condition>
+				<equals><property>controls/wiper/frontwiper/sound</property><value>dry-out</value></equals>
+			</condition>
+		</wiper>
+		<wiper include="wiper-front.xml">
+			<name>wiper-front-dry-back</name>
+			<path>Aircraft/followme_e-tron/Sounds/wiper-front-dry-back.wav</path>
+			<condition>
+				<equals><property>controls/wiper/frontwiper/sound</property><value>dry-back</value></equals>
+			</condition>
+		</wiper>
+		<wiper include="wiper-front.xml">
+			<name>wiper-front-wet-out</name>
+			<path>Aircraft/followme_e-tron/Sounds/wiper-front-wet-out.wav</path>
+			<condition>
+				<equals><property>controls/wiper/frontwiper/sound</property><value>wet-out</value></equals>
+			</condition>
+		</wiper>
+		<wiper include="wiper-front.xml">
+			<name>wiper-front-wet-back</name>
+			<path>Aircraft/followme_e-tron/Sounds/wiper-front-wet-back.wav</path>
+			<condition>
+				<equals><property>controls/wiper/frontwiper/sound</property><value>wet-back</value></equals>
+			</condition>
+		</wiper>
+		<wiper include="wiper-front.xml">
+			<name>wiper-front-park</name>
+			<path>Aircraft/followme_e-tron/Sounds/wiper-park.wav</path>
+			<condition>
+				<equals><property>controls/wiper/frontwiper/sound</property><value>park</value></equals>
+			</condition>
+		</wiper>
+		<wiper include="wiper-rear.xml">
+			<name>wiper-rear-dry-out</name>
+			<path>Aircraft/followme_e-tron/Sounds/wiper-rear-dry-out.wav</path>
+			<condition>
+				<equals><property>controls/wiper/rearwiper/sound</property><value>dry-out</value></equals>
+			</condition>
+		</wiper>
+		<wiper include="wiper-rear.xml">
+			<name>wiper-rear-dry-back</name>
+			<path>Aircraft/followme_e-tron/Sounds/wiper-rear-dry-back.wav</path>
+			<condition>
+				<equals><property>controls/wiper/rearwiper/sound</property><value>dry-back</value></equals>
+			</condition>
+		</wiper>
+		<wiper include="wiper-rear.xml">
+			<name>wiper-rear-wet-out</name>
+			<path>Aircraft/followme_e-tron/Sounds/wiper-rear-wet-out.wav</path>
+			<condition>
+				<equals><property>controls/wiper/rearwiper/sound</property><value>wet-out</value></equals>
+			</condition>
+		</wiper>
+		<wiper include="wiper-rear.xml">
+			<name>wiper-rear-wet-back</name>
+			<path>Aircraft/followme_e-tron/Sounds/wiper-rear-wet-back.wav</path>
+			<condition>
+				<equals><property>controls/wiper/rearwiper/sound</property><value>wet-back</value></equals>
+			</condition>
+		</wiper>
+		<wiper include="wiper-rear.xml">
+			<name>wiper-rear-park</name>
+			<path>Aircraft/followme_e-tron/Sounds/wiper-park.wav</path>
+			<condition>
+				<equals><property>controls/wiper/rearwiper/sound</property><value>park</value></equals>
+			</condition>
+		</wiper>
+
         <horn>
             <name>horn</name>
             <mode>looped</mode>
