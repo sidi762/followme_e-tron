@@ -4,6 +4,18 @@ See More: https://wiki.flightgear.org/Follow_me_e-tron
 
 ![Preview](https://github.com/WEIHAOLEE/followme_e-tron/raw/master/preview-etron.png)
 
+## FlightGear Next version
+This branch (`fgnext-pbr`) is drawn for the HDR/PBR pipeline of FlightGear Next and needs 2024.2 or later. For 2024.1 use `master`.
+
+* Two-layer car paint: solid, metallic or matte pigment under a clear coat, and bare grained plastic on bumpers and sills.  
+* Rounded body with real gaps around doors, hood, bumpers and the sliding door.  
+* Lamps with reflectors behind fluted glass, physical brightness, and displays that dim at night.  
+* Leather, Alcantara, cloth, brushed metal and glass in all cabins.  
+* Rain on physically reflecting windows, and light from the ground that FlightGear's environment map lacks.  
+
+Tyre smoke and spray do not show, as FlightGear Next has no particles in this pipeline yet.  
+How the models and textures are built: [dev/next/README.md](dev/next/README.md)
+
 ## Features  
 Being the very first electric car in FlightGear, the Follow me e-tron features a realistic electric supercar driving experience while having an exterior of the classic Renault Kangoo I Follow me vehicle.  
 

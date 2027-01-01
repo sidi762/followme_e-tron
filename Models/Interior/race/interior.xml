@@ -1,6 +1,6 @@
-<PropertyList>
+<PropertyList include="Aircraft/followme_e-tron/Models/Effects/pbr/materials.xml">
 
-<path>interior.ac</path>
+<path>interior-next.ac</path>
 
 
 
@@ -93,24 +93,22 @@
 
 <!-- Indicator -->
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>inside_indicater_left</object-name>
- <emission>
-  <red>0.33</red>
-  <green>1.0</green>
-  <blue>0</blue>
-  <factor-prop>sim/multiplay/generic/int[0]</factor-prop>
- </emission>
+ <emissive-factor>
+ 	<red><expression><product><property>sim/multiplay/generic/int[0]</property><value>0.33</value></product></expression></red>
+ 	<green><expression><property>sim/multiplay/generic/int[0]</property></expression></green>
+ 	<blue>0</blue>
+ </emissive-factor>
 </animation>
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>inside_indicater_right</object-name>
- <emission>
-  <red>0.33</red>
-  <green>1.0</green>
-  <blue>0</blue>
-  <factor-prop>sim/multiplay/generic/int[1]</factor-prop>
- </emission>
+ <emissive-factor>
+ 	<red><expression><product><property>sim/multiplay/generic/int[1]</property><value>0.33</value></product></expression></red>
+ 	<green><expression><property>sim/multiplay/generic/int[1]</property></expression></green>
+ 	<blue>0</blue>
+ </emissive-factor>
 </animation>
 <animation>
 		<type>pick</type>
@@ -125,7 +123,7 @@
 		</action>
 </animation>
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>doubleflash</object-name>
  <condition>
      <and>
@@ -139,12 +137,11 @@
         </equals>
     </and>
  </condition>
- <emission>
-  <red>0.1</red>
-  <green>0</green>
-  <blue>0</blue>
-  <factor-prop>sim/multiplay/generic/int[1]</factor-prop>
- </emission>
+ <emissive-factor>
+ 	<red><expression><product><property>sim/multiplay/generic/int[1]</property><value>0.1</value></product></expression></red>
+ 	<green>0</green>
+ 	<blue>0</blue>
+ </emissive-factor>
 </animation>
 
 <!-- Accelerator -->
@@ -182,6 +179,6 @@
 	</animation>
 	<model>
 		<name>rearview-mirror</name>
-		<path>Aircraft/followme_e-tron/Models/Interior/rearview_mirror.ac</path>
+		<path>Aircraft/followme_e-tron/Models/Interior/rearview_mirror.xml</path>
 	</model>
 </PropertyList>

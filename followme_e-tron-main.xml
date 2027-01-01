@@ -2,6 +2,8 @@
 
 <PropertyList>
 	<sim>
+		<!-- This version draws with the HDR/PBR pipeline of FlightGear Next only -->
+		<minimum-fg-version>2024.2.0</minimum-fg-version>
 
 		<author>Gijs de Rooy, 梁思地/Sidi Liang, 罗启元/Qiyuan Luo, ValKmjolnir, 李维昊/Weihao Li, Marsdolphin</author>
 

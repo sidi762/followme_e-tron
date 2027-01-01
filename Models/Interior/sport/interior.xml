@@ -1,6 +1,6 @@
-<PropertyList>
+<PropertyList include="Aircraft/followme_e-tron/Models/Effects/pbr/materials.xml">
 
-<path>interior.ac</path>
+<path>interior-next.ac</path>
 
 
 
@@ -76,7 +76,7 @@
 			<value>1</value>
 		</equals>
     </condition>
-  <path>Aircraft/followme_e-tron/Models/Interior/mug/mug.ac</path>
+  <path>Aircraft/followme_e-tron/Models/Interior/mug/mug.xml</path>
   <name>mug</name>
   <offsets>
       <x-m>1.55</x-m>
@@ -127,7 +127,7 @@
 		</action>
 </animation>
 <animation>
-    <type>material</type>
+    <type>pbr</type>
     <object-name>handbrake.001</object-name>
     <condition>
 	       <equals>
@@ -135,10 +135,10 @@
 	                 <value>1</value>
 	       </equals>
     </condition>
-    <texture>../Instruments/parkingbrake/parkingbrake_LIT.png</texture>
+    <base-color-texture>../Instruments/parkingbrake/parkingbrake_LIT.png</base-color-texture>
 </animation>
 <animation>
-     <type>material</type>
+     <type>pbr</type>
      <object-name>handbrake.001</object-name>
      <condition>
          <equals>
@@ -146,7 +146,7 @@
 	 	     <value>0</value>
 	     </equals>
      </condition>
-     <texture>../Instruments/parkingbrake/parkingbrake.png</texture>
+     <base-color-texture>../Instruments/parkingbrake/parkingbrake.png</base-color-texture>
 </animation>
 
 <!-- switch for horn -->
@@ -266,11 +266,9 @@
 	</animation>
 	<animation include="../display-power.xml">
 		<object-name>screen</object-name>
-		<ambient><red>1</red><green>1</green><blue>1</blue></ambient>
-		<emission><red>0.6</red><green>0.6</green><blue>0.6</blue></emission>
 	</animation>
 	<model>
 		<name>rearview-mirror</name>
-		<path>Aircraft/followme_e-tron/Models/Interior/rearview_mirror.ac</path>
+		<path>Aircraft/followme_e-tron/Models/Interior/rearview_mirror.xml</path>
 	</model>
 </PropertyList>

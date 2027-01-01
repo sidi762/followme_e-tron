@@ -14,7 +14,7 @@
 	</animation>
 
 	<animation>
-		<type>material</type>
+		<type>pbr</type>
 		<object-name>esc_switch</object-name>
 		<condition>
 			<and>
@@ -25,11 +25,11 @@
 				</equals>
 			</and>
 		</condition>
-		<texture>control_LIT.png</texture>
+		<base-color-texture>control_LIT.png</base-color-texture>
 	</animation>
 
 	<animation>
-		<type>material</type>
+		<type>pbr</type>
 		<object-name>esc_switch</object-name>
 		<condition>
 			<and>
@@ -40,6 +40,6 @@
 				</equals>
 			</and>
 		</condition>
-		<texture>control.png</texture>
+		<base-color-texture>control.png</base-color-texture>
 	</animation>
 </PropertyList>

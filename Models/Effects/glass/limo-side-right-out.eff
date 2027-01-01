@@ -7,5 +7,24 @@
         <is-exterior type="int">1</is-exterior>
         <tint-alpha type="float">0.56</tint-alpha>
         <rear-pivot-x type="float">5.293658</rear-pivot-x>
+        <texture n="5">
+          <type>3d</type>
+          <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+          <filter>linear</filter>
+          <wrap-s>clamp-to-edge</wrap-s>
+          <wrap-t>clamp-to-edge</wrap-t>
+          <wrap-r>clamp-to-edge</wrap-r>
+          <internal-format>normalized</internal-format>
+        </texture>
+        <texture n="7">
+          <type>3d</type>
+          <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+          <filter>linear</filter>
+          <wrap-s>clamp-to-edge</wrap-s>
+          <wrap-t>clamp-to-edge</wrap-t>
+          <wrap-r>clamp-to-edge</wrap-r>
+          <internal-format>normalized</internal-format>
+        </texture>
+        <ao-length type="float">5.9</ao-length>
     </parameters>
 </PropertyList>

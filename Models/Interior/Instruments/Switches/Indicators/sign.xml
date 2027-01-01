@@ -1,21 +1,17 @@
 <?xml version="1.0"?>
-<PropertyList>
+<PropertyList include="Aircraft/followme_e-tron/Models/Effects/pbr/instrument-material.xml">
   
   <path>sign.ac</path>
   
-  <animation>
-    <type>material</type>
-    <object-name>face</object-name>
-  </animation>
+  
   
   <animation> 
-    <type>material</type>
-    <emission> 
-      <factor-prop>controls/switches/gauge-light</factor-prop>
-      <red>1.0</red>
-      <green>1.0</green>
-      <blue>1.0</blue>
-    </emission>
+    <type>pbr</type>
+    <emissive-factor>
+    	<red><expression><property>controls/switches/gauge-light</property></expression></red>
+    	<green><expression><property>controls/switches/gauge-light</property></expression></green>
+    	<blue><expression><property>controls/switches/gauge-light</property></expression></blue>
+    </emissive-factor>
   </animation>
   
   </PropertyList>

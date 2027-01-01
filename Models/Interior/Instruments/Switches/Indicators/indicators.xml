@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<PropertyList>
+<PropertyList include="Aircraft/followme_e-tron/Models/Effects/pbr/instrument-material.xml">
 
   <path>switch.ac</path>
 

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The halo of the rotating beacons: nothing but light, shaped by the picture's alpha -->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/glow</name>
+  <inherits-from>Effects/model-pbr-transparent</inherits-from>
+  <parameters>
+    <base-color-factor type="vec4d">0.0 0.0 0.0 1.0</base-color-factor>
+    <metallic-factor type="float">0.0</metallic-factor>
+    <roughness-factor type="float">1.0</roughness-factor>
+    <texture n="3">
+      <type>2d</type>
+      <image>Aircraft/followme_e-tron/Models/warninglight.png</image>
+      <filter>linear-mipmap-linear</filter>
+      <wrap-s>clamp-to-edge</wrap-s>
+      <wrap-t>clamp-to-edge</wrap-t>
+    </texture>
+    <emissive-factor type="vec3d">30.0 30.0 30.0</emissive-factor>
+  </parameters>
+</PropertyList>

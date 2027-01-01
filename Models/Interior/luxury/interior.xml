@@ -1,6 +1,6 @@
-<PropertyList>
+<PropertyList include="Aircraft/followme_e-tron/Models/Effects/pbr/materials.xml">
 
-<path>interior.ac</path>
+<path>interior-next.ac</path>
 
 
 
@@ -57,7 +57,7 @@
 			<value>1</value>
 		</equals>
     </condition>
-  <path>Aircraft/followme_e-tron/Models/Interior/mug/mug.ac</path>
+  <path>Aircraft/followme_e-tron/Models/Interior/mug/mug.xml</path>
   <name>mug</name>
   <offsets>
       <x-m>2.15</x-m>
@@ -98,7 +98,7 @@
 		</action>
 </animation>
 <animation>
-    <type>material</type>
+    <type>pbr</type>
     <object-name>autohold_switch</object-name>
     <condition>
 	       <equals>
@@ -106,10 +106,10 @@
 	                 <value>1</value>
 	       </equals>
     </condition>
-    <texture>autohold_switch_LIT.png</texture>
+    <base-color-texture>autohold_switch_LIT.png</base-color-texture>
 </animation>
 <animation>
-     <type>material</type>
+     <type>pbr</type>
      <object-name>autohold_switch</object-name>
      <condition>
          <equals>
@@ -117,11 +117,11 @@
 	 	     <value>0</value>
 	     </equals>
      </condition>
-     <texture>autohold_switch.png</texture>
+     <base-color-texture>autohold_switch.png</base-color-texture>
 </animation>
 
 <animation>
-     <type>material</type>
+     <type>pbr</type>
      <object-name>autohold_LIT</object-name>
      <condition>
          <equals>
@@ -129,10 +129,10 @@
 	 	     <value>1</value>
 	     </equals>
      </condition>
-     <texture>autohold_LIT.png</texture>
+     <base-color-texture>autohold_LIT.png</base-color-texture>
 </animation>
 <animation>
-     <type>material</type>
+     <type>pbr</type>
      <object-name>autohold_LIT</object-name>
      <condition>
          <equals>
@@ -140,7 +140,7 @@
 	 	     <value>0</value>
 	     </equals>
      </condition>
-     <texture>panel_black.png</texture>
+     <base-color-texture>panel_black.png</base-color-texture>
 </animation>
 
 
@@ -158,7 +158,7 @@
 		</action>
 </animation>
 <animation>
-    <type>material</type>
+    <type>pbr</type>
     <object-name>handbrake.001</object-name>
     <condition>
 	       <equals>
@@ -166,10 +166,10 @@
 	                 <value>1</value>
 	       </equals>
     </condition>
-    <texture>parkingbrake_LIT.png</texture>
+    <base-color-texture>parkingbrake_LIT.png</base-color-texture>
 </animation>
 <animation>
-     <type>material</type>
+     <type>pbr</type>
      <object-name>handbrake.001</object-name>
      <condition>
          <equals>
@@ -177,11 +177,11 @@
 	 	     <value>0</value>
 	     </equals>
      </condition>
-     <texture>parkingbrake.png</texture>
+     <base-color-texture>parkingbrake.png</base-color-texture>
 </animation>
 
 <animation>
-     <type>material</type>
+     <type>pbr</type>
      <object-name>handbrake_LIT</object-name>
      <condition>
          <equals>
@@ -189,10 +189,10 @@
 	 	     <value>1</value>
 	     </equals>
      </condition>
-     <texture>handbrake_LIT.png</texture>
+     <base-color-texture>handbrake_LIT.png</base-color-texture>
 </animation>
 <animation>
-     <type>material</type>
+     <type>pbr</type>
      <object-name>handbrake_LIT</object-name>
      <condition>
          <equals>
@@ -200,13 +200,13 @@
 	 	     <value>0</value>
 	     </equals>
      </condition>
-     <texture>panel_black.png</texture>
+     <base-color-texture>panel_black.png</base-color-texture>
 </animation>
 
 
 <!-- Headlight -->
 <animation>
-     <type>material</type>
+     <type>pbr</type>
      <object-name>headlight_LIT</object-name>
      <condition>
          <equals>
@@ -214,10 +214,10 @@
 	 	     <value>1</value>
 	     </equals>
      </condition>
-     <texture>headlight_LIT.png</texture>
+     <base-color-texture>headlight_LIT.png</base-color-texture>
 </animation>
 <animation>
-     <type>material</type>
+     <type>pbr</type>
      <object-name>headlight_LIT</object-name>
      <condition>
          <equals>
@@ -225,12 +225,12 @@
 	 	     <value>0</value>
 	     </equals>
      </condition>
-     <texture>panel_black.png</texture>
+     <base-color-texture>panel_black.png</base-color-texture>
 </animation>
 
 <!-- HighBeam -->
 <animation>
-     <type>material</type>
+     <type>pbr</type>
      <object-name>longheadlight_LIT</object-name>
      <condition>
          <equals>
@@ -238,10 +238,10 @@
 	 	     <value>1</value>
 	     </equals>
      </condition>
-     <texture>longheadlight_LIT.png</texture>
+     <base-color-texture>longheadlight_LIT.png</base-color-texture>
 </animation>
 <animation>
-     <type>material</type>
+     <type>pbr</type>
      <object-name>longheadlight_LIT</object-name>
      <condition>
          <equals>
@@ -249,29 +249,27 @@
 	 	     <value>0</value>
 	     </equals>
      </condition>
-     <texture>panel_black.png</texture>
+     <base-color-texture>panel_black.png</base-color-texture>
 </animation>
 
 <!-- Indicator -->
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>inside_indicater_left</object-name>
- <emission>
-  <red>0.33</red>
-  <green>1.0</green>
-  <blue>0</blue>
-  <factor-prop>sim/multiplay/generic/int[0]</factor-prop>
- </emission>
+ <emissive-factor>
+ 	<red><expression><product><property>sim/multiplay/generic/int[0]</property><value>0.33</value></product></expression></red>
+ 	<green><expression><property>sim/multiplay/generic/int[0]</property></expression></green>
+ 	<blue>0</blue>
+ </emissive-factor>
 </animation>
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>inside_indicater_right</object-name>
- <emission>
-  <red>0.33</red>
-  <green>1.0</green>
-  <blue>0</blue>
-  <factor-prop>sim/multiplay/generic/int[1]</factor-prop>
- </emission>
+ <emissive-factor>
+ 	<red><expression><product><property>sim/multiplay/generic/int[1]</property><value>0.33</value></product></expression></red>
+ 	<green><expression><property>sim/multiplay/generic/int[1]</property></expression></green>
+ 	<blue>0</blue>
+ </emissive-factor>
 </animation>
 <animation>
 		<type>pick</type>
@@ -286,7 +284,7 @@
 		</action>
 </animation>
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>doubleflash</object-name>
  <condition>
      <and>
@@ -300,12 +298,11 @@
         </equals>
     </and>
  </condition>
- <emission>
-  <red>0.1</red>
-  <green>0</green>
-  <blue>0</blue>
-  <factor-prop>sim/multiplay/generic/int[1]</factor-prop>
- </emission>
+ <emissive-factor>
+ 	<red><expression><product><property>sim/multiplay/generic/int[1]</property><value>0.1</value></product></expression></red>
+ 	<green>0</green>
+ 	<blue>0</blue>
+ </emissive-factor>
 </animation>
 
 <!-- storage_cover -->
@@ -399,9 +396,13 @@
 		<action><button>0</button><binding><command>nasal</command><script>followme.toggleStabilityControl()</script></binding></action>
 	</animation>
 	<animation>
-		<type>material</type><object-name>esc_switch</object-name>
+		<type>pbr</type><object-name>esc_switch</object-name>
 		<condition><and><property>sim/multiplay/generic/bool[13]</property><not><property>sim/multiplay/generic/bool[16]</property></not></and></condition>
-		<emission><red>0.85</red><green>0.45</green><blue>0.05</blue></emission>
+		<emissive-factor>
+			<red>0.85</red>
+			<green>0.45</green>
+			<blue>0.05</blue>
+		</emissive-factor>
 	</animation>
 	<animation>
 		<type>pick</type><object-name>headlight_level</object-name>
@@ -411,11 +412,9 @@
 	</animation>
 	<animation include="../display-power.xml">
 		<object-name>center_screen</object-name><object-name>rear_display</object-name><object-name>climate_panel</object-name>
-		<ambient><red>0.647</red><green>0.647</green><blue>0.647</blue></ambient>
-		<emission><red>0.651</red><green>0.651</green><blue>0.651</blue></emission>
 	</animation>
 	<model>
 		<name>rearview-mirror</name>
-		<path>Aircraft/followme_e-tron/Models/Interior/rearview_mirror.ac</path>
+		<path>Aircraft/followme_e-tron/Models/Interior/rearview_mirror.xml</path>
 	</model>
 </PropertyList>

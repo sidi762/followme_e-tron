@@ -7,10 +7,10 @@
         <object-name>warninglight</object-name>
     </animation>
 
-    <animation>
-        <type>alpha-test</type>
-        <alpha-factor>0.01</alpha-factor>
-    </animation>
+    <effect>
+        <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/glow</inherits-from>
+        <object-name>warninglight</object-name>
+    </effect>
 
 	<animation>
 		<type>select</type>

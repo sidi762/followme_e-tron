@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!-- Car Starter by Mars and sidi762. -->
-<PropertyList>
+<PropertyList include="Aircraft/followme_e-tron/Models/Effects/pbr/instrument-material.xml">
  <path>starter_luxury.ac</path>
 <!--Control-->
 <animation>

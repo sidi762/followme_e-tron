@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For people and small things around their own origin -->
+<PropertyList>
+  <effect n="900">
+    <default type="bool">true</default>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/plain</inherits-from>
+  </effect>
+</PropertyList>

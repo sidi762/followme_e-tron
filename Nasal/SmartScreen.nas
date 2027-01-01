@@ -163,7 +163,8 @@ var MovingMap = {
 		m.current.group.show();
 		m.buildOverlay(root);
 		# The AC3D mesh is named "box" like many other cabin parts.
-		display.addPlacement({texture:"screen_16_9.png","capture-events":1});
+		# FlightGear Next takes the kind of map here, no longer a file name, so name the object
+		display.addPlacement({node: "center_display", texture: "base-color", "capture-events": 1});
 		m.bindWheel(root);
 		root.addEventListener("mousedown",func(e) {
 			if (e.clientX >= 846 and e.clientY >= 162 and e.clientY <= 378)

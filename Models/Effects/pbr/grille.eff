@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Expanded metal over the air intakes -->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/grille</name>
+  <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/surface</inherits-from>
+  <parameters>
+    <metallic-factor type="float">0</metallic-factor>
+    <roughness-factor type="float">0.38</roughness-factor>
+    <grille-pitch type="float">0.016</grille-pitch>
+    <base-color-factor type="vec4d">0.045 0.046 0.048 1.0</base-color-factor>
+    <material-color-amount type="float">0.0</material-color-amount>
+  </parameters>
+</PropertyList>

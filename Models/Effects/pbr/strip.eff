@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Light strips of automatic driving and daytime running -->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/strip</name>
+  <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/surface</inherits-from>
+  <parameters>
+    <metallic-factor type="float">0</metallic-factor>
+    <roughness-factor type="float">0.22</roughness-factor>
+    <emissive-gain type="float">10</emissive-gain>
+  </parameters>
+</PropertyList>

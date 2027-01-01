@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<!-- Gives people2.ac its materials. FlightGear Next does not pass the
+     effects of the including model on to a mesh that is loaded directly. -->
+<PropertyList include="Aircraft/followme_e-tron/Models/Effects/pbr/plain-material.xml">
+	<path>people2.ac</path>
+</PropertyList>

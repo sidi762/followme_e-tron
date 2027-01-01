@@ -1,0 +1,908 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- materials.xml again for the limousine, with the ambient occlusion of its longer body. -->
+<PropertyList>
+  <effect n="900">
+    <default type="bool">true</default>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/trim</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="901">
+    <object-name>pbr:paint</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/paint</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="902">
+    <object-name>pbr:trim</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/trim</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="903">
+    <object-name>pbr:gloss-plastic</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/gloss-plastic</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="904">
+    <object-name>pbr:rubber</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/rubber</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="905">
+    <object-name>pbr:tyre</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/tyre</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="906">
+    <object-name>pbr:alloy</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/alloy</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="907">
+    <object-name>pbr:dark-metal</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/dark-metal</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="908">
+    <object-name>pbr:disc</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/disc</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="909">
+    <object-name>pbr:chrome</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/chrome</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="910">
+    <object-name>pbr:mirror</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/mirror</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="911">
+    <object-name>pbr:brushed</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/brushed</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="912">
+    <object-name>pbr:leather</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/leather</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="913">
+    <object-name>pbr:microfibre</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/microfibre</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="914">
+    <object-name>pbr:cloth</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/cloth</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="915">
+    <object-name>pbr:carpet</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/carpet</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="916">
+    <object-name>pbr:wood</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/wood</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="917">
+    <object-name>pbr:carbon</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/carbon</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="918">
+    <object-name>pbr:screen</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/screen</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="919">
+    <object-name>pbr:legend</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/legend</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="920">
+    <object-name>pbr:led-sign</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/led-sign</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="921">
+    <object-name>pbr:lamp-red</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/lamp-red</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="922">
+    <object-name>pbr:lamp-amber</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/lamp-amber</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="923">
+    <object-name>pbr:lamp-clear</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/lamp-clear</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="924">
+    <object-name>pbr:strip</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/strip</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="925">
+    <object-name>pbr:instrument</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/instrument</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="926">
+    <object-name>pbr:plate</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/plate</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="927">
+    <object-name>pbr:cabin-light</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/cabin-light</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="928">
+    <object-name>pbr:head-lamp</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/head-lamp</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="929">
+    <object-name>pbr:grille</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/grille</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="930">
+    <object-name>pbr:seat-leather</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/seat-leather</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="931">
+    <object-name>pbr:seat-microfibre</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/seat-microfibre</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="932">
+    <object-name>pbr:satin</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/satin</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="933">
+    <object-name>pbr:headliner</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/headliner</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="934">
+    <object-name>pbr:door-trim</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/door-trim</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="935">
+    <object-name>pbr:cabin-mirror</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/cabin-mirror</inherits-from>
+    <parameters>
+      <texture n="5">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-pos.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <texture n="7">
+        <type>3d</type>
+        <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-limo-neg.png</image>
+        <filter>linear</filter>
+        <wrap-s>clamp-to-edge</wrap-s>
+        <wrap-t>clamp-to-edge</wrap-t>
+        <wrap-r>clamp-to-edge</wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture>
+      <ao-length type="float">5.9</ao-length>
+    </parameters>
+  </effect>
+  <effect n="936">
+    <object-name>pbr:clear</object-name>
+    <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/clear</inherits-from>
+  </effect>
+</PropertyList>

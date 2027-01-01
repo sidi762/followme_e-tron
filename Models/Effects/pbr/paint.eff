@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Car paint in two layers. The pigment goes to the G-buffer like any opaque
+    surface. The forward pass then lays the clear coat over it, which the
+    G-buffer has no room for: it mirrors sky, ground and sun sharply over the
+    soft color below.
+
+    Texture 0 is the livery. Its alpha channel selects the finish: 255 solid,
+    128 metallic, 64 matte, 16 bare plastic (dev/next/paint_finish.py sets it).
+-->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/paint</name>
+  <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/surface</inherits-from>
+
+  <parameters>
+    <texture n="4">
+      <type>2d</type>
+      <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/grain.png</image>
+      <filter>linear-mipmap-linear</filter>
+      <wrap-s>repeat</wrap-s>
+      <wrap-t>repeat</wrap-t>
+      <internal-format>normalized</internal-format>
+    </texture>
+    <coat-roughness type="float">0.065</coat-roughness>
+    <!-- Dust on the lower body, 0 is freshly washed -->
+    <road-film type="float">0.22</road-film>
+    <!-- Lifts the coat off the pigment, in meters, so that both pass the depth test -->
+    <coat-offset type="float">-0.0006</coat-offset>
+    <!-- shadows.glsl -->
+    <show-shadow-cascades>
+      <use>/sim/rendering/hdr/debug/show-shadow-cascades</use>
+    </show-shadow-cascades>
+    <normal-bias>
+      <use>/sim/rendering/hdr/shadows/normal-bias</use>
+    </normal-bias>
+    <sss-enabled>
+      <use>/sim/rendering/hdr/shadows/sss-enabled</use>
+    </sss-enabled>
+    <sss-step-count>
+      <use>/sim/rendering/hdr/shadows/sss-step-count</use>
+    </sss-step-count>
+    <sss-max-distance>
+      <use>/sim/rendering/hdr/shadows/sss-max-distance</use>
+    </sss-max-distance>
+    <sss-depth-bias>
+      <use>/sim/rendering/hdr/shadows/sss-depth-bias</use>
+    </sss-depth-bias>
+    <!-- exposure.glsl -->
+    <exposure-compensation>
+      <use>/sim/rendering/hdr/exposure-compensation</use>
+    </exposure-compensation>
+  </parameters>
+
+  <technique n="109">
+    <pass>
+      <program>
+        <fragment-shader n="0">Aircraft/followme_e-tron/Models/Effects/Shaders/pbr-paint.frag</fragment-shader>
+        <fragment-shader n="21">Aircraft/followme_e-tron/Models/Effects/Shaders/pbr-paint-common.glsl</fragment-shader>
+      </program>
+      <uniform n="310">
+        <name>road_film_amount</name>
+        <type>float</type>
+        <value><use>road-film</use></value>
+      </uniform>
+    </pass>
+  </technique>
+
+  <technique n="128">
+    <scheme>hdr-forward</scheme>
+    <pass>
+      <depth>
+        <enabled>true</enabled>
+        <function>lequal</function>
+        <write-mask>false</write-mask>
+      </depth>
+      <!-- The color is premultiplied -->
+      <blend>
+        <active>true</active>
+        <source-rgb>one</source-rgb>
+        <destination-rgb>one-minus-src-alpha</destination-rgb>
+        <source-alpha>one-minus-dst-alpha</source-alpha>
+        <destination-alpha>one</destination-alpha>
+      </blend>
+      <!-- Before the windows and everything else that is transparent -->
+      <render-bin>
+        <bin-number>5</bin-number>
+        <bin-name>RenderBin</bin-name>
+      </render-bin>
+      <cull-face><use>cull-face</use></cull-face>
+      <define n="0">
+        <name>FORWARD_PASS</name>
+      </define>
+      <define n="1">
+        <name>BLEND_PREMULTIPLIED</name>
+      </define>
+      <texture-unit n="0">
+        <unit>0</unit>
+        <type><use>texture[0]/type</use></type>
+        <image><use>texture[0]/image</use></image>
+        <filter><use>texture[0]/filter</use></filter>
+        <wrap-s><use>texture[0]/wrap-s</use></wrap-s>
+        <wrap-t><use>texture[0]/wrap-t</use></wrap-t>
+      </texture-unit>
+      <texture-unit n="4">
+        <unit>4</unit>
+        <type><use>texture[5]/type</use></type>
+        <image><use>texture[5]/image</use></image>
+        <filter><use>texture[5]/filter</use></filter>
+        <wrap-s><use>texture[5]/wrap-s</use></wrap-s>
+        <wrap-t><use>texture[5]/wrap-t</use></wrap-t>
+        <wrap-r><use>texture[5]/wrap-r</use></wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture-unit>
+      <texture-unit n="5">
+        <unit>5</unit>
+        <type><use>texture[7]/type</use></type>
+        <image><use>texture[7]/image</use></image>
+        <filter><use>texture[7]/filter</use></filter>
+        <wrap-s><use>texture[7]/wrap-s</use></wrap-s>
+        <wrap-t><use>texture[7]/wrap-t</use></wrap-t>
+        <wrap-r><use>texture[7]/wrap-r</use></wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture-unit>
+      <program>
+        <vertex-shader>Aircraft/followme_e-tron/Models/Effects/Shaders/pbr-surface.vert</vertex-shader>
+        <vertex-shader>Shaders/HDR/logarithmic_depth.glsl</vertex-shader>
+        <vertex-shader>Shaders/HDR/aerial_perspective.glsl</vertex-shader>
+        <vertex-shader>Shaders/HDR/mvr.vert</vertex-shader>
+        <fragment-shader>Aircraft/followme_e-tron/Models/Effects/Shaders/pbr-clearcoat.frag</fragment-shader>
+        <fragment-shader>Aircraft/followme_e-tron/Models/Effects/Shaders/pbr-paint-common.glsl</fragment-shader>
+        <fragment-shader>Aircraft/followme_e-tron/Models/Effects/Shaders/pbr-common.glsl</fragment-shader>
+        <fragment-shader>Shaders/HDR/normalmap.glsl</fragment-shader>
+        <fragment-shader>Shaders/HDR/color.glsl</fragment-shader>
+        <fragment-shader>Shaders/HDR/math.glsl</fragment-shader>
+        <fragment-shader>Shaders/HDR/logarithmic_depth.glsl</fragment-shader>
+        <fragment-shader>Shaders/HDR/shading_transparent.glsl</fragment-shader>
+        <fragment-shader>Shaders/HDR/surface.glsl</fragment-shader>
+        <fragment-shader>Shaders/HDR/ibl.glsl</fragment-shader>
+        <fragment-shader>Shaders/HDR/shadows.glsl</fragment-shader>
+        <fragment-shader>Shaders/HDR/sun.glsl</fragment-shader>
+        <fragment-shader>Shaders/HDR/aerial_perspective.glsl</fragment-shader>
+        <fragment-shader>Shaders/HDR/atmos_spectral.glsl</fragment-shader>
+        <fragment-shader>Shaders/HDR/exposure.glsl</fragment-shader>
+        <fragment-shader>Shaders/HDR/forward_pack.glsl</fragment-shader>
+        <fragment-shader>Shaders/HDR/mvr.frag</fragment-shader>
+      </program>
+      <uniform n="300">
+        <name>base_color_tex</name>
+        <type>sampler-2d</type>
+        <value type="int">0</value>
+      </uniform>
+      <uniform n="301">
+        <name>ao_pos_tex</name>
+        <type>sampler-3d</type>
+        <value type="int">4</value>
+      </uniform>
+      <uniform n="302">
+        <name>ao_neg_tex</name>
+        <type>sampler-3d</type>
+        <value type="int">5</value>
+      </uniform>
+      <uniform n="303">
+        <name>ao_constant</name>
+        <type>float</type>
+        <value><use>ao-constant</use></value>
+      </uniform>
+      <uniform n="329">
+        <name>ao_length</name>
+        <type>float</type>
+        <value><use>ao-length</use></value>
+      </uniform>
+      <uniform n="330">
+        <name>ground_light_r</name>
+        <type>float</type>
+        <value><use>ground-light-r</use></value>
+      </uniform>
+      <uniform n="331">
+        <name>ground_light_g</name>
+        <type>float</type>
+        <value><use>ground-light-g</use></value>
+      </uniform>
+      <uniform n="332">
+        <name>ground_light_b</name>
+        <type>float</type>
+        <value><use>ground-light-b</use></value>
+      </uniform>
+      <uniform n="304">
+        <name>coat_roughness</name>
+        <type>float</type>
+        <value><use>coat-roughness</use></value>
+      </uniform>
+      <uniform n="305">
+        <name>road_film_amount</name>
+        <type>float</type>
+        <value><use>road-film</use></value>
+      </uniform>
+      <uniform n="306">
+        <name>depthOffset</name>
+        <type>float</type>
+        <value><use>coat-offset</use></value>
+      </uniform>
+      <uniform n="307">
+        <name>flip_vertically</name>
+        <type>bool</type>
+        <value><use>flip-vertically</use></value>
+      </uniform>
+      <!-- shadows.glsl -->
+      <uniform>
+        <name>cloud_shadow_map</name>
+        <type>sampler-2d-array</type>
+        <value type="int">6</value>
+      </uniform>
+      <uniform>
+        <name>shadow_tex</name>
+        <type>sampler-2d-shadow</type>
+        <value type="int">10</value>
+      </uniform>
+      <uniform>
+        <name>debug_shadow_cascades</name>
+        <type>bool</type>
+        <value><use>show-shadow-cascades</use></value>
+      </uniform>
+      <uniform>
+        <name>normal_bias</name>
+        <type>float</type>
+        <value><use>normal-bias</use></value>
+      </uniform>
+      <uniform>
+        <name>sss_enabled</name>
+        <type>bool</type>
+        <value><use>sss-enabled</use></value>
+      </uniform>
+      <uniform>
+        <name>sss_step_count</name>
+        <type>int</type>
+        <value><use>sss-step-count</use></value>
+      </uniform>
+      <uniform>
+        <name>sss_max_distance</name>
+        <type>float</type>
+        <value><use>sss-max-distance</use></value>
+      </uniform>
+      <uniform>
+        <name>sss_depth_bias</name>
+        <type>float</type>
+        <value><use>sss-depth-bias</use></value>
+      </uniform>
+      <!-- ibl.glsl -->
+      <uniform>
+        <name>dfg_tex</name>
+        <type>sampler-2d</type>
+        <value type="int">8</value>
+      </uniform>
+      <uniform>
+        <name>prefiltered_envmap_tex</name>
+        <type>sampler-cube</type>
+        <value type="int">9</value>
+      </uniform>
+      <!-- aerial_perspective.glsl -->
+      <uniform>
+        <name>aerial_perspective_tex</name>
+        <type>sampler-3d</type>
+        <value type="int">11</value>
+      </uniform>
+      <!-- sun.glsl -->
+      <uniform>
+        <name>transmittance_tex</name>
+        <type>sampler-2d</type>
+        <value type="int">12</value>
+      </uniform>
+      <!-- exposure.glsl -->
+      <uniform>
+        <name>lum_tex</name>
+        <type>sampler-2d</type>
+        <value type="int">14</value>
+      </uniform>
+      <uniform>
+        <name>exposure_compensation</name>
+        <type>float</type>
+        <value><use>exposure-compensation</use></value>
+      </uniform>
+      <!-- forward_pack.glsl -->
+      <uniform>
+        <name>clouds_depth_tex</name>
+        <type>sampler-2d</type>
+        <value type="int">15</value>
+      </uniform>
+    </pass>
+  </technique>
+</PropertyList>

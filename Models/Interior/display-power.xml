@@ -1,11 +1,9 @@
 <PropertyList>
-	<!-- Displays go black with the drive. A cabin adds its object names and the
-	     ambient and emission levels its displays have when lit. -->
-	<type>material</type>
-	<ambient><factor-prop>sim/multiplay/generic/bool[20]</factor-prop></ambient>
-	<diffuse>
-		<red>1</red><green>1</green><blue>1</blue>
-		<factor-prop>sim/multiplay/generic/bool[20]</factor-prop>
-	</diffuse>
-	<emission><factor-prop>sim/multiplay/generic/bool[20]</factor-prop></emission>
+	<!-- Displays go black with the drive, and dim in the dark. A cabin adds its object names. -->
+	<type>pbr</type>
+	<emissive-factor>
+		<red><expression><product><property>sim/multiplay/generic/bool[20]</property><table><property>/sim/time/sun-angle-rad</property><entry><ind>1.45</ind><dep>1.0</dep></entry><entry><ind>1.68</ind><dep>0.05</dep></entry></table></product></expression></red>
+		<green><expression><product><property>sim/multiplay/generic/bool[20]</property><table><property>/sim/time/sun-angle-rad</property><entry><ind>1.45</ind><dep>1.0</dep></entry><entry><ind>1.68</ind><dep>0.05</dep></entry></table></product></expression></green>
+		<blue><expression><product><property>sim/multiplay/generic/bool[20]</property><table><property>/sim/time/sun-angle-rad</property><entry><ind>1.45</ind><dep>1.0</dep></entry><entry><ind>1.68</ind><dep>0.05</dep></entry></table></product></expression></blue>
+	</emissive-factor>
 </PropertyList>

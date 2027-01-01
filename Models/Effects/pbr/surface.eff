@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Base of every opaque FollowMe material in FlightGear's HDR pipeline.
+
+    It extends Effects/model-pbr, so its textures, factors and the "pbr"
+    animation work the same way, and adds:
+      - the color of the AC3D material (material-color-amount, 0 to 1)
+      - a detail texture for the grain, projected along the car's axes because
+        most parts have no texture coordinates (detail-scale is in tiles per
+        meter, 0 turns it off; slope, roughness and brightness set how much
+        each of its channels does)
+      - ambient occlusion baked over the volume of the car (ao-constant at 0 or
+        more replaces it on parts that are modelled around their own origin)
+      - emissive-gain: emissive colors count in units of 683 cd/m2, and the
+        picture in texture 0 lights up with them
+
+    The materials in this folder only set these parameters. materials.xml ties
+    them to the groups that dev/next/build_models.py puts around the objects.
+-->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/surface</name>
+  <inherits-from>Effects/model-pbr</inherits-from>
+
+  <parameters>
+    <metallic-factor type="float">0.0</metallic-factor>
+    <roughness-factor type="float">0.5</roughness-factor>
+    <emissive-gain type="float">1.0</emissive-gain>
+    <material-color-amount type="float">1.0</material-color-amount>
+    <detail-scale type="float">0.0</detail-scale>
+    <detail-slope type="float">0.0</detail-slope>
+    <detail-roughness type="float">0.0</detail-roughness>
+    <detail-brightness type="float">0.0</detail-brightness>
+    <picture-amount type="float">1.0</picture-amount>
+    <turned type="bool">false</turned>
+    <cabin-mirror type="bool">false</cabin-mirror>
+    <grille-pitch type="float">0.0</grille-pitch>
+    <ao-constant type="float">-1.0</ao-constant>
+    <ao-length type="float">4.4</ao-length>
+    <ground-light-r><use>/environment/followme-ground/red</use></ground-light-r>
+    <ground-light-g><use>/environment/followme-ground/green</use></ground-light-g>
+    <ground-light-b><use>/environment/followme-ground/blue</use></ground-light-b>
+    <texture n="4">
+      <type>2d</type>
+      <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/rough.png</image>
+      <filter>linear-mipmap-linear</filter>
+      <wrap-s>repeat</wrap-s>
+      <wrap-t>repeat</wrap-t>
+      <internal-format>normalized</internal-format>
+    </texture>
+    <texture n="5">
+      <type>3d</type>
+      <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-pos.png</image>
+      <filter>linear</filter>
+      <wrap-s>clamp-to-edge</wrap-s>
+      <wrap-t>clamp-to-edge</wrap-t>
+      <wrap-r>clamp-to-edge</wrap-r>
+      <internal-format>normalized</internal-format>
+    </texture>
+    <texture n="7">
+      <type>3d</type>
+      <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-neg.png</image>
+      <filter>linear</filter>
+      <wrap-s>clamp-to-edge</wrap-s>
+      <wrap-t>clamp-to-edge</wrap-t>
+      <wrap-r>clamp-to-edge</wrap-r>
+      <internal-format>normalized</internal-format>
+    </texture>
+  </parameters>
+
+  <technique n="109">
+    <pass>
+      <texture-unit n="4">
+        <unit>4</unit>
+        <type><use>texture[4]/type</use></type>
+        <image><use>texture[4]/image</use></image>
+        <filter><use>texture[4]/filter</use></filter>
+        <wrap-s><use>texture[4]/wrap-s</use></wrap-s>
+        <wrap-t><use>texture[4]/wrap-t</use></wrap-t>
+        <internal-format>normalized</internal-format>
+      </texture-unit>
+      <texture-unit n="5">
+        <unit>5</unit>
+        <type><use>texture[5]/type</use></type>
+        <image><use>texture[5]/image</use></image>
+        <filter><use>texture[5]/filter</use></filter>
+        <wrap-s><use>texture[5]/wrap-s</use></wrap-s>
+        <wrap-t><use>texture[5]/wrap-t</use></wrap-t>
+        <wrap-r><use>texture[5]/wrap-r</use></wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture-unit>
+      <texture-unit n="7">
+        <unit>7</unit>
+        <type><use>texture[7]/type</use></type>
+        <image><use>texture[7]/image</use></image>
+        <filter><use>texture[7]/filter</use></filter>
+        <wrap-s><use>texture[7]/wrap-s</use></wrap-s>
+        <wrap-t><use>texture[7]/wrap-t</use></wrap-t>
+        <wrap-r><use>texture[7]/wrap-r</use></wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture-unit>
+      <program>
+        <vertex-shader n="0">Aircraft/followme_e-tron/Models/Effects/Shaders/pbr-surface.vert</vertex-shader>
+        <fragment-shader n="0">Aircraft/followme_e-tron/Models/Effects/Shaders/pbr-surface.frag</fragment-shader>
+        <fragment-shader n="20">Aircraft/followme_e-tron/Models/Effects/Shaders/pbr-common.glsl</fragment-shader>
+      </program>
+      <uniform n="300">
+        <name>detail_tex</name>
+        <type>sampler-2d</type>
+        <value type="int">4</value>
+      </uniform>
+      <uniform n="301">
+        <name>ao_pos_tex</name>
+        <type>sampler-3d</type>
+        <value type="int">5</value>
+      </uniform>
+      <uniform n="302">
+        <name>ao_neg_tex</name>
+        <type>sampler-3d</type>
+        <value type="int">7</value>
+      </uniform>
+      <uniform n="303">
+        <name>ao_constant</name>
+        <type>float</type>
+        <value><use>ao-constant</use></value>
+      </uniform>
+      <uniform n="304">
+        <name>emissive_gain</name>
+        <type>float</type>
+        <value><use>emissive-gain</use></value>
+      </uniform>
+      <uniform n="305">
+        <name>material_color_amount</name>
+        <type>float</type>
+        <value><use>material-color-amount</use></value>
+      </uniform>
+      <uniform n="306">
+        <name>detail_scale</name>
+        <type>float</type>
+        <value><use>detail-scale</use></value>
+      </uniform>
+      <uniform n="307">
+        <name>detail_slope</name>
+        <type>float</type>
+        <value><use>detail-slope</use></value>
+      </uniform>
+      <uniform n="308">
+        <name>detail_roughness</name>
+        <type>float</type>
+        <value><use>detail-roughness</use></value>
+      </uniform>
+      <uniform n="313">
+        <name>picture_amount</name>
+        <type>float</type>
+        <value><use>picture-amount</use></value>
+      </uniform>
+      <uniform n="329">
+        <name>ao_length</name>
+        <type>float</type>
+        <value><use>ao-length</use></value>
+      </uniform>
+      <uniform n="330">
+        <name>ground_light_r</name>
+        <type>float</type>
+        <value><use>ground-light-r</use></value>
+      </uniform>
+      <uniform n="331">
+        <name>ground_light_g</name>
+        <type>float</type>
+        <value><use>ground-light-g</use></value>
+      </uniform>
+      <uniform n="332">
+        <name>ground_light_b</name>
+        <type>float</type>
+        <value><use>ground-light-b</use></value>
+      </uniform>
+      <uniform n="311">
+        <name>turned</name>
+        <type>bool</type>
+        <value><use>turned</use></value>
+      </uniform>
+      <uniform n="314">
+        <name>cabin_mirror</name>
+        <type>bool</type>
+        <value><use>cabin-mirror</use></value>
+      </uniform>
+      <uniform n="312">
+        <name>grille_pitch</name>
+        <type>float</type>
+        <value><use>grille-pitch</use></value>
+      </uniform>
+      <uniform n="309">
+        <name>detail_brightness</name>
+        <type>float</type>
+        <value><use>detail-brightness</use></value>
+      </uniform>
+    </pass>
+  </technique>
+</PropertyList>

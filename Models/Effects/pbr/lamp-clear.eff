@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reversing lamp: clear fluted glass -->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/lamp-clear</name>
+  <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/paint</inherits-from>
+  <parameters>
+    <lamp-color type="vec3d">0.84 0.85 0.87</lamp-color>
+    <lamp-reflector type="bool">false</lamp-reflector>
+    <emissive-gain type="float">14</emissive-gain>
+    <road-film type="float">0.0</road-film>
+    <coat-roughness type="float">0.03</coat-roughness>
+  </parameters>
+  <technique n="109">
+    <pass>
+      <program>
+        <fragment-shader n="0">Aircraft/followme_e-tron/Models/Effects/Shaders/pbr-lamp.frag</fragment-shader>
+      </program>
+      <uniform n="320">
+        <name>lamp_color</name>
+        <type>float-vec3</type>
+        <value><use>lamp-color</use></value>
+      </uniform>
+      <uniform n="321">
+        <name>lamp_reflector</name>
+        <type>bool</type>
+        <value><use>lamp-reflector</use></value>
+      </uniform>
+    </pass>
+  </technique>
+</PropertyList>

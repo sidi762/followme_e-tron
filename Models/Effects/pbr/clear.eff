@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clear covers over lamps and switches -->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/clear</name>
+  <inherits-from>Effects/model-pbr-transparent</inherits-from>
+  <parameters>
+    <base-color-factor type="vec4d">0.9 0.92 0.95 0.14</base-color-factor>
+    <metallic-factor type="float">0.0</metallic-factor>
+    <roughness-factor type="float">0.05</roughness-factor>
+    <shadow-alpha-cutoff type="float">0.5</shadow-alpha-cutoff>
+  </parameters>
+</PropertyList>

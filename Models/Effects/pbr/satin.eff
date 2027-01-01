@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- White parts of the cabins that stand for satin metal: accent lines, vent blades, pedals -->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/satin</name>
+  <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/surface</inherits-from>
+  <parameters>
+    <metallic-factor type="float">0.85</metallic-factor>
+    <roughness-factor type="float">0.32</roughness-factor>
+    <base-color-factor type="vec4d">0.66 0.665 0.68 1.0</base-color-factor>
+  </parameters>
+</PropertyList>

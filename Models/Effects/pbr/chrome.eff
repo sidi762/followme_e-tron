@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chrome trim and badges -->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/chrome</name>
+  <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/surface</inherits-from>
+  <parameters>
+    <metallic-factor type="float">1</metallic-factor>
+    <roughness-factor type="float">0.07</roughness-factor>
+  </parameters>
+</PropertyList>

@@ -25,12 +25,13 @@
 		<axis><x>0.8902</x><y>0</y><z>0.4555</z></axis>
 	</animation>
 	<animation>
-		<type>material</type>
+		<type>pbr</type>
 		<object-name>interior_light</object-name>
-		<emission>
-			<red>1</red><green>0.94</green><blue>0.79</blue>
-			<factor-prop>controls/lighting/interior/powered</factor-prop>
-		</emission>
+		<emissive-factor>
+			<red><expression><property>controls/lighting/interior/powered</property></expression></red>
+			<green><expression><product><property>controls/lighting/interior/powered</property><value>0.94</value></product></expression></green>
+			<blue><expression><product><property>controls/lighting/interior/powered</property><value>0.79</value></product></expression></blue>
+		</emissive-factor>
 	</animation>
 	<light>
 		<name>interior-light-source</name>

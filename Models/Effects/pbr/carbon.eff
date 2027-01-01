@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Carbon fibre under lacquer -->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/carbon</name>
+  <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/surface</inherits-from>
+  <parameters>
+    <metallic-factor type="float">0</metallic-factor>
+    <roughness-factor type="float">0.13</roughness-factor>
+  </parameters>
+</PropertyList>

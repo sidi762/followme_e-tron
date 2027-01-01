@@ -1,20 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PropertyList>
     <name>Aircraft/followme_e-tron/Models/Effects/rain-glass</name>
+    <inherits-from>Effects/model-pbr-transparent</inherits-from>
 
     <!-- Every FollowMe in view shares these parameters, the network players' cars too.
-         What belongs to one car, its wipers, reaches the shader in the colors of a
-         material animation in the vehicle's model file. -->
+         What belongs to one car, its wipers, reaches the shader in the factors of a
+         pbr animation in the vehicle's model file. -->
     <parameters>
-        <rendering-hint>transparent</rendering-hint>
-        <transparent>true</transparent>
-        <render-bin>
-            <!-- Bin 111 (same as fgdata Effects/glass) renders AFTER outside 3D
-                 precipitation (bin 10) with depth-write off so falling rain outside
-                 is never occluded by the glass panes. -->
-            <bin-number>111</bin-number>
-            <bin-name>DepthSortedBin</bin-name>
-        </render-bin>
 
         <pane-type type="int">0</pane-type>
         <is-exterior type="int">0</is-exterior>
@@ -22,7 +14,6 @@
         <rear-pivot-x type="float">3.774257</rear-pivot-x>
 
         <rain-rate><use>/environment/followme-glass/rain-rate</use></rain-rate>
-        <internal-view><use>/sim/current-view/internal</use></internal-view>
         <wetness><use>/environment/followme-glass/wetness</use></wetness>
         <rear-spray><use>/environment/followme-glass/rear-spray</use></rear-spray>
         <sim-time><use>/environment/followme-glass/sim-time</use></sim-time>
@@ -51,113 +42,125 @@
         <roof-vel-v><use>/environment/followme-glass/roof-vel-v</use></roof-vel-v>
         <roof-flow-u><use>/environment/followme-glass/roof-flow-u</use></roof-flow-u>
         <roof-flow-v><use>/environment/followme-glass/roof-flow-v</use></roof-flow-v>
-
-        <daylight><use>/environment/followme-glass/daylight</use></daylight>
-        <sun-dir-x><use>/environment/followme-glass/sun-dir-x</use></sun-dir-x>
-        <sun-dir-y><use>/environment/followme-glass/sun-dir-y</use></sun-dir-y>
-        <sun-dir-z><use>/environment/followme-glass/sun-dir-z</use></sun-dir-z>
+        <ao-constant type="float">-1.0</ao-constant>
+        <ao-length type="float">4.4</ao-length>
+        <ground-light-r><use>/environment/followme-ground/red</use></ground-light-r>
+        <ground-light-g><use>/environment/followme-ground/green</use></ground-light-g>
+        <ground-light-b><use>/environment/followme-ground/blue</use></ground-light-b>
+    <texture n="5">
+      <type>3d</type>
+      <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-pos.png</image>
+      <filter>linear</filter>
+      <wrap-s>clamp-to-edge</wrap-s>
+      <wrap-t>clamp-to-edge</wrap-t>
+      <wrap-r>clamp-to-edge</wrap-r>
+      <internal-format>normalized</internal-format>
+    </texture>
+    <texture n="7">
+      <type>3d</type>
+      <image>Aircraft/followme_e-tron/Models/Effects/pbr/textures/ao-neg.png</image>
+      <filter>linear</filter>
+      <wrap-s>clamp-to-edge</wrap-s>
+      <wrap-t>clamp-to-edge</wrap-t>
+      <wrap-r>clamp-to-edge</wrap-r>
+      <internal-format>normalized</internal-format>
+    </texture>
     </parameters>
 
-    <!-- Technique 4: Compatibility / ALS / Compositor (FG 2020.3 & 2024.1, GLSL 120) -->
-    <technique n="4">
-        <predicate>
-            <and>
-                <less-equal>
-                    <value type="float">2.0</value>
-                    <glversion/>
-                </less-equal>
-                <or>
-                    <less>
-                        <glversion/>
-                        <value type="float">3.2</value>
-                    </less>
-                    <extension-supported>GL_ARB_compatibility</extension-supported>
-                </or>
-            </and>
-        </predicate>
-        <pass>
-            <lighting>true</lighting>
-            <shade-model>smooth</shade-model>
-            <blend>
-                <active>true</active>
-                <source>src-alpha</source>
-                <destination>one-minus-src-alpha</destination>
-            </blend>
-            <depth>
-                <write-mask>false</write-mask>
-            </depth>
-            <cull-face>back</cull-face>
-            <render-bin>
-                <bin-number>111</bin-number>
-                <bin-name>DepthSortedBin</bin-name>
-            </render-bin>
-            <program>
-                <vertex-shader>Aircraft/followme_e-tron/Models/Effects/Shaders/rain-glass-als.vert</vertex-shader>
-                <fragment-shader>Aircraft/followme_e-tron/Models/Effects/Shaders/rain-glass-als.frag</fragment-shader>
-            </program>
-            <uniform><name>pane_type</name><type>int</type><value><use>pane-type</use></value></uniform>
-            <uniform><name>is_exterior</name><type>int</type><value><use>is-exterior</use></value></uniform>
-            <uniform><name>tint_alpha</name><type>float</type><value><use>tint-alpha</use></value></uniform>
-            <uniform><name>rear_pivot_x</name><type>float</type><value><use>rear-pivot-x</use></value></uniform>
-            <texture-unit>
-                <unit>1</unit><type>2d</type>
-                <image>Aircraft/followme_e-tron/Models/Effects/glass/film-slopes.png</image>
-                <internal-format>normalized</internal-format>
-                <filter>linear-mipmap-linear</filter>
-                <wrap-s>repeat</wrap-s><wrap-t>repeat</wrap-t>
-            </texture-unit>
-            <uniform><name>film_slopes</name><type>sampler-2d</type><value type="int">1</value></uniform>
-            <uniform><name>windshield_scene</name><type>sampler-2d</type><value type="int">15</value></uniform>
-            <uniform><name>internal_view</name><type>bool</type><value><use>internal-view</use></value></uniform>
-            <uniform><name>rain_rate</name><type>float</type><value><use>rain-rate</use></value></uniform>
-            <uniform><name>wetness</name><type>float</type><value><use>wetness</use></value></uniform>
-            <uniform><name>rear_spray</name><type>float</type><value><use>rear-spray</use></value></uniform>
-            <uniform><name>sim_time</name><type>float</type><value><use>sim-time</use></value></uniform>
-            <uniform><name>air_fwd_mps</name><type>float</type><value><use>air-fwd-mps</use></value></uniform>
-            <uniform><name>air_lat_mps</name><type>float</type><value><use>air-lat-mps</use></value></uniform>
-            <uniform><name>catch_side_l</name><type>float</type><value><use>catch-side-l</use></value></uniform>
-            <uniform><name>catch_side_r</name><type>float</type><value><use>catch-side-r</use></value></uniform>
-            <uniform><name>ws_vel_u</name><type>float</type><value><use>ws-vel-u</use></value></uniform>
-            <uniform><name>ws_vel_v</name><type>float</type><value><use>ws-vel-v</use></value></uniform>
-            <uniform><name>ws_flow_u</name><type>float</type><value><use>ws-flow-u</use></value></uniform>
-            <uniform><name>ws_flow_v</name><type>float</type><value><use>ws-flow-v</use></value></uniform>
-            <uniform><name>side_vel_u</name><type>float</type><value><use>side-vel-u</use></value></uniform>
-            <uniform><name>side_vel_v</name><type>float</type><value><use>side-vel-v</use></value></uniform>
-            <uniform><name>side_flow_u</name><type>float</type><value><use>side-flow-u</use></value></uniform>
-            <uniform><name>side_flow_v</name><type>float</type><value><use>side-flow-v</use></value></uniform>
-            <uniform><name>rear_vel_u</name><type>float</type><value><use>rear-vel-u</use></value></uniform>
-            <uniform><name>rear_vel_v</name><type>float</type><value><use>rear-vel-v</use></value></uniform>
-            <uniform><name>rear_flow_u</name><type>float</type><value><use>rear-flow-u</use></value></uniform>
-            <uniform><name>rear_flow_v</name><type>float</type><value><use>rear-flow-v</use></value></uniform>
-            <uniform><name>roof_vel_u</name><type>float</type><value><use>roof-vel-u</use></value></uniform>
-            <uniform><name>roof_vel_v</name><type>float</type><value><use>roof-vel-v</use></value></uniform>
-            <uniform><name>roof_flow_u</name><type>float</type><value><use>roof-flow-u</use></value></uniform>
-            <uniform><name>roof_flow_v</name><type>float</type><value><use>roof-flow-v</use></value></uniform>
-            <uniform><name>daylight</name><type>float</type><value><use>daylight</use></value></uniform>
-            <uniform><name>sun_dir_x</name><type>float</type><value><use>sun-dir-x</use></value></uniform>
-            <uniform><name>sun_dir_y</name><type>float</type><value><use>sun-dir-y</use></value></uniform>
-            <uniform><name>sun_dir_z</name><type>float</type><value><use>sun-dir-z</use></value></uniform>
-        </pass>
+    <!-- Clear glass casts no shadow -->
+    <technique n="118">
+        <scheme>hdr-shadow</scheme>
     </technique>
 
-    <!-- Technique 13: Always-valid fixed-function transparent fallback -->
-    <technique n="13">
+    <technique n="128">
         <pass>
-            <lighting>true</lighting>
-            <shade-model>smooth</shade-model>
+            <!-- The color is premultiplied -->
+            <blend><source-rgb>one</source-rgb></blend>
+            <define n="300"><name>BLEND_PREMULTIPLIED</name></define>
+            <define n="301"><name>FORWARD_PASS</name></define>
             <cull-face>back</cull-face>
-            <blend>
-                <active>true</active>
-                <source>src-alpha</source>
-                <destination>one-minus-src-alpha</destination>
-            </blend>
-            <depth>
-                <write-mask>false</write-mask>
-            </depth>
+            <!-- After the rain outside, which a pane must not cover -->
+            <rendering-hint>transparent</rendering-hint>
             <render-bin>
                 <bin-number>111</bin-number>
                 <bin-name>DepthSortedBin</bin-name>
             </render-bin>
+      <texture-unit n="4">
+        <unit>4</unit>
+        <type><use>texture[5]/type</use></type>
+        <image><use>texture[5]/image</use></image>
+        <filter><use>texture[5]/filter</use></filter>
+        <wrap-s><use>texture[5]/wrap-s</use></wrap-s>
+        <wrap-t><use>texture[5]/wrap-t</use></wrap-t>
+        <wrap-r><use>texture[5]/wrap-r</use></wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture-unit>
+      <texture-unit n="5">
+        <unit>5</unit>
+        <type><use>texture[7]/type</use></type>
+        <image><use>texture[7]/image</use></image>
+        <filter><use>texture[7]/filter</use></filter>
+        <wrap-s><use>texture[7]/wrap-s</use></wrap-s>
+        <wrap-t><use>texture[7]/wrap-t</use></wrap-t>
+        <wrap-r><use>texture[7]/wrap-r</use></wrap-r>
+        <internal-format>normalized</internal-format>
+      </texture-unit>
+            <program>
+                <vertex-shader n="0">Aircraft/followme_e-tron/Models/Effects/Shaders/pbr-surface.vert</vertex-shader>
+                <fragment-shader n="0">Aircraft/followme_e-tron/Models/Effects/Shaders/rain-glass.frag</fragment-shader>
+                <fragment-shader n="30">Aircraft/followme_e-tron/Models/Effects/Shaders/pbr-common.glsl</fragment-shader>
+            </program>
+            <uniform n="301"><name>ao_pos_tex</name><type>sampler-3d</type><value type="int">4</value></uniform>
+            <uniform n="302"><name>ao_neg_tex</name><type>sampler-3d</type><value type="int">5</value></uniform>
+      <uniform n="307">
+        <name>ao_length</name>
+        <type>float</type>
+        <value><use>ao-length</use></value>
+      </uniform>
+            <uniform n="304">
+              <name>ground_light_r</name>
+              <type>float</type>
+              <value><use>ground-light-r</use></value>
+            </uniform>
+            <uniform n="305">
+              <name>ground_light_g</name>
+              <type>float</type>
+              <value><use>ground-light-g</use></value>
+            </uniform>
+            <uniform n="306">
+              <name>ground_light_b</name>
+              <type>float</type>
+              <value><use>ground-light-b</use></value>
+            </uniform>
+            <uniform n="303"><name>ao_constant</name><type>float</type><value><use>ao-constant</use></value></uniform>
+            <uniform n="310"><name>pane_type</name><type>int</type><value><use>pane-type</use></value></uniform>
+            <uniform n="311"><name>is_exterior</name><type>int</type><value><use>is-exterior</use></value></uniform>
+            <uniform n="312"><name>tint_alpha</name><type>float</type><value><use>tint-alpha</use></value></uniform>
+            <uniform n="313"><name>rear_pivot_x</name><type>float</type><value><use>rear-pivot-x</use></value></uniform>
+            <uniform n="314"><name>rain_rate</name><type>float</type><value><use>rain-rate</use></value></uniform>
+            <uniform n="315"><name>wetness</name><type>float</type><value><use>wetness</use></value></uniform>
+            <uniform n="316"><name>rear_spray</name><type>float</type><value><use>rear-spray</use></value></uniform>
+            <uniform n="317"><name>sim_time</name><type>float</type><value><use>sim-time</use></value></uniform>
+            <uniform n="318"><name>air_fwd_mps</name><type>float</type><value><use>air-fwd-mps</use></value></uniform>
+            <uniform n="319"><name>air_lat_mps</name><type>float</type><value><use>air-lat-mps</use></value></uniform>
+            <uniform n="320"><name>catch_side_l</name><type>float</type><value><use>catch-side-l</use></value></uniform>
+            <uniform n="321"><name>catch_side_r</name><type>float</type><value><use>catch-side-r</use></value></uniform>
+            <uniform n="322"><name>ws_vel_u</name><type>float</type><value><use>ws-vel-u</use></value></uniform>
+            <uniform n="323"><name>ws_vel_v</name><type>float</type><value><use>ws-vel-v</use></value></uniform>
+            <uniform n="324"><name>ws_flow_u</name><type>float</type><value><use>ws-flow-u</use></value></uniform>
+            <uniform n="325"><name>ws_flow_v</name><type>float</type><value><use>ws-flow-v</use></value></uniform>
+            <uniform n="326"><name>side_vel_u</name><type>float</type><value><use>side-vel-u</use></value></uniform>
+            <uniform n="327"><name>side_vel_v</name><type>float</type><value><use>side-vel-v</use></value></uniform>
+            <uniform n="328"><name>side_flow_u</name><type>float</type><value><use>side-flow-u</use></value></uniform>
+            <uniform n="329"><name>side_flow_v</name><type>float</type><value><use>side-flow-v</use></value></uniform>
+            <uniform n="330"><name>rear_vel_u</name><type>float</type><value><use>rear-vel-u</use></value></uniform>
+            <uniform n="331"><name>rear_vel_v</name><type>float</type><value><use>rear-vel-v</use></value></uniform>
+            <uniform n="332"><name>rear_flow_u</name><type>float</type><value><use>rear-flow-u</use></value></uniform>
+            <uniform n="333"><name>rear_flow_v</name><type>float</type><value><use>rear-flow-v</use></value></uniform>
+            <uniform n="334"><name>roof_vel_u</name><type>float</type><value><use>roof-vel-u</use></value></uniform>
+            <uniform n="335"><name>roof_vel_v</name><type>float</type><value><use>roof-vel-v</use></value></uniform>
+            <uniform n="336"><name>roof_flow_u</name><type>float</type><value><use>roof-flow-u</use></value></uniform>
+            <uniform n="337"><name>roof_flow_v</name><type>float</type><value><use>roof-flow-v</use></value></uniform>
         </pass>
     </technique>
 </PropertyList>

@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<!-- Gives wheel-buttons-luxury2.ac its materials. FlightGear Next does not pass the
+     effects of the including model on to a mesh that is loaded directly. -->
+<PropertyList include="Aircraft/followme_e-tron/Models/Effects/pbr/materials.xml">
+	<path>wheel-buttons-luxury2.ac</path>
+</PropertyList>

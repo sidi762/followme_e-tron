@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Diffuser of the cabin lamp -->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/cabin-light</name>
+  <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/surface</inherits-from>
+  <parameters>
+    <metallic-factor type="float">0</metallic-factor>
+    <roughness-factor type="float">0.22</roughness-factor>
+    <emissive-gain type="float">3</emissive-gain>
+  </parameters>
+</PropertyList>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Number plate: reflective film -->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/plate</name>
+  <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/surface</inherits-from>
+  <parameters>
+    <metallic-factor type="float">0</metallic-factor>
+    <roughness-factor type="float">0.38</roughness-factor>
+    <material-color-amount type="float">0</material-color-amount>
+  </parameters>
+</PropertyList>

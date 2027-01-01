@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Parts whose picture shows everything: people, the cup -->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/plain</name>
+  <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/surface</inherits-from>
+  <parameters>
+    <roughness-factor type="float">0.68</roughness-factor>
+  </parameters>
+</PropertyList>

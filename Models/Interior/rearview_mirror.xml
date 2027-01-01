@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<!-- Gives rearview_mirror-next.ac its materials. FlightGear Next does not pass the
+     effects of the including model on to a mesh that is loaded directly. -->
+<PropertyList include="Aircraft/followme_e-tron/Models/Effects/pbr/materials.xml">
+	<path>rearview_mirror-next.ac</path>
+</PropertyList>

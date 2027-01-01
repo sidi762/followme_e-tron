@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mirror glass -->
+<PropertyList>
+  <name>Aircraft/followme_e-tron/Models/Effects/pbr/mirror</name>
+  <inherits-from>Aircraft/followme_e-tron/Models/Effects/pbr/surface</inherits-from>
+  <parameters>
+    <metallic-factor type="float">1</metallic-factor>
+    <roughness-factor type="float">0.03</roughness-factor>
+    <material-color-amount type="float">0</material-color-amount>
+    <base-color-factor type="vec4d">0.90 0.92 0.92 1.0</base-color-factor>
+    <!-- It looks out of the windows, which the baked occlusion does not know -->
+    <ao-constant type="float">0.85</ao-constant>
+  </parameters>
+</PropertyList>

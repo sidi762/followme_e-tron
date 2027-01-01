@@ -1,10 +1,6 @@
-<PropertyList>
+<PropertyList include="Aircraft/followme_e-tron/Models/Effects/pbr/materials-limo.xml">
 
-<path>followme-limo.ac</path>
-    <!-- Backdrop for the multisampled windshield compositor -->
-    <model>
-        <path>Aircraft/followme_e-tron/Models/Effects/windshield-backdrop.xml</path>
-    </model>
+<path>followme-limo-next.ac</path>
 
 <sound>
     <path>Aircraft/followme_e-tron/Sounds/followme-sound_mp.xml</path>
@@ -117,15 +113,15 @@
 </model>
 
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>sign</object-name>
  <property-base>/sim/multiplay/generic</property-base>
- <texture-prop>string[18]</texture-prop>
- <texture>blanco.png</texture>
+ <base-color-texture-prop>string[18]</base-color-texture-prop>
+ <base-color-texture>blanco.png</base-color-texture>
 </animation>
 
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>Mesh76.004</object-name>
  <object-name>door.rl</object-name>
  <object-name>door.rr</object-name>
@@ -134,8 +130,8 @@
  <!--<property-base>sim/model/livery</property-base>
  <texture-prop>texture-fuse</texture-prop>-->
  <property-base>sim/multiplay/generic</property-base>
- <texture-prop>string[19]</texture-prop>
- <texture>followmeoutside.png</texture>
+ <base-color-texture-prop>string[19]</base-color-texture-prop>
+ <base-color-texture>followmeoutside.png</base-color-texture>
 </animation>
 
 
@@ -165,7 +161,7 @@
 		<value>1</value>
 	</equals>
  </condition>
- <path>Aircraft/followme_e-tron/Models/people/people.ac</path>
+ <path>Aircraft/followme_e-tron/Models/people/people.xml</path>
  <offsets>
   <x-m> 2.62</x-m>
   <y-m> 0</y-m>
@@ -180,7 +176,7 @@
 		<value>1</value>
 	</equals>
  </condition>
- <path>Aircraft/followme_e-tron/Models/people/people2.ac</path>
+ <path>Aircraft/followme_e-tron/Models/people/people2.xml</path>
  <offsets>
   <x-m> 1.7</x-m>
   <y-m> -0.17</y-m>
@@ -231,7 +227,7 @@
 			</equals>
 		</not>
 	</condition>
-  <path>Aircraft/followme_e-tron/Models/Interior/Instruments/indicater/inside_indicater.ac</path>
+  <path>Aircraft/followme_e-tron/Models/Interior/Instruments/indicater/inside_indicater.xml</path>
   <offsets>
   <x-m>-0.0265</x-m>
   <y-m>-0.043</y-m>
@@ -899,21 +895,21 @@
 </animation>
 <!-- Not colors: the state of this car's own wipers for the rain shader. -->
 <animation>
-    <type>material</type>
+    <type>pbr</type>
     <object-name>glass_windshield_in</object-name>
     <object-name>glass_windshield_out</object-name>
     <object-name>glass_rl_in</object-name>
     <object-name>glass_rl_out</object-name>
-    <emission>
-        <red-prop>environment/followme-glass/front-wiper/phase</red-prop>
-        <green-prop>environment/followme-glass/front-wiper/speed</green-prop>
-        <blue-prop>environment/followme-glass/front-wiper/recency</blue-prop>
-    </emission>
-    <specular>
-        <red-prop>environment/followme-glass/rear-wiper/phase</red-prop>
-        <green-prop>environment/followme-glass/rear-wiper/speed</green-prop>
-        <blue-prop>environment/followme-glass/rear-wiper/recency</blue-prop>
-    </specular>
+    <emissive-factor>
+    	<red><expression><property>environment/followme-glass/front-wiper/phase</property></expression></red>
+    	<green><expression><property>environment/followme-glass/front-wiper/speed</property></expression></green>
+    	<blue><expression><property>environment/followme-glass/front-wiper/recency</property></expression></blue>
+    </emissive-factor>
+    <base-color-factor>
+    	<red><expression><property>environment/followme-glass/rear-wiper/phase</property></expression></red>
+    	<green><expression><property>environment/followme-glass/rear-wiper/speed</property></expression></green>
+    	<blue><expression><property>environment/followme-glass/rear-wiper/recency</property></expression></blue>
+    </base-color-factor>
 </animation>
 <effect>
     <inherits-from>Aircraft/followme_e-tron/Models/Effects/glass/windshield-in</inherits-from>
@@ -978,10 +974,14 @@
 	<light include="fog-light.xml">
 		<name>left-all-weather</name>
 		<position><x-m>0.15</x-m><y-m>-0.57</y-m><z-m>0.7</z-m></position>
+		<color><r>1.0</r><g>0.96</g><b>0.9</b></color>
+		<intensity>9</intensity>
 	</light>
 	<light include="fog-light.xml">
 		<name>right-all-weather</name>
 		<position><x-m>0.15</x-m><y-m>0.57</y-m><z-m>0.7</z-m></position>
+		<color><r>1.0</r><g>0.96</g><b>0.9</b></color>
+		<intensity>9</intensity>
 	</light>
 	<light include="fog-light.xml">
 		<name>rear-fog</name>
@@ -1005,6 +1005,25 @@
 		<object-name>rear-fog</object-name>
 		<condition><property>sim/multiplay/generic/bool[15]</property></condition>
 	</animation>
+	<!-- Headlamps: side light, dipped beam (int[3] 1 and 2) and main beam. The tail lamps follow. -->
+	<animation>
+		<type>pbr</type>
+		<object-name>head_lights</object-name>
+		<emissive-factor>
+			<red><expression><sum><product><value>0.05</value><min><value>1</value><property>sim/multiplay/generic/int[3]</property></min></product><max><value>0</value><min><value>1</value><difference><property>sim/multiplay/generic/int[3]</property><value>1</value></difference></min></max><property>sim/multiplay/generic/bool[5]</property></sum></expression></red>
+			<green><expression><sum><product><value>0.05</value><min><value>1</value><property>sim/multiplay/generic/int[3]</property></min></product><max><value>0</value><min><value>1</value><difference><property>sim/multiplay/generic/int[3]</property><value>1</value></difference></min></max><property>sim/multiplay/generic/bool[5]</property></sum></expression></green>
+			<blue><expression><sum><product><value>0.05</value><min><value>1</value><property>sim/multiplay/generic/int[3]</property></min></product><max><value>0</value><min><value>1</value><difference><property>sim/multiplay/generic/int[3]</property><value>1</value></difference></min></max><property>sim/multiplay/generic/bool[5]</property></sum></expression></blue>
+		</emissive-factor>
+	</animation>
+	<animation>
+		<type>pbr</type>
+		<object-name>braking_lightsxxx</object-name>
+		<emissive-factor>
+			<red><expression><product><value>0.07</value><min><value>1</value><property>sim/multiplay/generic/int[3]</property></min></product></expression></red>
+			<green>0</green>
+			<blue>0</blue>
+		</emissive-factor>
+	</animation>
 <light>
   <name>left-headlight-compositor</name>
   <type>spot</type>
@@ -1019,32 +1038,11 @@
       <roll-deg>0</roll-deg>
       <heading-deg>0</heading-deg>
   </direction>
-  <ambient>
-    <r>0.6</r>
-    <g>0.6</g>
-    <b>0.6</b>
-    <a>1</a>
-  </ambient>
-  <diffuse>
-    <r>0.95</r>
-    <g>0.9</g>
-    <b>0.9</b>
-    <a>1</a>
-  </diffuse>
-  <specular>
-    <r>0.95</r>
-    <g>0.9</g>
-    <b>0.9</b>
-    <a>1</a>
-  </specular>
-  <attenuation>
-    <c>1.0</c>
-    <l>0.09</l>
-    <q>0.032</q>
-  </attenuation>
   <spot-exponent>5</spot-exponent>
   <spot-cutoff>10</spot-cutoff>
   <range-m>15</range-m>
+  <color><r>1.0</r><g>0.96</g><b>0.9</b></color>
+  <intensity>32</intensity>
 </light>
 <light>
   <name>right-headlight-compositor</name>
@@ -1060,32 +1058,11 @@
       <roll-deg>0</roll-deg>
       <heading-deg>0</heading-deg>
   </direction>
-  <ambient>
-    <r>0.6</r>
-    <g>0.6</g>
-    <b>0.6</b>
-    <a>1</a>
-  </ambient>
-  <diffuse>
-    <r>0.95</r>
-    <g>0.9</g>
-    <b>0.9</b>
-    <a>1</a>
-  </diffuse>
-  <specular>
-    <r>0.95</r>
-    <g>0.9</g>
-    <b>0.9</b>
-    <a>1</a>
-  </specular>
-  <attenuation>
-    <c>1.0</c>
-    <l>0.09</l>
-    <q>0.032</q>
-  </attenuation>
   <spot-exponent>5</spot-exponent>
   <spot-cutoff>10</spot-cutoff>
   <range-m>15</range-m>
+  <color><r>1.0</r><g>0.96</g><b>0.9</b></color>
+  <intensity>32</intensity>
 </light>
 
 <!-- LIGHTS -->
@@ -1136,81 +1113,74 @@
 
 
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>indicater_left</object-name>
- <emission>
-  <red>1.0</red>
-  <green>0.8</green>
-  <blue>0.2</blue>
-  <factor-prop>sim/multiplay/generic/int[0]</factor-prop>
- </emission>
+ <emissive-factor>
+ 	<red><expression><property>sim/multiplay/generic/int[0]</property></expression></red>
+ 	<green><expression><product><property>sim/multiplay/generic/int[0]</property><value>0.8</value></product></expression></green>
+ 	<blue><expression><product><property>sim/multiplay/generic/int[0]</property><value>0.2</value></product></expression></blue>
+ </emissive-factor>
 </animation>
 
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>inside_indicater_left</object-name>
- <emission>
-  <red>0.33</red>
-  <green>1.0</green>
-  <blue>0</blue>
-  <factor-prop>sim/multiplay/generic/int[0]</factor-prop>
- </emission>
+ <emissive-factor>
+ 	<red><expression><product><property>sim/multiplay/generic/int[0]</property><value>0.33</value></product></expression></red>
+ 	<green><expression><property>sim/multiplay/generic/int[0]</property></expression></green>
+ 	<blue>0</blue>
+ </emissive-factor>
 </animation>
 
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>indicater_ldoor</object-name>
- <emission>
-  <red>1.0</red>
-  <green>0.8</green>
-  <blue>0.2</blue>
-  <factor-prop>sim/multiplay/generic/int[0]</factor-prop>
- </emission>
+ <emissive-factor>
+ 	<red><expression><property>sim/multiplay/generic/int[0]</property></expression></red>
+ 	<green><expression><product><property>sim/multiplay/generic/int[0]</property><value>0.8</value></product></expression></green>
+ 	<blue><expression><product><property>sim/multiplay/generic/int[0]</property><value>0.2</value></product></expression></blue>
+ </emissive-factor>
 </animation>
 
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>indicater_right</object-name>
- <emission>
-  <red>1.0</red>
-  <green>0.8</green>
-  <blue>0.2</blue>
-  <factor-prop>sim/multiplay/generic/int[1]</factor-prop>
- </emission>
+ <emissive-factor>
+ 	<red><expression><property>sim/multiplay/generic/int[1]</property></expression></red>
+ 	<green><expression><product><property>sim/multiplay/generic/int[1]</property><value>0.8</value></product></expression></green>
+ 	<blue><expression><product><property>sim/multiplay/generic/int[1]</property><value>0.2</value></product></expression></blue>
+ </emissive-factor>
 </animation>
 
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>inside_indicater_right</object-name>
- <emission>
-  <red>0.33</red>
-  <green>1.0</green>
-  <blue>0</blue>
-  <factor-prop>sim/multiplay/generic/int[1]</factor-prop>
- </emission>
+ <emissive-factor>
+ 	<red><expression><product><property>sim/multiplay/generic/int[1]</property><value>0.33</value></product></expression></red>
+ 	<green><expression><property>sim/multiplay/generic/int[1]</property></expression></green>
+ 	<blue>0</blue>
+ </emissive-factor>
 </animation>
 
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>indicater_rdoor</object-name>
- <emission>
-  <red>1.0</red>
-  <green>0.8</green>
-  <blue>0.2</blue>
-  <factor-prop>sim/multiplay/generic/int[1]</factor-prop>
- </emission>
+ <emissive-factor>
+ 	<red><expression><property>sim/multiplay/generic/int[1]</property></expression></red>
+ 	<green><expression><product><property>sim/multiplay/generic/int[1]</property><value>0.8</value></product></expression></green>
+ 	<blue><expression><product><property>sim/multiplay/generic/int[1]</property><value>0.2</value></product></expression></blue>
+ </emissive-factor>
 </animation>
 
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>braking_lights</object-name>
  <object-name>high_braking_lights</object-name>
- <emission>
-  <red>1.0</red>
-  <green>0.0</green>
-  <blue>0.0</blue>
-  <factor-prop>sim/multiplay/generic/float[25]</factor-prop>
- </emission>
+ <emissive-factor>
+ 	<red><expression><property>sim/multiplay/generic/float[25]</property></expression></red>
+ 	<green>0</green>
+ 	<blue>0</blue>
+ </emissive-factor>
  <condition>
   <greater-than>
    <property>sim/multiplay/generic/float[25]</property>

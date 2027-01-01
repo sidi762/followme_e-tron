@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 
-<PropertyList>
+<PropertyList include="Aircraft/followme_e-tron/Models/Effects/pbr/instrument-material.xml">
 
 
 <path>plate.ac</path>
@@ -12,10 +12,10 @@
 </effect>
 
 <animation>
- <type>material</type>
+ <type>pbr</type>
  <object-name>face</object-name>
  <property-base>sim/multiplay/generic</property-base>
- <texture-prop>string[5]</texture-prop>
+ <base-color-texture-prop>string[5]</base-color-texture-prop>
 </animation>
 
 </PropertyList>
